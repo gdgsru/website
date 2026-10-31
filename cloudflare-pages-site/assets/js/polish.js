@@ -17,15 +17,20 @@ function reveal(){
     setTimeout(()=>{clear();delete root.dataset.pt},1250);
   };
   const app=document.getElementById("app");
-  const ready=()=>!app||app.children.length>0;
-  const t0=performance.now(),hold=root.classList.contains("pt-intro")?1700:320;
+  // Reveal only when the page has content and is no longer showing a "Loading…" placeholder
+  const loading=()=>!!app&&app.textContent.indexOf("Loading")>=0;
+  const ready=()=>!app||(app.children.length>0&&!loading());
+  const hold=root.classList.contains("pt-intro")?1700:320;
+  let t0=0;
   const wait=()=>{
     if(ready()&&performance.now()-t0>hold)return go();
-    if(performance.now()-t0>hold+1200)return go();
-    requestAnimationFrame(wait);
+    if(performance.now()-t0>hold+4200)return go(); // never stay covered for long
+    setTimeout(wait,60);
   };
-  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(wait,wait);
-  setTimeout(go,hold+2500);
+  // start checking only after the page has loaded and its scripts have drawn the content
+  const start=()=>{t0=performance.now();(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(wait,wait);};
+  if(document.readyState==="complete")start(); else addEventListener("load",start,{once:true});
+  setTimeout(go,5200);
 }
 reveal();
 
