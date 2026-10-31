@@ -2,73 +2,101 @@
 const root=document.documentElement;
 const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
 
-/* ---------- page transition ---------- */
-const KEY="gdg-pt";
-const clear=()=>root.classList.remove("pt-in","pt-out","pt-reveal","pt-intro");
+/* ---------- 3D Glassmorphic Curtain Transition (Inspired by CCD Kochi) ---------- */
+const KEY="gdg-curtain";
 
-// Arrived via an in-site link: smoothly unveil the destination page
-function reveal(){
-  if(!root.classList.contains("pt-in"))return;
-  let done=false;
-  const go=()=>{
-    if(done)return;done=true;
-    root.classList.add("pt-reveal");
-    root.classList.remove("pt-in","pt-intro");
-    setTimeout(()=>{clear();delete root.dataset.pt},1100);
+function initCurtain() {
+  const curtain = document.getElementById("curtain");
+  if (!curtain || still) return;
+
+  const titleEls = curtain.querySelectorAll(".curtain__title");
+  const setTitle = text => {
+    titleEls.forEach(el => el.textContent = text || "GDG SRU");
   };
-  const app=document.getElementById("app");
-  const ready=()=>!app||app.children.length>0;
-  const t0=performance.now(),hold=root.classList.contains("pt-intro")?1700:140;
-  const wait=()=>{
-    if(ready()&&performance.now()-t0>hold)return go();
-    if(performance.now()-t0>hold+900)return go();
-    requestAnimationFrame(wait);
-  };
-  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(wait,wait);
-  setTimeout(go,hold+1800);
-}
-reveal();
 
-addEventListener("pageshow",e=>{
-  if(e.persisted){clear();try{sessionStorage.removeItem(KEY)}catch(_){}}
-});
+  // 1. Reveal on arrival at destination page
+  if (root.classList.contains("curtain-in")) {
+    let savedTitle = "";
+    try {
+      savedTitle = sessionStorage.getItem(KEY) || "";
+      sessionStorage.removeItem(KEY);
+    } catch(e) {}
+    setTitle(savedTitle);
 
-function internal(a){
-  if(!a||!a.href||a.target&&a.target!=="_self"||a.hasAttribute("download"))return false;
-  const u=new URL(a.href,location.href);
-  if(u.origin!==location.origin)return false;
-  if(/mission-control|admin/.test(u.pathname))return false; // admin tool: no theatrics
-  if(u.pathname===location.pathname&&u.search===location.search)return false; // same page / #hash
-  return true;
-}
-const NAMES={"/":"Home","/events/":"Events","/team/":"Team","/blog/":"Blog","/join/":"Join us","/resources/":"Resource Hub","/leaderboard/":"Leaderboard","/certificates/":"Certificates","/verify/":"Verify","/privacy/":"Privacy","/event.html":"Event"};
-function titleFor(u,a){
-  const p=u.pathname.replace(/index\.html$/,"");
-  if(NAMES[p])return NAMES[p];
-  const t=(a.textContent||"").replace(/\s+/g," ").trim();
-  return t&&t.length<28?t:"GDG SRU";
-}
-
-// Buttery smooth, balanced page transition: 560ms natural glide covering the screen completely
-document.addEventListener("click",e=>{
-  if(still||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-  const a=e.target.closest&&e.target.closest("a");
-  if(!internal(a))return;
-  e.preventDefault();
-  const href=a.href,u=new URL(href);
-  const title=titleFor(u,a);
-  const span=document.querySelector("#pt .t span");
-  if(span){
-    span.setAttribute("aria-label",title);
-    span.innerHTML=[...title].map((c,i)=>`<i aria-hidden="true" style="--i:${i}">${c===" "?"&nbsp;":c}</i>`).join("");
+    // Reliable comfortable hold (320ms) then sweep uncover to the right
+    const hold = 320;
+    setTimeout(() => {
+      root.classList.remove("curtain-in");
+      curtain.classList.add("is-active", "is-uncovering");
+      setTimeout(() => {
+        curtain.classList.remove("is-active", "is-uncovering");
+      }, 1050);
+    }, hold);
   }
-  try{sessionStorage.setItem(KEY,title)}catch(_){}
-  root.classList.add("pt-out");
-  // curtains take ~.46s + 3 staggers (~.2s); leave while the title is still settling
-  const leaveAt=720;
-  setTimeout(()=>{location.href=href},leaveAt);
-  setTimeout(clear,2600);
-});
+
+  // 2. Multi-page link navigation interceptor
+  const NAMES = {
+    "/": "The Community",
+    "/events/": "Events & Meetups",
+    "/team/": "The Team",
+    "/blog/": "Stories & Updates",
+    "/join/": "Join GDG SRU",
+    "/certificates/": "Certificates",
+    "/leaderboard/": "Leaderboard",
+    "/resources/": "Resource Hub",
+    "/members/": "Member Passes",
+    "/verify/": "Verify Credential",
+    "/privacy/": "Privacy & Terms"
+  };
+
+  function titleFor(u, a) {
+    const p = u.pathname.replace(/index\.html$/, "");
+    if (NAMES[p]) return NAMES[p];
+    if (a && a.dataset.title) return a.dataset.title;
+    const t = (a ? a.textContent : "").replace(/\s+/g, " ").trim();
+    return t && t.length < 24 ? t : "GDG SRU";
+  }
+
+  function internal(a) {
+    if (!a || !a.href || (a.target && a.target !== "_self") || a.hasAttribute("download")) return false;
+    const u = new URL(a.href, location.href);
+    if (u.origin !== location.origin) return false;
+    if (/mission-control|admin/.test(u.pathname)) return false;
+    if (u.pathname === location.pathname && u.search === location.search) return false;
+    return true;
+  }
+
+  let navigating = false;
+  document.addEventListener("click", e => {
+    if (still || navigating || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest("a");
+    if (!internal(a)) return;
+
+    e.preventDefault();
+    navigating = true;
+    const href = a.href;
+    const u = new URL(href);
+    const title = titleFor(u, a);
+
+    setTitle(title);
+    try { sessionStorage.setItem(KEY, title); } catch(_) {}
+
+    curtain.classList.remove("is-uncovering");
+    curtain.classList.add("is-active", "is-covering");
+
+    // Wait for bands to sweep across in 3D (0.82s + 0.18s = 1.0s); leave at 880ms for buttery seamless transition
+    setTimeout(() => {
+      location.href = href;
+    }, 880);
+
+    setTimeout(() => {
+      navigating = false;
+      curtain.classList.remove("is-active", "is-covering");
+    }, 2500);
+  });
+}
+
+initCurtain();
 
 /* ---------- scroll reveal ---------- */
 if(!still&&"IntersectionObserver"in window){

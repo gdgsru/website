@@ -33,11 +33,18 @@ def get_github_token(target='GitHub - https://api.github.com/gdgsru'):
         return user, token
     return None, None
 
+def get_current_branch():
+    res = subprocess.run(['git', 'rev-parse', '--abbrev-ref', 'HEAD'], capture_output=True, text=True, check=True)
+    return res.stdout.strip()
+
 def push(commit_message='update site'):
     user, token = get_github_token()
     if not token:
         print('Error: Could not retrieve GitHub token from Windows Credential Manager.')
         sys.exit(1)
+
+    branch = get_current_branch()
+    deploy_to_main = '--main' in sys.argv or '--prod' in sys.argv
 
     # 1. Add all changes
     subprocess.run(['git', 'add', '-A'], check=True)
@@ -46,22 +53,38 @@ def push(commit_message='update site'):
     diff_check = subprocess.run(['git', 'diff', '--cached', '--quiet'])
     if diff_check.returncode != 0:
         subprocess.run(['git', 'commit', '-m', commit_message], check=True)
+        print(f'[OK] Committed to local branch "{branch}"')
     else:
         print('No staged changes to commit.')
 
-    # 3. Push to origin main using token
     push_url = f'https://{user}:{token}@github.com/gdgsru/website.git'
-    push_args = ['git', 'push', push_url, 'main']
-    if '--force' in sys.argv or '-f' in sys.argv:
-        push_args.append('--force')
+    force_flag = ['--force'] if ('--force' in sys.argv or '-f' in sys.argv) else []
+
+    # 3. Push current branch first
+    push_args = ['git', 'push', push_url, f'{branch}:{branch}'] + force_flag
     res = subprocess.run(push_args)
     if res.returncode == 0:
-        print('\n[SUCCESS] Successfully pushed changes to origin/main!')
+        print(f'[SUCCESS] Pushed changes to origin/{branch}!')
     else:
-        print(f'\n[ERROR] Git push failed with code {res.returncode}')
+        print(f'[ERROR] Failed to push to origin/{branch} (code {res.returncode})')
         sys.exit(res.returncode)
 
+    # 4. If deploy_to_main is requested, merge into main and push main for production
+    if deploy_to_main and branch != 'main':
+        print(f'\n[MERGE] Merging "{branch}" into "main" to trigger production deployment...')
+        subprocess.run(['git', 'checkout', 'main'], check=True)
+        subprocess.run(['git', 'merge', branch, '--no-edit'], check=True)
+        push_main_args = ['git', 'push', push_url, 'main:main'] + force_flag
+        res_main = subprocess.run(push_main_args)
+        if res_main.returncode == 0:
+            print('[SUCCESS] Successfully pushed to origin/main! Production deploy triggered at https://gdgsru.pages.dev')
+        else:
+            print(f'[ERROR] Failed to push to origin/main (code {res_main.returncode})')
+            sys.exit(res_main.returncode)
+        # Return back to original branch
+        subprocess.run(['git', 'checkout', branch], check=True)
+
 if __name__ == '__main__':
-    args = [a for a in sys.argv[1:] if a not in ('--force', '-f')]
+    args = [a for a in sys.argv[1:] if a not in ('--force', '-f', '--main', '--prod')]
     msg = args[0] if args else 'feat(admin): enhance workbench UX and test claim'
     push(msg)
