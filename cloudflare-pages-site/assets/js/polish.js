@@ -14,23 +14,18 @@ function reveal(){
     if(done)return;done=true;
     root.classList.add("pt-reveal");
     root.classList.remove("pt-in","pt-intro");
-    setTimeout(()=>{clear();delete root.dataset.pt},1250);
+    setTimeout(()=>{clear();delete root.dataset.pt},1100);
   };
   const app=document.getElementById("app");
-  // Reveal only when the page has content and is no longer showing a "Loading…" placeholder
-  const loading=()=>!!app&&app.textContent.indexOf("Loading")>=0;
-  const ready=()=>!app||(app.children.length>0&&!loading());
-  const hold=root.classList.contains("pt-intro")?1700:320;
-  let t0=0;
+  const ready=()=>!app||app.children.length>0;
+  const t0=performance.now(),hold=root.classList.contains("pt-intro")?1700:140;
   const wait=()=>{
     if(ready()&&performance.now()-t0>hold)return go();
-    if(performance.now()-t0>hold+4200)return go(); // never stay covered for long
-    setTimeout(wait,60);
+    if(performance.now()-t0>hold+900)return go();
+    requestAnimationFrame(wait);
   };
-  // start checking only after the page has loaded and its scripts have drawn the content
-  const start=()=>{t0=performance.now();(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(wait,wait);};
-  if(document.readyState==="complete")start(); else addEventListener("load",start,{once:true});
-  setTimeout(go,5200);
+  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(wait,wait);
+  setTimeout(go,hold+1800);
 }
 reveal();
 
@@ -69,10 +64,10 @@ document.addEventListener("click",e=>{
   }
   try{sessionStorage.setItem(KEY,title)}catch(_){}
   root.classList.add("pt-out");
-  // wait for the stripes (920ms) and the last letter (+26ms per letter, 680ms long) before navigating
-  const leaveAt=920+Math.max(0,[...title].length-1)*26+680+60;
+  // curtains take ~.46s + 3 staggers (~.2s); leave while the title is still settling
+  const leaveAt=720;
   setTimeout(()=>{location.href=href},leaveAt);
-  setTimeout(clear,3200);
+  setTimeout(clear,2600);
 });
 
 /* ---------- scroll reveal ---------- */

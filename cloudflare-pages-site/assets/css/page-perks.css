@@ -322,3 +322,34 @@
     display: none !important;
   }
 }
+
+/* ===== Page transition v2: four Google-colour curtains rise, then lift away ===== */
+html #pt{--e:cubic-bezier(.76,0,.18,1);--s:68ms}
+html #pt .b{left:auto!important;top:0!important;height:100%!important;width:25.1%!important;border:0!important;border-radius:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transform:scaleY(0)!important;transform-origin:50% 100%!important;animation:none!important;will-change:transform}
+html #pt .b1{left:0!important;background:#4285f4!important}
+html #pt .b2{left:25%!important;background:#ea4335!important}
+html #pt .b3{left:50%!important;background:#fbbc04!important}
+html #pt .b4{left:75%!important;background:#34a853!important}
+html #pt .b b{display:none!important}
+html #pt .t{left:0!important;right:0!important;display:grid!important;place-items:center!important;overflow:visible!important;padding:0!important}
+html #pt .t span{transform:none!important;animation:none!important;filter:none!important;text-align:center;color:#fff!important;font-size:clamp(44px,10vw,120px)!important;letter-spacing:-.035em!important;text-shadow:0 2px 24px rgba(0,0,0,.18)}
+html #pt .t span i{display:inline-block;opacity:0;transform:translateY(.5em);animation:none}
+html.pt-in #pt .b{transform:scaleY(1)!important;animation:none!important}
+html.pt-in #pt .t span i{opacity:1;transform:none;animation:none}
+html.pt-out #pt .b{animation:ptUp .46s var(--e) forwards!important}
+html.pt-out #pt .b2{animation-delay:var(--s)!important}
+html.pt-out #pt .b3{animation-delay:calc(var(--s)*2)!important}
+html.pt-out #pt .b4{animation-delay:calc(var(--s)*3)!important}
+html.pt-out #pt .t span i{animation:ptLet .38s cubic-bezier(.2,.8,.2,1) calc(.3s + var(--i)*16ms) forwards}
+html.pt-reveal #pt .b{transform:scaleY(1)!important;transform-origin:50% 0!important;animation:ptLift .5s var(--e) .12s forwards!important}
+html.pt-reveal #pt .b2{animation-delay:calc(.12s + var(--s))!important}
+html.pt-reveal #pt .b3{animation-delay:calc(.12s + var(--s)*2)!important}
+html.pt-reveal #pt .b4{animation-delay:calc(.12s + var(--s)*3)!important}
+html.pt-reveal #pt .t span i{opacity:1;transform:none;animation:ptLetOut .28s ease-in calc(var(--i)*8ms) forwards}
+html.pt-reveal body{animation:ptPage .7s cubic-bezier(.2,.8,.2,1) .2s both}
+@keyframes ptUp{to{transform:scaleY(1)}}
+@keyframes ptLift{to{transform:scaleY(0)}}
+@keyframes ptLet{to{opacity:1;transform:none}}
+@keyframes ptLetOut{to{opacity:0;transform:translateY(-.5em)}}
+@keyframes ptPage{from{opacity:.4;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (max-width:640px){html #pt .t span{font-size:clamp(34px,13vw,64px)!important}}
