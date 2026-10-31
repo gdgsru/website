@@ -45,7 +45,8 @@ function initCurtain() {
     "/certificates/": "Certificates",
     "/leaderboard/": "Leaderboard",
     "/resources/": "Resources",
-    "/members/": "Member Pass",
+    "/members/": "Members",
+    "/profile.html": "Profile",
     "/verify/": "Verify",
     "/privacy/": "Privacy"
   };
@@ -95,7 +96,18 @@ function initCurtain() {
       curtain.classList.remove("is-active", "is-covering");
     }, 2500);
   });
+
+  window.addEventListener("pageshow", e => {
+    navigating = false;
+    if (e.persisted) {
+      root.classList.remove("curtain-in");
+      curtain.classList.remove("is-active", "is-covering", "is-uncovering");
+      try { sessionStorage.removeItem(KEY); } catch(_) {}
+    }
+  });
 }
+
+
 
 initCurtain();
 
