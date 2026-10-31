@@ -890,7 +890,7 @@ html, body {
   overflow: hidden;
   perspective: 1400px;
   perspective-origin: 50% 50%;
-  background: #0d111a;
+  background: transparent;
 }
 .curtain.is-active,
 html.curtain-in .curtain {
@@ -1022,7 +1022,7 @@ html.curtain-in .curtain__word,
 @keyframes curtainCoverBand3D {
   0% {
     transform: translate3d(-200vw, 0, -80px) rotateY(-12deg);
-    opacity: 0.85;
+    opacity: 1;
   }
   100% {
     transform: translate3d(-70vw, 0, 0) rotateY(0deg);
@@ -1044,7 +1044,7 @@ html.curtain-in .curtain__word,
   }
   100% {
     transform: translate3d(115vw, 0, -60px) rotateY(10deg);
-    opacity: 0.9;
+    opacity: 1;
   }
 }
 
