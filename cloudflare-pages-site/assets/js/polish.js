@@ -11,7 +11,8 @@ function initCurtain() {
 
   const titleEls = curtain.querySelectorAll(".curtain__title");
   const setTitle = text => {
-    titleEls.forEach(el => el.textContent = text || "GDG SRU");
+    const t = text || "GDG SRU";
+    titleEls.forEach(el => el.innerHTML = t + '<span class="curtain__dot">.</span>');
   };
 
   // 1. Reveal on arrival at destination page
@@ -37,16 +38,16 @@ function initCurtain() {
   // 2. Multi-page link navigation interceptor
   const NAMES = {
     "/": "The Community",
-    "/events/": "Events & Meetups",
+    "/events/": "Events",
     "/team/": "The Team",
-    "/blog/": "Stories & Updates",
-    "/join/": "Join GDG SRU",
+    "/blog/": "Stories",
+    "/join/": "Join GDG",
     "/certificates/": "Certificates",
     "/leaderboard/": "Leaderboard",
-    "/resources/": "Resource Hub",
-    "/members/": "Member Passes",
-    "/verify/": "Verify Credential",
-    "/privacy/": "Privacy & Terms"
+    "/resources/": "Resources",
+    "/members/": "Member Pass",
+    "/verify/": "Verify",
+    "/privacy/": "Privacy"
   };
 
   function titleFor(u, a) {

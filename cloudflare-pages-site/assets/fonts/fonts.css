@@ -1,3 +1,4 @@
+@font-face{font-family:"Genty";font-style:normal;font-weight:400 900;font-display:swap;src:url(genty.woff) format("woff"),url(/assets/fonts/genty.woff) format("woff"),url(GentyDemo-Regular.otf) format("opentype"),url("/assets/fonts/GentyDemo-Regular.otf") format("opentype"),url(GentyDemo-Regular.ttf) format("truetype"),url("/assets/fonts/GentyDemo-Regular.ttf") format("truetype")}
 /* Self-hosted fonts (Google Sans Flex, Google Sans, Google Sans Code, Outfit). Latin subset, swap while loading. */
 @font-face{font-family:"Google Sans Flex";font-style:normal;font-weight:400;font-display:swap;src:url(/assets/fonts/google-sans-flex-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Google Sans Flex";font-style:normal;font-weight:500;font-display:swap;src:url(/assets/fonts/google-sans-flex-latin-500-normal.woff2) format("woff2")}

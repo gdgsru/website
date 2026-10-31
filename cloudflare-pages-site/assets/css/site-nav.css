@@ -879,6 +879,7 @@ html, body {
   overflow: hidden;
   perspective: 1400px;
   perspective-origin: 50% 50%;
+  background: #0d111a;
 }
 .curtain.is-active,
 html.curtain-in .curtain {
@@ -894,33 +895,24 @@ html.curtain-in .curtain {
   z-index: calc(10 - var(--i));
 }
 
-/* Translucent Frosted Glass Band */
+/* 100% Solid Opaque Band (Zero bleed-through of page behind) */
 .curtain__band:before {
   content: "";
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    color-mix(in oklab, var(--c), transparent 5%) 18%,
-    color-mix(in oklab, var(--c), transparent 2%) 100%
-  );
-  -webkit-backdrop-filter: blur(44px) saturate(210%);
-  backdrop-filter: blur(44px) saturate(210%);
+  background: var(--c);
   position: absolute;
   inset: 0 12vh 0 0;
-  border-top: 1.5px solid rgba(255, 255, 255, 0.42);
-  border-bottom: 1.5px solid rgba(0, 0, 0, 0.22);
+  border-top: 1.5px solid rgba(255, 255, 255, 0.35);
+  border-bottom: 1.5px solid rgba(0, 0, 0, 0.25);
   box-shadow: 
-    0 14px 40px rgba(0, 0, 0, 0.32),
-    inset 0 2px 3px rgba(255, 255, 255, 0.38),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.25);
+    0 16px 40px rgba(0, 0, 0, 0.35),
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.22);
 }
 
-/* 3D Floating Glass Badge Head */
+/* 3D Floating Badge Head */
 .curtain__head {
-  background: rgba(255, 255, 255, 0.88);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  border: 2px solid rgba(255, 255, 255, 0.95);
+  background: #ffffff;
+  border: 3px solid #ffffff;
   border-radius: 50%;
   place-items: center;
   width: 25vh;
@@ -934,8 +926,9 @@ html.curtain-in .curtain {
   transform: translate3d(-2%, -50%, 35px);
   box-shadow: 
     0 18px 45px rgba(0, 0, 0, 0.35),
-    0 4px 12px rgba(0, 0, 0, 0.18),
-    inset 0 3px 6px rgba(255, 255, 255, 0.95);
+    0 4px 12px rgba(0, 0, 0, 0.22),
+    inset 0 2px 4px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.12);
 }
 
 .curtain__head svg {
@@ -966,17 +959,23 @@ html.curtain-in .curtain {
 }
 
 .curtain__word b {
-  font-family: var(--f-disp, "Google Sans", "Google Sans Flex", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
-  font-size: clamp(44px, 9.5vw, 116px);
-  letter-spacing: -0.025em;
+  font-family: "Genty", "Google Sans", Georgia, serif;
+  font-size: clamp(54px, 12.5vw, 168px);
+  letter-spacing: -0.01em;
   white-space: pre;
   text-align: center;
   color: #ffffff;
-  font-weight: 600;
-  line-height: 0.96;
+  font-weight: normal;
+  line-height: 0.92;
   text-shadow: 
-    0 2px 14px rgba(0, 0, 0, 0.36),
-    0 1px 3px rgba(0, 0, 0, 0.45);
+    0 4px 24px rgba(0, 0, 0, 0.45),
+    0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+.curtain__word b .curtain__dot {
+  color: #ea4335;
+  display: inline-block;
+  margin-left: 2px;
 }
 
 /* Covering: 3D sweep in from left */
