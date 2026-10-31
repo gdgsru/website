@@ -1,7 +1,7 @@
 /* GDG SRU · Campus Service Worker (Offline Resilience & PWA)
    Caches core shells and assets for seamless offline browsing on campus Wi-Fi.
 */
-const CACHE_NAME = 'gdg-sru-v54';
+const CACHE_NAME = 'gdg-sru-v55';
 const CORE_SHELLS = [
   '/',
   '/index.html',
@@ -21,6 +21,7 @@ const CORE_SHELLS = [
   '/assets/brand/gdg-logo.svg',
   '/manifest.webmanifest',
   '/assets/fonts/fonts.css',
+  '/assets/fonts/genty.woff',
   '/assets/fonts/cert-fonts.css',
   '/assets/css/site-nav.css',
   '/assets/css/page-home.css',
@@ -102,6 +103,7 @@ self.addEventListener('fetch', (event) => {
     || url.pathname.endsWith('/config.js')
     || (url.pathname.startsWith('/assets/js/') && url.pathname.endsWith('.js'))
     || (url.pathname.startsWith('/assets/css/') && url.pathname.endsWith('.css'))
+    || (url.pathname.startsWith('/assets/fonts/') && url.pathname.endsWith('.css'))
     ;
   if (isNetworkFirst) {
     event.respondWith(
@@ -123,7 +125,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // 2. Cache-First for versioned immutable fonts & vendor libraries (avoids multi-MB background refetches)
-  const isImmutableAsset = url.pathname.startsWith('/assets/fonts/') || url.pathname.startsWith('/assets/vendor/');
+  const isImmutableAsset = (url.pathname.startsWith('/assets/fonts/') && !url.pathname.endsWith('.css')) || url.pathname.startsWith('/assets/vendor/');
 
   // 3. Stale-While-Revalidate for static sub-assets (images, media, avatars)
   event.respondWith(
