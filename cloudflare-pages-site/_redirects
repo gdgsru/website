@@ -32,5 +32,8 @@
 # path continues to serve its HTML entry point above.
 /events/:slug /event?slug=:slug 200
 /verify/:code /verify/?code=:code 200
+/blog/series/:slug /blog/?series=:slug 200
+/blog/series /blog/ 301
+/blog/:slug /blog/?series=:slug 200
 
 
