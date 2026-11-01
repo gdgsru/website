@@ -162,14 +162,14 @@
     const count = list.length || 18;
 
     // Distribute members across 2 concentric rings with proper leadership hierarchy:
-    // Inner ring (6 core leads & advisors): Narayan Bora, Siddhartha Bhattacharyya, Uttam Chaurasia, Rahul, Gagan, Eshwari
+    // Inner ring (6 core leads & advisors): Narayan Bora, Siddhartha Bhattacharyya, Uttam Chaurasia, Rahul, Gagan, Shivank
     const INNER_TARGETS = [
       /narayan\s*bora/i,
       /siddhartha/i,
       /uttam/i,
       /\brahul\b/i,
       /\bgagan\b/i,
-      /\beshwari\b/i
+      /\bshivank\b/i
     ];
 
     const innerList = [];
