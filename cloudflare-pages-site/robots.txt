@@ -2,6 +2,9 @@ User-agent: *
 Disallow: /admin/
 Disallow: /private/
 Disallow: /team-card-preview.html
+Disallow: /members/
+Disallow: /profile.html
+Disallow: /u/
 
 Sitemap: https://gdgsru.pages.dev/sitemap.xml
 Sitemap: https://gdgsru.pages.dev/sitemap.txt

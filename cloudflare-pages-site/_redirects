@@ -7,9 +7,15 @@
 /certificates /certificates/ 301
 /verify /verify/ 301
 /leaderboard /leaderboard/ 301
-/members /members/ 301
-/profiles /members/ 301
-/directory /members/ 301
+# Members page and public directory hidden until post-launch feature release
+/members/ / 302
+/members / 302
+/profiles / 302
+/directory / 302
+/u / 302
+/u/* / 302
+/profile / 302
+/profile.html / 302
 /resources /resources/ 301
 /perks /resources/ 301
 /privacy /privacy/ 301
@@ -21,12 +27,10 @@
 /mission-control /admin/ 301
 /mission-control.html /admin/ 301
 /portal /admin/ 301
-/u /members/ 302
 
 # A single segment after these paths is a detail identifier; the bare directory
 # path continues to serve its HTML entry point above.
 /events/:slug /event?slug=:slug 200
 /verify/:code /verify/?code=:code 200
 
-# Public member pass: /u/alex serves profile.html (the page reads the handle from the URL).
-/u/:username /profile?u=:username 200
+
