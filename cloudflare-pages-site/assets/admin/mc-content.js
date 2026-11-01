@@ -378,12 +378,12 @@
       .map((x) => ({ value: x.id, label: x.status === 'published' ? x.title : `${x.title} (${x.status})` })));
 
   const seriesCfg = {
-    key: 'blog-series', title: 'Blog series', table: 'blog_series', titleKey: 'title', order: { col: 'sort_order' }, statuses: ['published', 'draft', 'archived'],
-    lead: 'Series group blog posts on the blog page. Create, rename, reorder or retire them here. Posts keep their series when you change it.',
+    key: 'blog-series', title: 'Blog Series', table: 'blog_series', titleKey: 'title', order: { col: 'sort_order' }, statuses: ['published', 'draft', 'archived'],
+    lead: 'Series act as parent containers for stories on the site. Create, rename, reorder or retire series here. Child articles are nested directly under their parent series.',
     newLabel: 'New series', empty: 'No series yet. Create the first one.',
     row: (r) => {
       const tone = { b: 'blue', g: 'green', y: 'yellow', r: 'red' }[r.color] || 'blue';
-      return `<li class="mc-item"><div class="mc-item-main"><b>${esc(r.title)}</b><small>${esc(r.description || 'No description')}</small><span class="mc-tags"><span class="tag ${tone}">${esc(r.slug || '')}</span><span class="status s-${esc(r.status)}">${esc(r.status)}</span></span></div><div class="mc-item-actions"><button type="button" class="button-outline" data-edit="${esc(r.id)}">${icon('edit')}Edit</button></div></li>`;
+      return `<li class="mc-item"><div class="mc-item-main"><b>${esc(r.title)}</b><small>${esc(r.description || 'No description')}</small><span class="mc-tags"><span class="tag ${tone}">Parent: ${esc(r.slug || '')}</span><span class="status s-${esc(r.status)}">${esc(r.status)}</span></span></div><div class="mc-item-actions"><button type="button" class="button-outline" data-edit="${esc(r.id)}">${icon('edit')}Edit</button></div></li>`;
     },
     fields: [
       { key: 'title', label: 'Series name', required: true, full: true },
@@ -396,21 +396,25 @@
   };
 
   const blogCfg = {
-    key: 'blog', title: 'Blog', table: 'blog_entries', titleKey: 'title', order: { col: 'sort_order' }, statuses: ['published', 'draft', 'archived'],
-    lead: 'Paste a Blogger article link, fetch the details, review them and publish. The full article stays on its original site.',
+    key: 'blog', title: 'Blog Posts', table: 'blog_entries', titleKey: 'title', order: { col: 'sort_order' }, statuses: ['published', 'draft', 'archived'],
+    lead: 'Individual blog stories and tutorials. Each article belongs to a parent series and is nested under it on the public blog page.',
     newLabel: 'New blog post', empty: 'No posts yet. Add the link to your first article.',
     fields: [
       { key: 'external_url', label: 'Original article link', type: 'url', required: true, full: true, placeholder: 'https://' },
       { key: 'title', label: 'Article title', required: true, full: true },
       { key: 'author', label: 'Author' }, { key: 'category', label: 'Category' },
-      { key: 'series_id', label: 'Series', type: 'select', nullable: true, options: (current) => seriesOptions(current) },
+      { key: 'series_id', label: 'Parent Series', type: 'select', nullable: true, help: 'Select the parent series this article belongs to.', options: (current) => seriesOptions(current) },
       { key: 'description', label: 'Short description', type: 'textarea', full: true, preview: true, rows: 5 },
       { key: 'image_url', label: 'Preview image link', type: 'url', nullable: true, full: true, placeholder: 'https://' },
       { key: 'status', label: 'Status', type: 'select', default: 'draft', options: STATUS },
       { key: 'sort_order', label: 'Display order', type: 'number', default: 0, help: 'Lower numbers come first.' },
       { key: 'featured', label: 'Featured', type: 'checkbox' }
     ],
-    row: (r) => `<li class="mc-item">${safeUrl(r.image_url) ? `<div class="mc-item-thumb"><img src="${esc(safeUrl(r.image_url))}" alt="" loading="lazy"></div>` : ''}<div class="mc-item-main"><b>${esc(r.title)}</b><small>${esc(r.author || 'No author')} · ${esc(r.category || 'No category')}</small><span class="mc-tags">${r.featured ? '<span class="tag">Featured</span>' : ''}<span class="status s-${esc(r.status)}">${esc(r.status)}</span></span></div><div class="mc-item-actions"><button type="button" class="button-outline" data-edit="${esc(r.id)}">${icon('edit')}Edit</button>${safeUrl(r.external_url) ? `<a class="mc-icon-btn" href="${esc(safeUrl(r.external_url))}" target="_blank" rel="noopener" aria-label="Open article" title="Open article">${icon('ext')}</a>` : ''}</div></li>`,
+    row: (r) => {
+      const sObj = blogSeries.find((s) => s.id === r.series_id);
+      const sTag = sObj ? `<span class="tag ${sObj.color ? ({b:'blue',g:'green',y:'yellow',r:'red'}[sObj.color]||'blue') : 'blue'}">↳ ${esc(sObj.title)}</span>` : '<span class="tag">Standalone</span>';
+      return `<li class="mc-item">${safeUrl(r.image_url) ? `<div class="mc-item-thumb"><img src="${esc(safeUrl(r.image_url))}" alt="" loading="lazy"></div>` : ''}<div class="mc-item-main"><b>${esc(r.title)}</b><small>${esc(r.author || 'No author')} · ${esc(r.category || 'No category')}</small><span class="mc-tags">${sTag}${r.featured ? '<span class="tag">Featured</span>' : ''}<span class="status s-${esc(r.status)}">${esc(r.status)}</span></span></div><div class="mc-item-actions"><button type="button" class="button-outline" data-edit="${esc(r.id)}">${icon('edit')}Edit</button>${safeUrl(r.external_url) ? `<a class="mc-icon-btn" href="${esc(safeUrl(r.external_url))}" target="_blank" rel="noopener" aria-label="Open article" title="Open article">${icon('ext')}</a>` : ''}</div></li>`;
+    },
     validate: (f) => safeUrl(f.external_url) ? '' : 'Enter a valid http:// or https:// article link.',
     wire: (form, row, d) => {
       const url = form.elements.external_url, b = document.createElement('button');

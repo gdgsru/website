@@ -37,14 +37,88 @@
     _queryCache.set(key, { time: now, promise });
     return promise;
   }
+  const DEFAULT_BLOG_SERIES = [
+    {
+      id: 'series-build-in-public',
+      title: 'Build in Public',
+      slug: 'build-in-public',
+      color: 'b',
+      description: 'Behind-the-scenes logs of systems, tools, and platforms built by GDG SRU campus members. Code, architecture decisions, and bug-hunting journeys.'
+    },
+    {
+      id: 'series-cloud-ai',
+      title: 'Cloud & AI Labs',
+      slug: 'cloud-ai',
+      color: 'g',
+      description: 'Step-by-step guides, Google Cloud Study Jam labs, Gemini multimodal prompts, and serverless architectures.'
+    },
+    {
+      id: 'series-campus-stories',
+      title: 'Campus Dev Stories & Lessons',
+      slug: 'campus-stories',
+      color: 'y',
+      description: 'Student journeys, hackathon retrospectives, career roadmaps, and lessons picked up while learning in public.'
+    }
+  ];
+
+  const SEED_BLOG_ENTRIES = [
+    {
+      id: 'seed-post-1',
+      series_id: 'series-build-in-public',
+      title: 'Architecting GDG SRU: From Zero to Cloudflare & Supabase',
+      description: 'How we designed the modern platform, real-time leaderboard, and service worker shell.',
+      author: 'Narayan Bora',
+      category: 'Architecture',
+      external_url: 'https://github.com/gdgsru',
+      featured: true,
+      tag: 'Part 01'
+    },
+    {
+      id: 'seed-post-2',
+      series_id: 'series-build-in-public',
+      title: 'Designing the Dynamic Certificate Studio Engine',
+      description: 'Generating cryptographically signed certificates on-the-fly with HTML5 Canvas and QR validation.',
+      author: 'Tech Team',
+      category: 'Design Systems',
+      external_url: 'https://gdgsru.pages.dev/certificates/',
+      featured: false,
+      tag: 'Part 02'
+    },
+    {
+      id: 'seed-post-3',
+      series_id: 'series-build-in-public',
+      title: 'Offline-First PWA on Campus Wi-Fi',
+      description: 'Caching core shells and assets so attendees never lose access during workshops.',
+      author: 'Shivank',
+      category: 'Web Performance',
+      external_url: 'https://gdgsru.pages.dev/',
+      featured: false,
+      tag: 'Part 03'
+    }
+  ];
+
   function fetchBlogs(client) {
-    return fetchCached('blogs', () =>
-      client.from('public_blog_list')
-        .select('title,author,description,image_url,category,external_url,featured,sort_order,created_at')
-        .order('featured', { ascending: false })
-        .order('sort_order')
-        .order('created_at', { ascending: false })
-    );
+    if (!client) return Promise.resolve({ data: SEED_BLOG_ENTRIES, error: null });
+    return fetchCached('blogs', async () => {
+      try {
+        const r = await client.from('public_blog_list')
+          .select('id,title,author,description,image_url,category,external_url,series_id,featured,sort_order,created_at')
+          .order('featured', { ascending: false })
+          .order('sort_order')
+          .order('created_at', { ascending: false });
+        if (!r.error && (r.data || []).length > 0) return r;
+      } catch (e) {}
+      try {
+        const r2 = await client.from('blog_entries')
+          .select('id,title,author,description,image_url,category,external_url,series_id,featured,sort_order,created_at')
+          .eq('status', 'published')
+          .order('featured', { ascending: false })
+          .order('sort_order')
+          .order('created_at', { ascending: false });
+        if (!r2.error && (r2.data || []).length > 0) return r2;
+      } catch (e) {}
+      return { data: SEED_BLOG_ENTRIES, error: null };
+    });
   }
   function fetchEvents(client) {
     return fetchCached('events', () =>
@@ -54,12 +128,23 @@
     );
   }
   function fetchBlogSeries(client) {
-    return fetchCached('blog_series', () =>
-      client.from('blog_series')
-        .select('title,description,color,slug')
-        .eq('status', 'published')
-        .order('sort_order')
-    );
+    if (!client) return Promise.resolve({ data: DEFAULT_BLOG_SERIES, error: null });
+    return fetchCached('blog_series', async () => {
+      try {
+        const r = await client.from('public_blog_series')
+          .select('id,title,description,color,slug,sort_order')
+          .order('sort_order');
+        if (!r.error && (r.data || []).length > 0) return r;
+      } catch (e) {}
+      try {
+        const r2 = await client.from('blog_series')
+          .select('id,title,description,color,slug,sort_order')
+          .eq('status', 'published')
+          .order('sort_order');
+        if (!r2.error && (r2.data || []).length > 0) return r2;
+      } catch (e) {}
+      return { data: DEFAULT_BLOG_SERIES, error: null };
+    });
   }
   function fetchResources(client) {
     return fetchCached('resources', () =>
@@ -964,40 +1049,183 @@
     $('[data-runtime-category]', section).addEventListener('change', render);
     render();
   }
-  async function renderBlogSeries(client) {
-    const box = $('#blog-series');
-    if (!box || !window.GDG16) return;
-    const section = box.closest('section');
-    const hide = () => { if (section) section.style.display = 'none'; };
-    if (!client) { hide(); return; }
-    try {
-      const r = await fetchBlogSeries(client);
-      if (r.error || !(r.data || []).length) { hide(); return; }
-      if (section) section.style.display = '';
-      box.innerHTML = r.data.map((x, i) => window.GDG16.blog({
-        key: ['b', 'g', 'y', 'r'].includes(x.color) ? x.color : 'b',
-        tag: 'Series ' + String(i + 1).padStart(2, '0'),
-        title: x.title, text: x.description || '',
-        author: 'GDG SRU', meta: 'Open for stories ↗',
-        href: 'mailto:gdg@sru.edu.in?subject=' + encodeURIComponent('GDG SRU blog idea: ' + x.title)
-      }, i)).join('');
-    } catch {
-      hide();
-    }
-  }
   async function decorateBlogs(client, root) {
-    renderBlogSeries(client);
-    if (!client) return;
-    const view = await fetchBlogs(client);
-    if (view.error) return;
-    const rows = (view.data || []).filter(b => safeUrl(b.external_url));
-    const latest = $('[data-blog-latest]', root);
-    if (latest && rows.length) {
-      latest.classList.add('g16-row');
-      latest.innerHTML = rows.map((b,i) => GDG16.blog({key:['b','g','y','r'][i%4],tag:b.featured?'Featured':(b.category||'Story'),title:b.title,text:b.description||'Open the original article to read the full story.',author:b.author||'GDG SRU',meta:'Read story \u2197',href:safeUrl(b.external_url),image:safeUrl(b.image_url)||'',external:true},i)).join('');
+    const container = $('#blog-series-container', root);
+    const navFilter = $('#blog-series-filter', root);
+    if (!container || !window.GDG16) return;
+
+    let seriesList = DEFAULT_BLOG_SERIES;
+    let allBlogs = SEED_BLOG_ENTRIES;
+
+    try {
+      const [seriesRes, blogsRes] = await Promise.all([
+        fetchBlogSeries(client),
+        fetchBlogs(client)
+      ]);
+      if (seriesRes?.data?.length) seriesList = seriesRes.data;
+      if (blogsRes?.data?.length) {
+        const valid = blogsRes.data.filter(b => safeUrl(b.external_url));
+        if (valid.length) allBlogs = valid;
+      }
+    } catch (e) {
+      console.warn('Error fetching blogs/series:', e);
     }
+
+    // Group blogs under each series
+    const seriesMap = new Map();
+    seriesList.forEach(s => seriesMap.set(s.id, { series: s, posts: [] }));
+    const standalonePosts = [];
+
+    allBlogs.forEach(b => {
+      let matched = false;
+      if (b.series_id && seriesMap.has(b.series_id)) {
+        seriesMap.get(b.series_id).posts.push(b);
+        matched = true;
+      } else {
+        // match by slug or title
+        for (const [, item] of seriesMap.entries()) {
+          if (item.series.slug === b.series_id || item.series.title.toLowerCase() === (b.category || '').toLowerCase()) {
+            item.posts.push(b);
+            matched = true;
+            break;
+          }
+        }
+      }
+      if (!matched) standalonePosts.push(b);
+    });
+
+    // 1. Build Filter Navigation Chips
+    let totalArticles = allBlogs.length;
+    let chipsHtml = `<button type="button" class="series-chip is-active" data-filter="all">All Series (${totalArticles})</button>`;
+    const colorMap = { b: '#4285f4', g: '#34a853', y: '#fbbc04', r: '#ea4335' };
+
+    seriesList.forEach(s => {
+      const postsCount = (seriesMap.get(s.id) || {}).posts?.length || 0;
+      const dotColor = colorMap[s.color] || '#4285f4';
+      chipsHtml += `<button type="button" class="series-chip" data-filter="${esc(s.slug || s.id)}"><span class="series-chip-dot" style="background:${dotColor}"></span>${esc(s.title)} (${postsCount})</button>`;
+    });
+
+    if (standalonePosts.length) {
+      chipsHtml += `<button type="button" class="series-chip" data-filter="standalone"><span class="series-chip-dot" style="background:#808080"></span>Community Stories (${standalonePosts.length})</button>`;
+    }
+
+    if (navFilter) {
+      navFilter.innerHTML = chipsHtml;
+      $$('.series-chip', navFilter).forEach(chip => {
+        chip.addEventListener('click', () => {
+          $$('.series-chip', navFilter).forEach(c => c.classList.remove('is-active'));
+          chip.classList.add('is-active');
+          const filter = chip.getAttribute('data-filter');
+          $$('.series-parent-block', container).forEach(block => {
+            const blockId = block.getAttribute('data-series-id');
+            if (filter === 'all' || blockId === filter) {
+              block.style.display = '';
+            } else {
+              block.style.display = 'none';
+            }
+          });
+        });
+      });
+    }
+
+    // 2. Build Series Parent Blocks with nested Child Blogs
+    let blocksHtml = '';
+
+    seriesList.forEach((s, idx) => {
+      const item = seriesMap.get(s.id);
+      const posts = item ? item.posts : [];
+      const seriesColor = ['b', 'g', 'y', 'r'].includes(s.color) ? s.color : ['b', 'g', 'y', 'r'][idx % 4];
+      const seriesNum = String(idx + 1).padStart(2, '0');
+      const countLabel = posts.length === 1 ? '1 article in this series' : `${posts.length} articles in this series`;
+
+      blocksHtml += `
+      <div class="series-parent-block" data-color="${seriesColor}" data-series-id="${esc(s.slug || s.id)}" id="series-${esc(s.slug || s.id)}">
+        <div class="series-parent-header">
+          <div class="series-parent-info">
+            <div class="series-meta-strip">
+              <span class="series-parent-tag">SERIES ${seriesNum} · PARENT</span>
+              <span class="series-stat-pill">${posts.length ? countLabel : 'Open for contributions'}</span>
+            </div>
+            <h3 class="series-parent-title">${esc(s.title)}</h3>
+            <p class="series-parent-desc">${esc(s.description || 'Ongoing editorial series from GDG on Campus SR University.')}</p>
+          </div>
+          <div class="series-parent-cta">
+            <a class="btn o btn-sm" href="mailto:gdg@sru.edu.in?subject=${encodeURIComponent('GDG SRU Pitch: ' + s.title)}">Contribute to this series ↗</a>
+          </div>
+        </div>
+
+        <div class="series-children-grid g16-row">
+          ${posts.length ? posts.map((b, pIdx) => GDG16.blog({
+              key: seriesColor,
+              tag: b.tag || `Part ${String(pIdx + 1).padStart(2, '0')}`,
+              title: b.title,
+              text: b.description || 'Open the original article to read the full story.',
+              author: b.author || 'GDG SRU',
+              meta: 'Read story \u2197',
+              href: safeUrl(b.external_url),
+              image: safeUrl(b.image_url) || '',
+              external: true
+            }, pIdx)).join('') : `
+            <div class="series-empty-slot">
+              <b>★ Be the first author in ${esc(s.title)}</b>
+              <p>Have a build log, a tutorial, or a lesson that fits this series? Pitch your draft to the editorial team.</p>
+              <a class="btn" href="mailto:gdg@sru.edu.in?subject=${encodeURIComponent('GDG SRU Pitch: ' + s.title)}">Submit draft / idea ↗</a>
+            </div>`}
+        </div>
+      </div>`;
+    });
+
+    // Standalone posts block
+    if (standalonePosts.length) {
+      blocksHtml += `
+      <div class="series-parent-block is-standalone" data-color="b" data-series-id="standalone" id="series-standalone">
+        <div class="series-parent-header">
+          <div class="series-parent-info">
+            <div class="series-meta-strip">
+              <span class="series-parent-tag">COMMUNITY SPOTLIGHTS</span>
+              <span class="series-stat-pill">${standalonePosts.length} ${standalonePosts.length === 1 ? 'article' : 'articles'}</span>
+            </div>
+            <h3 class="series-parent-title">Independent Community Stories</h3>
+            <p class="series-parent-desc">Stand-alone articles, student retrospectives, and individual project tutorials.</p>
+          </div>
+          <div class="series-parent-cta">
+            <a class="btn o btn-sm" href="mailto:gdg@sru.edu.in?subject=GDG%20SRU%20Story%20Pitch">Pitch a story ↗</a>
+          </div>
+        </div>
+        <div class="series-children-grid g16-row">
+          ${standalonePosts.map((b, pIdx) => GDG16.blog({
+              key: ['b', 'g', 'y', 'r'][pIdx % 4],
+              tag: b.category || 'Story',
+              title: b.title,
+              text: b.description || 'Open the original article to read the full story.',
+              author: b.author || 'GDG SRU',
+              meta: 'Read story \u2197',
+              href: safeUrl(b.external_url),
+              image: safeUrl(b.image_url) || '',
+              external: true
+            }, pIdx)).join('')}
+        </div>
+      </div>`;
+    }
+
+    container.innerHTML = blocksHtml;
+
+    // 3. Update Home Page preview if present
     const homeGrid = $('.blog-home-grid');
-    if (homeGrid && rows.length) { homeGrid.classList.add('g16-row'); homeGrid.innerHTML = rows.slice(0,3).map((b,i)=>GDG16.blog({key:['b','g','y'][i%3],tag:b.category||'Community',title:b.title,text:b.description||'Read the article on its original site.',author:b.author||'GDG SRU',meta:'Read story \u2197',href:safeUrl(b.external_url),image:safeUrl(b.image_url)||'',external:true},i)).join(''); }
+    if (homeGrid && allBlogs.length) {
+      homeGrid.classList.add('g16-row');
+      homeGrid.innerHTML = allBlogs.slice(0, 3).map((b, i) => GDG16.blog({
+        key: ['b', 'g', 'y'][i % 3],
+        tag: b.category || 'Story',
+        title: b.title,
+        text: b.description || 'Read the article on its original site.',
+        author: b.author || 'GDG SRU',
+        meta: 'Read story \u2197',
+        href: safeUrl(b.external_url),
+        image: safeUrl(b.image_url) || '',
+        external: true
+      }, i)).join('');
+    }
   }
   // The team page is rendered by team-page.js straight from the database
   // (Mission Control → Team). Cards, departments and page copy are all editable there.

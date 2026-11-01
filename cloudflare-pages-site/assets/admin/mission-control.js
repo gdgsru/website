@@ -426,8 +426,8 @@
     ]],
     ['Website content', [
       ['announcement', 'Announcement bar', 'spark'],
-      ['blog', 'Blog', 'doc'],
-      ['blog-series', 'Blog series', 'doc'],
+      ['blog-series', 'Blog Series', 'doc'],
+      ['blog', '↳ Blog Posts', 'file'],
       ['resources', 'Resources', 'library'],
       ['team', 'Team', 'users']
     ]],

@@ -264,9 +264,14 @@ create or replace view public.public_team_list with (security_invoker = false) a
 grant select on public.public_team_list to anon, authenticated;
 
 create or replace view public.public_blog_list with (security_invoker = false) as
-  select id, title, author, description, image_url, category, external_url, featured, sort_order, created_at
+  select id, title, author, description, image_url, category, external_url, series_id, featured, sort_order, created_at
   from public.blog_entries where status = 'published';
 grant select on public.public_blog_list to anon, authenticated;
+
+create or replace view public.public_blog_series with (security_invoker = false) as
+  select id, title, description, color, slug, sort_order
+  from public.blog_series where status = 'published';
+grant select on public.public_blog_series to anon, authenticated;
 
 create or replace view public.public_resource_list with (security_invoker = false) as
   select id, kind, title, description, category, resource_type, image_url, destination_url, access_type, limitations, eligibility, event_id, featured, sort_order, created_at
@@ -582,7 +587,7 @@ create or replace view public.public_event_list with (security_invoker = true) a
 create or replace view public.public_team_list with (security_invoker = true) as
  select id,name,role,department,leadership_order,bio,photo_url,social_links,sort_order from public.team_members where status='published';
 create or replace view public.public_blog_list with (security_invoker = true) as
- select id,title,author,description,image_url,category,external_url,featured,sort_order,created_at from public.blog_entries where status='published';
+ select id,title,author,description,image_url,category,external_url,series_id,featured,sort_order,created_at from public.blog_entries where status='published';
 create or replace view public.public_resource_list with (security_invoker = true) as
  select id,kind,title,description,category,resource_type,image_url,destination_url,access_type,limitations,eligibility,event_id,featured,sort_order,created_at from public.resources where status='published';
 create or replace view public.public_sponsored_leaderboards with (security_invoker = true) as
@@ -1082,7 +1087,7 @@ create policy blog_series_public_read on public.blog_series for select to anon, 
   using (status = 'published');
 
 drop policy if exists blog_series_admin_write on public.blog_series;
-create policy blog_series_admin_write on public.blog_series for all to authenticated
+create policy blog_series_admin_write on public.blog_series for insert, update, delete to authenticated
   using (private.is_admin()) with check (private.is_admin());
 
 revoke all on public.blog_series from anon;
