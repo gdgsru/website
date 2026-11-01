@@ -1049,10 +1049,11 @@
     $('[data-runtime-category]', section).addEventListener('change', render);
     render();
   }
-  function createBlogCardWithPreview(b, pIdx, seriesColor) {
-    const cardHtml = GDG16.blog({
-      key: seriesColor,
-      tag: b.tag || `Part ${String(pIdx + 1).padStart(2, '0')}`,
+  function renderChildBlogCard(b, pIdx, seriesColor) {
+    const key = ['b', 'g', 'y', 'r'].includes(seriesColor) ? seriesColor : ['b', 'g', 'y', 'r'][pIdx % 4];
+    return GDG16.blog({
+      key,
+      tag: b.tag || (b.category ? b.category : `Part ${String(pIdx + 1).padStart(2, '0')}`),
       title: b.title,
       text: b.description || 'Open the original article to read the full story.',
       author: b.author || 'GDG SRU',
@@ -1061,58 +1062,20 @@
       image: safeUrl(b.image_url) || '',
       external: true
     }, pIdx);
+  }
 
-    const authorName = b.author || 'GDG SRU';
-    const authorInitial = esc(authorName.charAt(0).toUpperCase());
-    const tag = b.tag || (b.category ? esc(b.category) : `Part ${String(pIdx + 1).padStart(2, '0')}`);
-    const title = esc(b.title || '');
-    const desc = esc(b.description || 'Open the original article to read the full story, code snippets, and build notes.');
-    
-    // Estimate read time
-    const wordCount = (b.title + ' ' + (b.description || '')).split(/\s+/).length;
-    const readTime = Math.max(2, Math.min(8, Math.round(wordCount / 18) + 2));
-
-    // Determine platform label
-    let hostLabel = 'BLOGGER';
-    try {
-      const u = new URL(b.external_url);
-      const h = u.hostname.replace('www.', '').toLowerCase();
-      if (h.includes('blogger') || h.includes('blogspot')) hostLabel = 'BLOGGER';
-      else if (h.includes('medium')) hostLabel = 'MEDIUM';
-      else if (h.includes('github')) hostLabel = 'GITHUB';
-      else if (h.includes('dev.to')) hostLabel = 'DEV.TO';
-      else if (h.includes('hashnode')) hostLabel = 'HASHNODE';
-      else hostLabel = h.toUpperCase();
-    } catch {}
-
-    const previewHtml = `
-      <div class="g16-bp-preview" aria-hidden="true">
-        <div>
-          <div class="bp-preview-top">
-            <span class="bp-preview-badge"><i class="bp-preview-dot"></i> READ ON ${hostLabel}</span>
-            <span class="bp-preview-tag">${esc(tag)}</span>
-          </div>
-          <h4 class="bp-preview-title">${title}</h4>
-          <p class="bp-preview-desc">${desc}</p>
-        </div>
-        <div>
-          <div class="bp-preview-meta">
-            <div class="bp-preview-author">
-              <span class="bp-preview-av">${authorInitial}</span>
-              <div>
-                <b>${esc(authorName)}</b>
-                <small>GDG on Campus · SRU</small>
-              </div>
-            </div>
-            <span class="bp-preview-time">~${readTime} min read</span>
-          </div>
-          <div class="bp-preview-btn">
-            <span>Read on ${hostLabel} \u2197</span>
-          </div>
-        </div>
-      </div>`;
-
-    return cardHtml.replace(/<\/a>$/, previewHtml + '</a>');
+  function renderSeriesCard(s, idx, postsCount) {
+    const key = ['b', 'g', 'y', 'r'].includes(s.color) ? s.color : ['b', 'g', 'y', 'r'][idx % 4];
+    return GDG16.blog({
+      key,
+      tag: `Series ${String(idx + 1).padStart(2, '0')}`,
+      title: s.title,
+      text: s.description || 'Open this series to explore all stories and tutorials.',
+      author: 'GDG SRU',
+      meta: postsCount ? `${postsCount} ${postsCount === 1 ? 'story' : 'stories'} \u2197` : 'Open for stories \u2197',
+      href: `/blog/?series=${encodeURIComponent(s.slug || s.id)}`,
+      external: false
+    }, idx);
   }
 
   async function decorateBlogs(client, root) {
@@ -1158,8 +1121,6 @@
       if (!matched) standalonePosts.push(b);
     });
 
-    const colorMap = { b: '#4285f4', g: '#34a853', y: '#fbbc04', r: '#ea4335' };
-
     function getSeriesSlugFromUrl() {
       const url = new URL(location.href);
       let s = url.searchParams.get('series') || url.searchParams.get('slug');
@@ -1173,7 +1134,7 @@
     function renderView() {
       const activeSlug = getSeriesSlugFromUrl();
       if (activeSlug) {
-        let matched = seriesList.find(s => (s.slug || s.id).toLowerCase() === activeSlug || s.id === activeSlug);
+        let matched = seriesList.find(s => (s.slug || s.id).toLowerCase() === activeSlug || s.id.toLowerCase() === activeSlug);
         if (!matched && activeSlug === 'standalone') {
           matched = { id: 'standalone', title: 'Independent Community Stories', description: 'Stand-alone articles, student retrospectives, and individual project tutorials.', color: 'b' };
         }
@@ -1190,46 +1151,20 @@
       seriesList.forEach((s, idx) => {
         const item = seriesMap.get(s.id);
         const posts = item ? item.posts : [];
-        const seriesColor = ['b', 'g', 'y', 'r'].includes(s.color) ? s.color : ['b', 'g', 'y', 'r'][idx % 4];
-        const hex = colorMap[seriesColor] || '#4285f4';
-        const num = String(idx + 1).padStart(2, '0');
-        const countText = posts.length ? `${posts.length} ${posts.length === 1 ? 'story' : 'stories'} inside` : 'Open for stories';
-        const topics = posts.slice(0, 3).map(p => p.tag || p.category || p.title).filter(Boolean);
-        const topicSnippet = topics.length ? esc(topics.join(' · ')) : 'Curated campus tutorials & logs';
-
-        cardsHtml += `
-        <a href="/blog/?series=${esc(s.slug || s.id)}" class="series-hub-card" data-series-slug="${esc(s.slug || s.id)}" style="--series-color:${hex};">
-          <div>
-            <div class="series-hub-top">
-              <span class="series-hub-tag">SERIES ${num} · PARENT</span>
-              <span class="series-hub-count">${countText}</span>
-            </div>
-            <h3 class="series-hub-title">${esc(s.title)}</h3>
-            <p class="series-hub-desc">${esc(s.description || 'Ongoing editorial series from GDG on Campus SR University.')}</p>
-          </div>
-          <div class="series-hub-bottom">
-            <span style="font-size:12px;color:var(--mut);max-width:24ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${topicSnippet}</span>
-            <span class="series-hub-btn">Explore Series →</span>
-          </div>
-        </a>`;
+        cardsHtml += renderSeriesCard(s, idx, posts.length);
       });
 
       if (standalonePosts.length) {
-        cardsHtml += `
-        <a href="/blog/?series=standalone" class="series-hub-card" data-series-slug="standalone" style="--series-color:#4285f4;">
-          <div>
-            <div class="series-hub-top">
-              <span class="series-hub-tag">COMMUNITY SPOTLIGHTS</span>
-              <span class="series-hub-count">${standalonePosts.length} ${standalonePosts.length === 1 ? 'story' : 'stories'}</span>
-            </div>
-            <h3 class="series-hub-title">Independent Community Stories</h3>
-            <p class="series-hub-desc">Stand-alone articles, student retrospectives, and individual project tutorials from our campus members.</p>
-          </div>
-          <div class="series-hub-bottom">
-            <span style="font-size:12px;color:var(--mut);">Community articles</span>
-            <span class="series-hub-btn">Explore Stories →</span>
-          </div>
-        </a>`;
+        cardsHtml += GDG16.blog({
+          key: 'b',
+          tag: 'Community',
+          title: 'Independent Stories',
+          text: 'Stand-alone articles, student retrospectives, and individual project tutorials from our campus members.',
+          author: 'GDG SRU',
+          meta: `${standalonePosts.length} ${standalonePosts.length === 1 ? 'story' : 'stories'} \u2197`,
+          href: '/blog/?series=standalone',
+          external: false
+        }, seriesList.length);
       }
 
       hub.innerHTML = `
@@ -1237,27 +1172,25 @@
         <div class="series-catalog-head">
           <div>
             <span class="cap">EDITORIAL PUBLICATIONS</span>
-            <h2>Curated Blog Series</h2>
-            <p style="color:var(--mut);max-width:62ch;margin:6px 0 0;line-height:1.6;">Each series is an organized collection of student logs, tech tutorials, and architecture deep-dives. Click any series to open its full article collection.</p>
+            <h2>Blog Series</h2>
           </div>
-          <a class="btn o" href="mailto:gdg@sru.edu.in?subject=GDG%20SRU%20Blog%20Series%20Pitch">Pitch a new series \u2197</a>
+          <p>Curated ongoing series from the chapter. Explore any series to read tutorials, build logs, and campus stories.</p>
         </div>
-        <div class="series-catalog-grid">
+        <div class="editorial-grid g16-row">
           ${cardsHtml}
-        </div>
-        <div class="editorial-bottom" style="margin-top:40px;">
-          <p>Have something worth sharing? A short tutorial, a project post-mortem, or a lesson from your first bug is a good start.</p>
-          <a href="mailto:gdg@sru.edu.in?subject=GDG%20SRU%20blog%20idea">Send the team your idea \u2197</a>
         </div>
       </div>`;
 
-      // Wire card click navigation
-      $$('.series-hub-card', hub).forEach(card => {
+      // Make cards visible immediately
+      $$('.g16-bp', hub).forEach(card => card.classList.add('in'));
+
+      // Attach SPA navigation handler to series cards
+      $$('.g16-bp[href*="series="]', hub).forEach(card => {
         card.addEventListener('click', (e) => {
-          e.preventDefault();
-          const slug = card.getAttribute('data-series-slug');
-          if (slug) {
-            history.pushState({ series: slug }, '', '/blog/?series=' + encodeURIComponent(slug));
+          if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+            e.preventDefault();
+            const href = card.getAttribute('href');
+            history.pushState(null, '', href);
             renderView();
             hub.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }
@@ -1269,60 +1202,32 @@
       const isStandalone = series.id === 'standalone';
       const posts = isStandalone ? standalonePosts : ((seriesMap.get(series.id) || {}).posts || []);
       const seriesColor = ['b', 'g', 'y', 'r'].includes(series.color) ? series.color : 'b';
-      const hex = colorMap[seriesColor] || '#4285f4';
-
-      let switcherHtml = `<button type="button" class="series-switcher-chip" data-nav="all">← All Series</button>`;
-      seriesList.forEach(s => {
-        const count = (seriesMap.get(s.id) || {}).posts?.length || 0;
-        const isActive = s.id === series.id;
-        switcherHtml += `<button type="button" class="series-switcher-chip${isActive ? ' is-active' : ''}" data-nav="${esc(s.slug || s.id)}">${esc(s.title)} (${count})</button>`;
-      });
-      if (standalonePosts.length) {
-        switcherHtml += `<button type="button" class="series-switcher-chip${isStandalone ? ' is-active' : ''}" data-nav="standalone">Community (${standalonePosts.length})</button>`;
-      }
 
       let childCardsHtml = '';
       if (posts.length) {
-        childCardsHtml = posts.map((b, pIdx) => createBlogCardWithPreview(b, pIdx, seriesColor)).join('');
+        childCardsHtml = posts.map((b, pIdx) => renderChildBlogCard(b, pIdx, seriesColor)).join('');
       } else {
         childCardsHtml = `
         <div class="series-empty-slot">
-          <b>★ Be the first author in ${esc(series.title)}</b>
-          <p>Have a build log, a tutorial, or a lesson that fits this series? Pitch your draft to the editorial team.</p>
-          <a class="btn" href="mailto:gdg@sru.edu.in?subject=${encodeURIComponent('GDG SRU Pitch: ' + series.title)}">Submit draft / idea \u2197</a>
+          <b>★ Stories in this series are being written</b>
+          <p>Have a build log, tutorial, or lesson that fits this series? Pitch your draft to the editorial team.</p>
+          <a class="btn" href="mailto:gdg@sru.edu.in?subject=${encodeURIComponent('GDG SRU Pitch: ' + series.title)}">Pitch a story \u2197</a>
         </div>`;
       }
 
       hub.innerHTML = `
-      <div class="series-detail-view" style="--series-color:${hex};">
+      <div class="series-detail-view">
         <div class="series-nav-bar">
           <button type="button" class="series-back-btn" data-nav="all">← Back to all series</button>
-          <div class="series-switcher">
-            ${switcherHtml}
-          </div>
         </div>
 
         <div class="series-master-header">
-          <div class="series-master-top">
-            <div>
-              <div class="series-meta-strip" style="display:flex;gap:10px;align-items:center;margin-bottom:8px;">
-                <span class="series-parent-tag" style="font-family:var(--f-mono);font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:${hex};">
-                  ${isStandalone ? 'COMMUNITY SPOTLIGHTS' : 'PARENT SERIES'}
-                </span>
-                <span class="series-stat-pill" style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(128,128,128,0.12);color:var(--mut);">
-                  ${posts.length ? `${posts.length} ${posts.length === 1 ? 'article' : 'articles'} in this series` : 'Open for contributions'}
-                </span>
-              </div>
-              <h2 class="series-master-title">${esc(series.title)}</h2>
-              <p class="series-master-desc">${esc(series.description || 'Ongoing editorial series from GDG on Campus SR University.')}</p>
-            </div>
-            <div>
-              <a class="btn o" href="mailto:gdg@sru.edu.in?subject=${encodeURIComponent('GDG SRU Pitch: ' + series.title)}">Contribute to this series \u2197</a>
-            </div>
-          </div>
+          <span class="cap">${isStandalone ? 'COMMUNITY SPOTLIGHTS' : 'PARENT SERIES'}</span>
+          <h2>${esc(series.title)}</h2>
+          <p>${esc(series.description || 'Ongoing editorial series from GDG on Campus SR University.')}</p>
         </div>
 
-        <div class="series-children-grid g16-row">
+        <div class="editorial-grid g16-row">
           ${childCardsHtml}
         </div>
 
@@ -1332,27 +1237,22 @@
         </div>
       </div>`;
 
-      // Ensure child cards are immediately visible without animation delay
+      // Make cards visible immediately
       $$('.g16-bp', hub).forEach(card => card.classList.add('in'));
 
-      // Wire navigation
-      $$('[data-nav]', hub).forEach(el => {
-        el.addEventListener('click', () => {
-          const target = el.getAttribute('data-nav');
-          if (target === 'all') {
-            history.pushState(null, '', '/blog/');
-            renderView();
-            hub.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          } else {
-            history.pushState({ series: target }, '', '/blog/?series=' + encodeURIComponent(target));
-            renderView();
-            hub.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
+      // Attach navigation to back button
+      const backBtn = hub.querySelector('.series-back-btn');
+      if (backBtn) {
+        backBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          history.pushState(null, '', '/blog/');
+          renderView();
+          hub.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
-      });
+      }
     }
 
-    // Popstate handling for browser Back/Forward
+    // Handle browser forward/back buttons
     window.addEventListener('popstate', renderView);
 
     // Initial render
@@ -1362,12 +1262,20 @@
     const homeGrid = $('.blog-home-grid');
     if (homeGrid && allBlogs.length) {
       homeGrid.classList.add('g16-row');
-      homeGrid.innerHTML = allBlogs.slice(0, 3).map((b, i) => createBlogCardWithPreview(b, i, ['b', 'g', 'y'][i % 3])).join('');
+      homeGrid.innerHTML = allBlogs.slice(0, 3).map((b, i) => GDG16.blog({
+        key: ['b', 'g', 'y'][i % 3],
+        tag: b.category || 'Community',
+        title: b.title,
+        text: b.description || 'Read the article on its original site.',
+        author: b.author || 'GDG SRU',
+        meta: 'Read story \u2197',
+        href: safeUrl(b.external_url),
+        image: safeUrl(b.image_url) || '',
+        external: true
+      }, i)).join('');
     }
   }
 
-    // The team page is rendered by team-page.js straight from the database
-  // (Mission Control → Team). Cards, departments and page copy are all editable there.
   function decorateTeam(client, root) {
     const host = $('[data-team-root]', root);
     if (host && window.GDGTeam) window.GDGTeam.mount(client, host);
