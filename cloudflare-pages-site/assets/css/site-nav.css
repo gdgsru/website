@@ -274,7 +274,7 @@ header#hd .lk a:nth-child(1) { --dot-c: var(--gdg-blue); }    /* Home */
 header#hd .lk a:nth-child(2) { --dot-c: var(--gdg-red); }     /* Events */
 header#hd .lk a:nth-child(3) { --dot-c: var(--gdg-yellow); }  /* Team */
 header#hd .lk a:nth-child(4) { --dot-c: var(--gdg-green); }   /* Blog */
-header#hd .lk a:nth-child(5) { --dot-c: var(--gdg-blue); }    /* Members */
+header#hd .lk a:nth-child(5) { --dot-c: var(--gdg-blue); }    /* Certificates */
 
 /* Active Glowing Indicator Dot */
 header#hd .lk a.on:before {
