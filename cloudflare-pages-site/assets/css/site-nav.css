@@ -134,26 +134,31 @@ header#hd .lg {
 
 /* Brackets Icon SVG Container */
 header#hd #lgs,
-header#hd .gdg-header-logo {
+header#hd .gdg-header-logo,
+header#hd .lg .v18-dots {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 44px !important;
-  height: 26px !important;
-  flex: 0 0 44px !important;
+  width: auto !important;
+  height: 32px !important;
+  flex: 0 0 auto !important;
   border-radius: 6px !important;
   background: transparent !important;
   box-shadow: none !important;
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
-header#hd .lg:hover #lgs {
-  transform: rotate(-6deg) scale(1.06) !important;
+header#hd .lg:hover #lgs,
+header#hd .lg:hover .v18-dots {
+  transform: rotate(-6deg) scale(1.08) !important;
 }
 
-header#hd #lgs svg {
-  width: 44px !important;
-  height: 24px !important;
+header#hd #lgs svg,
+header#hd .gdg-header-logo svg,
+header#hd .lg .v18-dots svg,
+header#hd .lg svg {
+  width: auto !important;
+  height: 28px !important;
   aspect-ratio: 710/390 !important;
   display: block !important;
 }
@@ -460,14 +465,18 @@ header#hd .mn:hover .dts {
     min-width: 0 !important;
   }
   header#hd #lgs,
-  header#hd .gdg-header-logo {
-    width: 36px !important;
-    height: 20px !important;
-    flex: 0 0 36px !important;
+  header#hd .gdg-header-logo,
+  header#hd .lg .v18-dots {
+    width: auto !important;
+    height: 25px !important;
+    flex: 0 0 auto !important;
   }
-  header#hd #lgs svg {
-    width: 36px !important;
-    height: 20px !important;
+  header#hd #lgs svg,
+  header#hd .gdg-header-logo svg,
+  header#hd .lg .v18-dots svg,
+  header#hd .lg svg {
+    width: auto !important;
+    height: 25px !important;
   }
   header#hd .lg .lg-full {
     display: none !important;
@@ -1141,4 +1150,29 @@ html.curtain-in .curtain__word,
 /* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
   .curtain { display: none !important; }
+}
+
+
+/* ==========================================================================
+   Navigation Menu Drawer (#mo) - Active Page Icon
+   When a page is open (aria-current="page"), keep the menu-page-icon filled
+   in its accent color with white glyph, matching the hover state.
+   ========================================================================== */
+#mo .menu-links a[aria-current="page"] .menu-page-icon,
+#mo .menu-links a.is-current .menu-page-icon {
+  background: var(--menu-color, var(--lc, #4285f4)) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--menu-color, var(--lc, #4285f4)) 40%, transparent) !important;
+  border-color: transparent !important;
+}
+
+#mo .menu-links a:hover .menu-page-icon,
+#mo .menu-links a:focus-visible .menu-page-icon {
+  background: var(--menu-color, var(--lc, #4285f4)) !important;
+  color: #ffffff !important;
+  transform: rotate(-7deg) scale(1.06) !important;
+}
+
+#mo .menu-links a[aria-current="page"]:hover .menu-page-icon {
+  transform: rotate(-7deg) scale(1.06) !important;
 }

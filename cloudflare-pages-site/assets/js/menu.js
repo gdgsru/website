@@ -15,7 +15,7 @@ function setMenu(open){
   const trigBtn = document.querySelector("header#hd .mn");
   if (trigBtn) trigBtn.setAttribute("aria-expanded", open ? "true" : "false");
   if(open){
-    mo.querySelectorAll(".menu-links>a").forEach((a,i)=>a.style.setProperty("--i",i));
+    mo.querySelectorAll(".menu-links>a").forEach((a,i)=>a.style.setProperty("--i",i));const curPath=(location.pathname.replace(/\/$/,"")||"/").toLowerCase();mo.querySelectorAll(".menu-links>a").forEach((a)=>{const href=((a.getAttribute("href")||"").replace(/\/$/,"")||"/").toLowerCase();if(href===curPath||(href!=="/"&&curPath.startsWith(href))){a.setAttribute("aria-current","page")}});
     const c=mo.querySelector(".menu-close");if(c)setTimeout(()=>c.focus({preventScroll:true}),30);
   }else{
     const t=document.querySelector("header#hd .mn");if(t&&document.activeElement&&mo.contains(document.activeElement))t.focus({preventScroll:true});
