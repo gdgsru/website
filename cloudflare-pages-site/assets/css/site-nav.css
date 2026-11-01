@@ -74,7 +74,7 @@ header#hd.fl {
   width: min(calc(100% - 28px), 1180px) !important;
   max-width: calc(100vw - 28px) !important;
   margin: 12px auto 0 !important;
-  padding: 6px 8px 6px 14px !important;
+  padding: 6px 10px 6px 16px !important;
   border-radius: 9999px !important;
   background: var(--nav-bar-bg) !important;
   border: 1px solid var(--nav-bar-border) !important;
@@ -105,7 +105,7 @@ header#hd .nv {
   align-items: center !important;
   justify-content: space-between !important;
   width: 100% !important;
-  min-height: 44px !important;
+  min-height: 52px !important;
   gap: 12px !important;
   background: transparent !important;
   border: none !important;
@@ -120,7 +120,7 @@ header#hd .nv {
 header#hd .lg {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 10px !important;
+  gap: 14px !important;
   text-decoration: none !important;
   color: inherit !important;
   flex: 0 0 auto !important;
@@ -140,9 +140,9 @@ header#hd .lg .v18-dots {
   align-items: center !important;
   justify-content: center !important;
   width: auto !important;
-  height: 32px !important;
+  height: 44px !important;
   flex: 0 0 auto !important;
-  border-radius: 6px !important;
+  border-radius: 8px !important;
   background: transparent !important;
   box-shadow: none !important;
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
@@ -158,7 +158,7 @@ header#hd .gdg-header-logo svg,
 header#hd .lg .v18-dots svg,
 header#hd .lg svg {
   width: auto !important;
-  height: 28px !important;
+  height: 42px !important;
   aspect-ratio: 710/390 !important;
   display: block !important;
 }
@@ -168,16 +168,16 @@ header#hd .lg-brand-text {
   display: inline-flex !important;
   flex-direction: column !important;
   justify-content: center !important;
-  gap: 1px !important;
+  gap: 2px !important;
   line-height: 1.15 !important;
 }
 
 header#hd .lg .lg-full {
   display: inline-block !important;
   font-family: var(--gdg-font) !important;
-  font-size: 14.5px !important;
+  font-size: 21px !important;
   font-weight: 700 !important;
-  letter-spacing: -0.02em !important;
+  letter-spacing: -0.025em !important;
   color: var(--nav-brand-ink) !important;
   white-space: nowrap !important;
 }
@@ -185,7 +185,7 @@ header#hd .lg .lg-full {
 header#hd .lg .lg-short {
   display: none !important;
   font-family: var(--gdg-font) !important;
-  font-size: 14.5px !important;
+  font-size: 18px !important;
   font-weight: 700 !important;
   letter-spacing: -0.02em !important;
   color: var(--nav-brand-ink) !important;
@@ -195,9 +195,9 @@ header#hd .lg .lg-short {
 header#hd .lg small {
   display: block !important;
   font-family: var(--gdg-font) !important;
-  font-size: 10px !important;
-  font-weight: 500 !important;
-  letter-spacing: 0.05em !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.07em !important;
   text-transform: uppercase !important;
   color: var(--nav-brand-muted) !important;
   white-space: nowrap !important;
@@ -415,17 +415,35 @@ header#hd .mn:hover .dts {
    Responsive Adaptations (Desktop, Laptop, Tablet, Mobile)
    ========================================================================== */
 
-/* Laptop / Narrow Desktop (921px - 1080px): Compact text to avoid collision */
-@media (max-width: 1080px) and (min-width: 921px) {
+/* Laptop / Narrow Desktop (921px - 1140px): Compact text to avoid collision */
+@media (max-width: 1140px) and (min-width: 921px) {
+  header#hd .lg {
+    gap: 11px !important;
+  }
+  header#hd #lgs svg,
+  header#hd .gdg-header-logo svg,
+  header#hd .lg .v18-dots svg,
+  header#hd .lg svg {
+    height: 35px !important;
+  }
+  header#hd #lgs,
+  header#hd .gdg-header-logo,
+  header#hd .lg .v18-dots {
+    height: 38px !important;
+  }
   header#hd .lg .lg-full {
     display: none !important;
   }
   header#hd .lg .lg-short {
     display: inline-block !important;
+    font-size: 17px !important;
+  }
+  header#hd .lg small {
+    display: none !important;
   }
   header#hd .lk a {
-    padding: 0 11px !important;
-    font-size: 13px !important;
+    padding: 0 10px !important;
+    font-size: 13.5px !important;
   }
 }
 
@@ -437,13 +455,32 @@ header#hd .mn:hover .dts {
   header#hd {
     width: min(calc(100% - 20px), 1180px) !important;
     max-width: calc(100vw - 20px) !important;
-    padding: 6px 8px 6px 12px !important;
+    padding: 6px 10px 6px 14px !important;
+  }
+  header#hd .lg {
+    gap: 13px !important;
+  }
+  header#hd #lgs svg,
+  header#hd .gdg-header-logo svg,
+  header#hd .lg .v18-dots svg,
+  header#hd .lg svg {
+    height: 38px !important;
+  }
+  header#hd #lgs,
+  header#hd .gdg-header-logo,
+  header#hd .lg .v18-dots {
+    height: 40px !important;
   }
   header#hd .lg .lg-short {
     display: none !important;
   }
   header#hd .lg .lg-full {
     display: inline-block !important;
+    font-size: 19px !important;
+  }
+  header#hd .lg small {
+    display: block !important;
+    font-size: 11.5px !important;
   }
 }
 
@@ -457,6 +494,7 @@ header#hd .mn:hover .dts {
     padding: 5px 6px 5px 10px !important;
   }
   header#hd .nv {
+    min-height: 44px !important;
     gap: 8px !important;
   }
   header#hd .lg {
@@ -468,7 +506,7 @@ header#hd .mn:hover .dts {
   header#hd .gdg-header-logo,
   header#hd .lg .v18-dots {
     width: auto !important;
-    height: 25px !important;
+    height: 30px !important;
     flex: 0 0 auto !important;
   }
   header#hd #lgs svg,
@@ -476,27 +514,28 @@ header#hd .mn:hover .dts {
   header#hd .lg .v18-dots svg,
   header#hd .lg svg {
     width: auto !important;
-    height: 25px !important;
+    height: 28px !important;
   }
   header#hd .lg .lg-full {
     display: none !important;
   }
   header#hd .lg .lg-short {
     display: inline-block !important;
-    font-size: 13.5px !important;
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
   }
   header#hd .lg small {
     display: none !important;
   }
   header#hd .nav-actions {
-    gap: 6px !important;
+    gap: 5px !important;
     flex: 0 0 auto !important;
   }
   header#hd .btn.rg {
     height: 35px !important;
-    padding: 0 4px 0 11px !important;
-    font-size: 12.5px !important;
-    gap: 6px !important;
+    padding: 0 4px 0 10px !important;
+    font-size: 12px !important;
+    gap: 5px !important;
   }
   header#hd .btn.rg i {
     width: 25px !important;
@@ -505,9 +544,9 @@ header#hd .mn:hover .dts {
   }
   header#hd .mn {
     height: 35px !important;
-    padding: 0 10px 0 8px !important;
-    font-size: 12.5px !important;
-    gap: 6px !important;
+    padding: 0 9px 0 7px !important;
+    font-size: 12px !important;
+    gap: 5px !important;
   }
 }
 
@@ -520,25 +559,30 @@ header#hd .mn:hover .dts {
   header#hd .lg {
     gap: 6px !important;
   }
-  header#hd #lgs {
-    width: 30px !important;
-    height: 18px !important;
-    flex: 0 0 30px !important;
-  }
-  header#hd #lgs svg {
-    width: 30px !important;
-    height: 17px !important;
+  header#hd #lgs svg,
+  header#hd .gdg-header-logo svg,
+  header#hd .lg svg {
+    height: 25px !important;
   }
   header#hd .lg .lg-short {
-    font-size: 12.5px !important;
+    font-size: 13px !important;
   }
   header#hd .btn.rg {
+    height: 32px !important;
     padding: 0 3px 0 8px !important;
-    font-size: 12px !important;
+    font-size: 11px !important;
+    gap: 4px !important;
+  }
+  header#hd .btn.rg i {
+    width: 22px !important;
+    height: 22px !important;
+    font-size: 10px !important;
   }
   header#hd .mn {
-    padding: 0 8px 0 6px !important;
-    font-size: 12px !important;
+    height: 32px !important;
+    padding: 0 7px 0 5px !important;
+    font-size: 11px !important;
+    gap: 4px !important;
   }
 }
 
