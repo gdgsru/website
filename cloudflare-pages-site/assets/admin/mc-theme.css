@@ -185,65 +185,27 @@ html[data-theme="dark"] .button:not(.button-outline), html[data-theme="dark"] bu
 
 /* ==========================================================================
    Zen Minimal Studio Mode · GDG on Campus SR University
-   Full-Viewport App Studio (100vh Split-Pane Architecture)
+   Clean distraction-free split-pane studio with 100% exact live attendee preview card.
    ========================================================================== */
 
-/* Full Viewport App Studio Architecture */
-body.mc-studio-active {
-  overflow: hidden !important;
-  height: 100vh !important;
-}
-
-body.mc-studio-active .mc-shell {
-  height: 100vh !important;
-  overflow: hidden !important;
-  grid-template-columns: 56px 1fr !important;
-}
-
-/* Compact 56px Icon Rail in Studio Mode */
-body.mc-studio-active .mc-rail {
-  width: 56px !important;
-  overflow: hidden !important;
-  padding: 12px 6px !important;
-  background: var(--surface) !important;
-  border-right: 1px solid var(--line) !important;
-  transition: width .2s ease !important;
-}
-
-body.mc-studio-active .mc-rail .mc-brand {
-  justify-content: center !important;
-  padding: 0 0 14px 0 !important;
-}
-
-body.mc-studio-active .mc-rail .mc-brand-t,
-body.mc-studio-active .mc-rail .mc-nav-head,
-body.mc-studio-active .mc-rail .mc-nav-link span:not(.mc-icon) {
-  display: none !important;
-}
-
-body.mc-studio-active .mc-rail a.mc-nav-link {
-  font-size: 0 !important;
-  justify-content: center !important;
-  padding: 10px 0 !important;
-  border-radius: var(--r-m) !important;
-}
-
 body.mc-studio-active .mc-main {
-  height: 100vh !important;
+  min-width: 0 !important;
   display: flex !important;
   flex-direction: column !important;
-  overflow: hidden !important;
-  min-width: 0 !important;
+  background: var(--ground) !important;
 }
 
 body.mc-studio-active .mc-top {
-  flex: 0 0 52px !important;
-  height: 52px !important;
-  padding: 0 20px !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 40 !important;
+  height: 56px !important;
+  padding: 0 24px !important;
   gap: 12px !important;
   border-bottom: 1px solid var(--line) !important;
   background: var(--surface) !important;
-  position: static !important;
+  display: flex !important;
+  align-items: center !important;
 }
 
 body.mc-studio-active .mc-crumb-kicker,
@@ -395,70 +357,55 @@ body.mc-studio-active #mc-page-actions {
   border: none !important;
 }
 
-/* Full Viewport App Studio Layout */
+/* Studio Canvas Wrap & Split-Pane Grid */
 body.mc-studio-active .mc-content {
-  flex: 1 1 auto !important;
-  height: calc(100vh - 52px) !important;
-  max-width: 100% !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  overflow: hidden !important;
-}
-
-body.mc-studio-active .mc-studio-wrap {
-  height: 100% !important;
-  max-width: 100% !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-}
-
-body.mc-studio-active .mc-studio-grid {
-  display: flex !important;
-  flex-direction: row !important;
-  height: 100% !important;
-  gap: 0 !important;
   width: 100% !important;
-  align-items: stretch !important;
-}
-
-/* Left: Scrollable Editor Canvas */
-body.mc-studio-active .mc-studio-form-col {
-  flex: 1 1 0 !important;
-  min-width: 0 !important;
-  height: 100% !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  padding: 24px 36px 80px 36px !important;
+  max-width: 100% !important;
+  padding: 24px 28px 80px 28px !important;
+  margin: 0 !important;
   box-sizing: border-box !important;
 }
 
-body.mc-studio-active .mc-studio-form {
-  max-width: 720px !important;
+body.mc-studio-active .mc-studio-wrap {
+  width: 100% !important;
+  max-width: 1140px !important;
   margin: 0 auto !important;
+  box-sizing: border-box !important;
+  animation: mc-in .18s ease-out both !important;
+}
+
+body.mc-studio-active .mc-studio-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 340px !important;
+  gap: 28px !important;
+  align-items: start !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Left: Form Column */
+body.mc-studio-active .mc-studio-form-col {
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
+body.mc-studio-active .mc-studio-form {
   width: 100% !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 16px !important;
 }
 
-/* Right: Fixed Attendee Live Preview Pane */
+/* Right: Sticky 100% Exact Live Preview Pane */
 body.mc-studio-active .mc-studio-preview-col {
-  flex: 0 0 380px !important;
-  width: 380px !important;
-  height: 100% !important;
-  position: static !important;
-  border-left: 1px solid var(--line) !important;
-  background: var(--ground) !important;
-  padding: 18px 20px !important;
-  box-sizing: border-box !important;
+  width: 340px !important;
+  position: sticky !important;
+  top: 76px !important;
   display: flex !important;
   flex-direction: column !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
+  align-items: stretch !important;
   gap: 12px !important;
-  overflow-y: auto !important;
+  box-sizing: border-box !important;
 }
 
 body.mc-studio-active .mc-studio-preview-head {
