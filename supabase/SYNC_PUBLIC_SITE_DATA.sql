@@ -5,26 +5,89 @@
 -- with the Supabase database and Mission Control admin panel.
 --
 -- What this script does:
--- 1. Fixes RLS policies on `blog_series` to use `public.is_admin()` so queries
---    no longer fail with "permission denied for function is_admin".
--- 2. Ensures public security definer views (`public_blog_series`,
+-- 1. Creates/replaces `public.is_admin()`, `private.is_admin()`, and `public.is_org_admin()`
+--    so all permission checks across the system function properly.
+-- 2. Grants execution permissions to anon and authenticated roles.
+-- 3. Fixes RLS policies on `blog_series` so queries never throw 401.
+-- 4. Ensures public security definer views (`public_blog_series`,
 --    `public_blog_list`, `public_resource_list`) exist and have proper grants.
--- 3. Idempotently inserts default Blog Series, Blog Stories, Resources, and
+-- 5. Idempotently inserts default Blog Series, Blog Stories, Resources, and
 --    Leaderboard periods matching the public site with deterministic UUIDs.
--- 4. Reloads PostgREST schema cache.
+-- 6. Reloads PostgREST schema cache.
 -- ==============================================================================
 
 begin;
 
 -- ------------------------------------------------------------------------------
--- 1. Fix Permissions & RLS on `blog_series`
+-- 1. Ensure Admin Functions & Permissions Exist
 -- ------------------------------------------------------------------------------
 
--- Ensure public.is_admin() can be executed by anon and authenticated
-grant execute on function public.is_admin() to anon, authenticated;
+-- Ensure schema private exists
+create schema if not exists private;
+grant usage on schema private to anon, authenticated, service_role;
 
--- Ensure table has RLS enabled
-alter table if exists public.blog_series enable row level security;
+-- Ensure public.admin_users table exists
+create table if not exists public.admin_users (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  email text not null unique,
+  created_at timestamptz not null default now()
+);
+
+-- Define public.is_admin()
+create or replace function public.is_admin()
+returns boolean language sql stable security definer
+set search_path = public, auth
+as $$
+  select coalesce(
+    (select exists (select 1 from public.admin_users a where a.user_id = auth.uid())),
+    false
+  );
+$$;
+
+-- Define private.is_admin()
+create or replace function private.is_admin()
+returns boolean language sql stable security definer
+set search_path = public, auth
+as $$
+  select public.is_admin();
+$$;
+
+-- Define public.is_org_admin()
+create or replace function public.is_org_admin()
+returns boolean language sql stable security definer
+set search_path = public, auth
+as $$
+  select public.is_admin();
+$$;
+
+-- Grant execution permissions so RLS policy evaluation never fails with 401 or function not found
+revoke all on function public.is_admin() from public;
+grant execute on function public.is_admin() to anon, authenticated, service_role;
+
+revoke all on function private.is_admin() from public;
+grant execute on function private.is_admin() to anon, authenticated, service_role;
+
+revoke all on function public.is_org_admin() from public;
+grant execute on function public.is_org_admin() to anon, authenticated, service_role;
+
+-- ------------------------------------------------------------------------------
+-- 2. Fix Permissions & RLS on `blog_series`
+-- ------------------------------------------------------------------------------
+
+-- Ensure table exists and has RLS enabled
+create table if not exists public.blog_series (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(btrim(title)) between 2 and 80),
+  slug text not null unique check (slug ~ '^[a-z0-9-]{2,60}$'),
+  description text not null default '' check (char_length(description) <= 300),
+  color text not null default 'b' check (color in ('b', 'g', 'y', 'r')),
+  status text not null default 'published' check (status in ('published', 'draft', 'archived')),
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.blog_series enable row level security;
 
 -- Drop obsolete or broken policies on blog_series
 drop policy if exists blog_series_public_read on public.blog_series;
@@ -62,7 +125,7 @@ alter table if exists public.blog_entries
 create index if not exists blog_entries_series_idx on public.blog_entries(series_id);
 
 -- ------------------------------------------------------------------------------
--- 2. Views for Public Website
+-- 3. Views for Public Website
 -- ------------------------------------------------------------------------------
 
 create or replace view public.public_blog_series with (security_invoker = false) as
@@ -87,7 +150,7 @@ create or replace view public.public_resource_list with (security_invoker = fals
 grant select on public.public_resource_list to anon, authenticated;
 
 -- ------------------------------------------------------------------------------
--- 3. Seed Default Blog Series (Idempotent)
+-- 4. Seed Default Blog Series (Idempotent)
 -- ------------------------------------------------------------------------------
 
 insert into public.blog_series (id, title, slug, description, color, status, sort_order)
@@ -128,7 +191,7 @@ on conflict (id) do update set
   sort_order = excluded.sort_order;
 
 -- ------------------------------------------------------------------------------
--- 4. Seed Default Blog Entries (Idempotent)
+-- 5. Seed Default Blog Entries (Idempotent)
 -- ------------------------------------------------------------------------------
 
 insert into public.blog_entries (id, series_id, title, author, description, category, external_url, status, featured, sort_order)
@@ -181,7 +244,7 @@ on conflict (id) do update set
   sort_order = excluded.sort_order;
 
 -- ------------------------------------------------------------------------------
--- 5. Seed Default Resource Hub Items (Idempotent)
+-- 6. Seed Default Resource Hub Items (Idempotent)
 -- ------------------------------------------------------------------------------
 
 insert into public.resources (id, kind, title, description, category, resource_type, destination_url, access_type, limitations, eligibility, status, featured, sort_order)
@@ -276,7 +339,7 @@ on conflict (id) do update set
   sort_order = excluded.sort_order;
 
 -- ------------------------------------------------------------------------------
--- 6. Seed Default Leaderboard Period (Idempotent)
+-- 7. Seed Default Leaderboard Period (Idempotent)
 -- ------------------------------------------------------------------------------
 
 insert into public.leaderboard_periods (id, title, period_type, starts_on, ends_on, enabled, published)
@@ -301,7 +364,7 @@ on conflict (id) do update set
 commit;
 
 -- ------------------------------------------------------------------------------
--- 7. Reload Schema Cache & Verify Counts
+-- 8. Reload Schema Cache & Verify Counts
 -- ------------------------------------------------------------------------------
 
 notify pgrst, 'reload schema';

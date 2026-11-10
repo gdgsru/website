@@ -12,9 +12,22 @@ create table if not exists public.admin_users (
 create or replace function public.is_admin()
 returns boolean language sql stable security definer
 set search_path = public, auth
-as $$ select exists (select 1 from public.admin_users a where a.user_id = auth.uid()) $$;
+as $$
+  select coalesce(
+    (select exists (select 1 from public.admin_users a where a.user_id = auth.uid())),
+    false
+  );
+$$;
+
+create or replace function public.is_org_admin()
+returns boolean language sql stable security definer
+set search_path = public, auth
+as $$ select public.is_admin(); $$;
+
 revoke all on function public.is_admin() from public;
-grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_admin() to anon, authenticated, service_role;
+revoke all on function public.is_org_admin() from public;
+grant execute on function public.is_org_admin() to anon, authenticated, service_role;
 
 create table if not exists public.site_settings (
   key text primary key,
@@ -508,14 +521,15 @@ on conflict(key) do nothing;
 -- Security hardening and public-only leaderboard projection.
 -- Harden public data access and make security boundaries explicit.
 create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
-grant usage on schema private to authenticated;
+grant usage on schema private to anon, authenticated, service_role;
 
 create or replace function private.is_admin()
-returns boolean language sql stable security definer set search_path = ''
-as $$ select exists (select 1 from public.admin_users a where a.user_id = auth.uid()) $$;
-revoke all on function private.is_admin() from public, anon, authenticated;
-grant execute on function private.is_admin() to authenticated;
+returns boolean language sql stable security definer
+set search_path = public, auth
+as $$ select public.is_admin(); $$;
+
+revoke all on function private.is_admin() from public;
+grant execute on function private.is_admin() to anon, authenticated, service_role;
 
 drop policy if exists settings_admin_read on public.site_settings;
 drop policy if exists settings_admin_write on public.site_settings;
