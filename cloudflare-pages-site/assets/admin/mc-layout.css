@@ -1,0 +1,230 @@
+/* Mission Control layout pass. Loaded last (after mc-theme.css).
+ * Presentation only: no markup, data or behaviour changes.
+ *
+ * What this fixes
+ * - Spacing was loose: cards had 22px padding plus an 18px bottom margin
+ *   plus a 16px grid gap, so grids ended up with about 50px between blocks.
+ * - The Studio editor had a fixed 340px preview column and 28px side padding
+ *   with no phone breakpoint, so on phones the form and preview did not fit.
+ * - The Studio editor forced 48px side padding on the form when the preview
+ *   was hidden.
+ * - Nothing guarded against sideways overflow from wide children.
+ */
+
+/* ---------- 1. Density tokens ---------- */
+:root {
+  --mc-pad: 18px;
+  --mc-gap: 14px;
+  --mc-top-x: 24px;
+  --mc-content-x: 24px;
+}
+
+/* ---------- 1b. Public-site rules leaking into the admin ----------
+ * The admin loads the public site's stylesheets. page-blogs.css sets bare
+ * h1 and h2 sizes of 52px to 112px, which is why Overview headings were huge
+ * and pushed labels such as "Quick metrics" out of their cards.
+ * "body h2" (0,0,2) beats the bare element rules but still loses to any
+ * class rule (for example .mc-card h2), so the admin's own sizes stand. */
+body h1 { font-size: 20px; line-height: 1.25; letter-spacing: -0.01em; font-weight: 700; margin: 0; }
+body h2 { font-size: 15px; line-height: 1.3; letter-spacing: -0.01em; font-weight: 700; margin: 0; }
+body h3 { font-size: 14px; line-height: 1.3; letter-spacing: -0.01em; font-weight: 600; margin: 0; }
+body h4 { font-size: 13px; line-height: 1.3; letter-spacing: 0; font-weight: 600; margin: 0; }
+
+/* The admin shell fills the window. Nothing from the public layout may
+ * narrow or centre it (it was sitting in a centred 1420px box). */
+body.mc-app { display: block; }
+body.mc-app > main { width: 100%; max-width: none; margin: 0; padding: 0; }
+body.mc-app .mc-shell { width: 100%; max-width: none; margin: 0; }
+
+/* Desktop: keep the rail at its full width so the studio cannot squeeze it. */
+@media (min-width: 901px) {
+  body.mc-app .mc-shell { grid-template-columns: var(--rail) minmax(0, 1fr) !important; }
+  body.mc-app .mc-rail { width: var(--rail); min-width: var(--rail); flex: none; }
+}
+
+/* ---------- 2. Overflow safety ---------- */
+.mc-main { min-width: 0; overflow-x: clip; }
+#admin-workspace, .mc-content, .mc-col, .mc-grid-2, .mc-stack { min-width: 0; }
+.mc-grid-2 > *, .mc-col > * { min-width: 0; }
+.mc-content img, .mc-content video, .mc-content iframe, .mc-content svg { max-width: 100%; }
+
+/* ---------- 3. Top bar and content frame ---------- */
+.mc-top { padding: 0 var(--mc-top-x); gap: 12px; }
+.mc-crumb h1 { font-size: 18px; }
+.mc-content {
+  padding: 20px var(--mc-content-x) 48px;
+  max-width: 1200px;
+}
+
+/* ---------- 4. Cards and panels: one spacing rhythm ---------- */
+.mc-card, .admin-panel {
+  padding: var(--mc-pad);
+  margin-bottom: 0;
+}
+.mc-card h2, .admin-panel h2 { font-size: 15px; margin-bottom: 12px; }
+.mc-card-head { margin-bottom: 12px; }
+.mc-col, .mc-stack { gap: var(--mc-gap); }
+.mc-col > .mc-card, .mc-col > .admin-panel,
+.mc-grid-2 > .mc-card, .mc-grid-2 > .admin-panel { margin-bottom: 0; }
+.admin-panel + .admin-panel, .mc-card + .mc-card { margin-top: var(--mc-gap); }
+.mc-focus { padding: 16px 18px; }
+.mc-focus-title { font-size: 18px; }
+.mc-lead { margin-bottom: 14px; }
+.mc-kpi-card { padding: 12px 14px; }
+.mc-kpi-num { font-size: 22px; }
+
+/* Tables: a little tighter, still readable */
+td { padding: 10px 12px; }
+th { padding: 0 12px; }
+
+/* ---------- 5. Studio editor: fit the screen at every width ---------- */
+body.mc-studio-active .mc-content {
+  padding: 20px var(--mc-content-x) 48px !important;
+  max-width: 100% !important;
+}
+body.mc-studio-active .mc-studio-wrap {
+  max-width: 1120px !important;
+}
+body.mc-studio-active .mc-studio-grid {
+  grid-template-columns: minmax(0, 1fr) 320px !important;
+  gap: 20px !important;
+}
+body.mc-studio-active .mc-studio-preview-col {
+  width: 320px !important;
+  top: 72px !important;
+}
+body.mc-studio-active .mc-studio-preview-head,
+body.mc-studio-active .mc-studio-card-mount,
+body.mc-studio-active .mc-studio-preview-note {
+  max-width: 320px !important;
+}
+body.mc-studio-active .mc-studio-panel {
+  padding: 18px !important;
+  gap: 14px !important;
+}
+body.mc-studio-active .mc-studio-form {
+  gap: 14px !important;
+}
+body.mc-studio-active .mc-studio-grid.preview-hidden .mc-studio-form-col {
+  padding: 16px 24px 64px !important;
+}
+
+/* Tablet and small laptop: stack the preview under the form */
+@media (max-width: 1080px) {
+  body.mc-studio-active .mc-studio-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  body.mc-studio-active .mc-studio-preview-col {
+    width: 100% !important;
+    position: static !important;
+    align-items: center !important;
+  }
+  body.mc-studio-active .mc-studio-preview-head,
+  body.mc-studio-active .mc-studio-card-mount,
+  body.mc-studio-active .mc-studio-preview-note {
+    width: 100% !important;
+    max-width: 360px !important;
+  }
+}
+
+/* Phones: tighter frame, no fixed-width columns, everything wraps */
+@media (max-width: 720px) {
+  .mc-top { padding: 0 12px; gap: 8px; }
+  .mc-content { padding: 16px 12px 40px; }
+  .mc-card, .admin-panel { padding: 14px; }
+
+  body.mc-studio-active .mc-top {
+    padding: 0 12px !important;
+    gap: 8px !important;
+  }
+  body.mc-studio-active .mc-content {
+    padding: 12px 12px 40px !important;
+  }
+  body.mc-studio-active .mc-studio-crumb-badge { display: none !important; }
+  body.mc-studio-active #mc-page-actions {
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+  }
+  body.mc-studio-active .mc-studio-btn {
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+  }
+  body.mc-studio-active .mc-studio-btn-save { padding: 0 10px !important; }
+  body.mc-studio-active .mc-studio-btn-save .mc-key-hint { display: none !important; }
+
+  body.mc-studio-active .mc-studio-wrap { max-width: 100% !important; }
+  body.mc-studio-active .mc-studio-panel {
+    padding: 14px !important;
+    gap: 12px !important;
+  }
+  body.mc-studio-active .mc-studio-form { gap: 12px !important; }
+  body.mc-studio-active .mc-studio-grid,
+  body.mc-studio-active .mc-studio-form-col,
+  body.mc-studio-active .mc-studio-preview-col { min-width: 0 !important; }
+  body.mc-studio-active .mc-studio-preview-col,
+  body.mc-studio-active .mc-studio-card-mount,
+  body.mc-studio-active .mc-studio-preview-head,
+  body.mc-studio-active .mc-studio-preview-note {
+    max-width: 100% !important;
+  }
+  body.mc-studio-active .mc-studio-grid.preview-hidden .mc-studio-form-col {
+    padding: 8px 0 48px !important;
+  }
+}
+
+/* Very small phones: stack all the form fields in one column */
+@media (max-width: 480px) {
+  body.mc-studio-active .mc-studio-field-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .mc-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mc-quick-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- 6. Section components that had no styles ----------
+ * These classes are built by the admin scripts but had no rules anywhere,
+ * so they rendered as bare elements. */
+
+/* Loading state shown on every section while data loads */
+.mc-loading { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 48px 0; color: var(--ink-3); font-size: 13px; }
+.mc-loading i { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); opacity: .3; animation: mc-dot 1.1s infinite ease-in-out; }
+.mc-loading i:nth-child(2) { animation-delay: .15s; }
+.mc-loading i:nth-child(3) { animation-delay: .3s; }
+.mc-loading span { margin-left: 8px; }
+@keyframes mc-dot { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .mc-loading i { animation: none; opacity: .6; } }
+
+/* Team member editor: form on the left, live preview on the right */
+.mc-studio { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+.mc-studio-form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.mc-studio-preview { min-width: 0; }
+@media (min-width: 1000px) {
+  .mc-studio { grid-template-columns: minmax(0, 1fr) 340px; }
+  .mc-studio-preview { position: sticky; top: 0; }
+}
+
+/* Row and action groups wrap instead of overflowing */
+.mc-row, .mc-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Accent colour picker: four coloured dots with a ring on the chosen one */
+.mc-swatches { display: inline-flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.mc-swatches .sw { position: relative; width: 28px; height: 28px; display: inline-grid; place-items: center; font-size: 0; cursor: pointer; border-radius: 50%; }
+.mc-swatches .sw input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.mc-swatches .sw::before { content: ""; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.mc-swatches .sw-b::before { background: #4285F4; }
+.mc-swatches .sw-r::before { background: #EA4335; }
+.mc-swatches .sw-y::before { background: #FBBC04; }
+.mc-swatches .sw-g::before { background: #34A853; }
+.mc-swatches .sw:has(input:checked) { box-shadow: 0 0 0 2px var(--blue); }
+.mc-swatches .sw:has(input:focus-visible) { box-shadow: var(--ring); }
+
+/* Destructive action: red outline, never the blue primary style */
+button.mc-btn-delete { background: var(--surface); color: var(--red); border: 1px solid var(--red-border); box-shadow: none; }
+button.mc-btn-delete:hover { background: var(--red-soft); border-color: var(--red); box-shadow: none; }
+
+/* Small notes under the pipeline and the roster tools */
+.mc-pipe-note { color: var(--ink-2); font-size: 13px; margin-top: 10px; }
+details.mc-tools > summary { cursor: pointer; font-weight: 600; color: var(--ink); }
