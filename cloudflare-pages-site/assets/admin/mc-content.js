@@ -243,32 +243,20 @@
     };
 
     const topActions = `
-      <button type="button" class="button-outline" id="mc-studio-toggle-preview">
+      <button type="button" class="button-outline small" id="mc-studio-toggle-preview">
         <span id="mc-preview-icon">👁️</span> <span id="mc-preview-text">Hide preview</span>
       </button>
-      ${!isNew ? `<button type="button" class="danger" id="mc-studio-del">${icon('trash')}Delete</button>` : ''}
-      <button type="button" class="button-outline" id="mc-studio-cancel">Cancel</button>
-      <button type="submit" form="mc-studio-form" class="mc-btn-primary">${icon('check')}Save changes <kbd class="mc-key-hint">Ctrl S</kbd></button>
+      ${!isNew ? `<button type="button" class="danger small" id="mc-studio-del">${icon('trash')}Delete</button>` : ''}
+      <button type="button" class="button-outline small" id="mc-studio-cancel">Cancel</button>
+      <button type="submit" form="mc-studio-form" class="mc-btn-primary small" style="min-height:32px;height:32px;padding:0 14px;">${icon('check')}Save changes <kbd class="mc-key-hint">Ctrl S</kbd></button>
     `;
 
     const studioHtml = `
       <div class="mc-studio-wrap">
-        <div class="mc-studio-head">
-          <div class="mc-studio-head-left">
-            <a href="#/${cfg.key}" class="mc-studio-crumb" id="mc-studio-crumb-link">← Back to ${esc(cfg.title)}</a>
-            <span class="mc-studio-divider"></span>
-            <div class="mc-studio-live-pill">
-              <span class="mc-studio-pulse-dot"></span>
-              <span>${esc(cfg.title.replace(/s$/, ''))} Studio</span>
-            </div>
-            <span class="muted small">· Real-time attendee preview</span>
-          </div>
-        </div>
-
         <div class="mc-studio-grid" id="mc-studio-grid">
           <!-- Left: Zen Minimal Form -->
           <div class="mc-studio-form-col">
-            <form id="mc-studio-form" class="mc-form">
+            <form id="mc-studio-form" class="mc-studio-form">
               <input type="hidden" name="id">
 
               <!-- Headline Title -->
@@ -324,7 +312,10 @@
       </div>
     `;
 
+    const crumbTitle = `<a href="#/${cfg.key}" class="mc-studio-crumb-back" id="mc-studio-crumb-back">${icon('arrow-left')} Back to ${esc(cfg.title)}</a><span class="mc-studio-crumb-badge"><span class="mc-studio-pulse-dot"></span>Studio</span>`;
     MC.setWorkspace(`${isNew ? 'New' : 'Edit'} ${cfg.title.replace(/s$/, '')}`, studioHtml, topActions);
+    const pageTitleEl = $('#admin-page-title');
+    if (pageTitleEl) pageTitleEl.innerHTML = crumbTitle;
     const form = $('#mc-studio-form');
     if (!form) return;
 
@@ -919,7 +910,7 @@
     validate: (f) => safeUrl(f.external_url) ? '' : 'Enter a valid http:// or https:// article link.',
     wire: (form, row, d) => {
       const url = form.elements.external_url, b = document.createElement('button');
-      b.type = 'button'; b.className = 'button-outline'; b.textContent = 'Fetch article details'; (url.closest('.mc-studio-field') || url.closest('label') || url).insertAdjacentElement('afterend', b);
+      b.type = 'button'; b.className = 'button-outline mc-btn-fetch'; b.innerHTML = icon('cloud') + 'Fetch article details'; (url.closest('.mc-studio-field') || url.closest('label') || url).insertAdjacentElement('afterend', b);
       b.addEventListener('click', async () => {
         const u = url.value.trim(); if (!safeUrl(u)) return toast('Paste a valid https:// article link first.');
         const old = b.textContent; b.disabled = true; b.textContent = 'Fetching…';
