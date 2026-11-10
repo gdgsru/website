@@ -222,7 +222,10 @@
         const opts = typeof f.options === 'function' ? f.options(v) : f.options;
         return `<div class="mc-studio-field"><label for="${id}"><b>${esc(f.label)}</b></label><select name="${f.key}" id="${id}">${opts.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select>${f.help ? `<small class="muted">${esc(f.help)}</small>` : ''}</div>`;
       }
-      return `<div class="mc-studio-field ${f.full ? 'full' : ''}"><label for="${id}"><b>${esc(f.label)}</b></label><input name="${f.key}" id="${id}" type="${f.type || 'text'}"${req}${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ''}${f.type === 'number' ? ' step="1"' : ''}>${f.help ? `<small class="muted">${esc(f.help)}</small>` : ''}</div>`;
+      if (f.key === 'external_url') {
+        return `<div class="mc-studio-field full" data-field="external_url"><div class="mc-field-header-row"><label for="${id}"><b>${esc(f.label)}</b>${f.required ? ' <span class="req" style="color:var(--red,#ea4335)">*</span>' : ''}</label><button type="button" class="mc-btn-fetch" id="mc-btn-fetch">${icon('cloud')}<span>Fetch article details</span></button></div><input name="${f.key}" id="${id}" type="url"${req} placeholder="${esc(f.placeholder || 'https://')}"><small class="muted">Paste an article link (Dev.to, Medium, GitHub, blog) to auto-fill title, author, description, and preview image.</small></div>`;
+      }
+      return `<div class="mc-studio-field ${f.full ? 'full' : ''}" data-field="${f.key}"><label for="${id}"><b>${esc(f.label)}</b></label><input name="${f.key}" id="${id}" type="${f.type || 'text'}"${req}${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ''}${f.type === 'number' ? ' step="1"' : ''}>${f.help ? `<small class="muted">${esc(f.help)}</small>` : ''}</div>`;
     };
 
     const renderPill = (f, v = '') => {
@@ -234,6 +237,9 @@
       if (f.type === 'datetime') {
         return `<div class="mc-pill-chip"><label for="${id}">${esc(f.label.replace(/\s*\(IST\)/i, ''))}</label><input type="datetime-local" name="${f.key}" id="${id}"></div>`;
       }
+      if (!f.type || f.type === 'text') {
+        return `<div class="mc-pill-chip"><label for="${id}">${esc(f.label)}</label><input type="text" name="${f.key}" id="${id}" class="mc-pill-inp" placeholder="e.g. ${esc(f.label)}"></div>`;
+      }
       return '';
     };
 
@@ -243,12 +249,14 @@
     };
 
     const topActions = `
-      <button type="button" class="button-outline small" id="mc-studio-toggle-preview">
-        <span id="mc-preview-icon">👁️</span> <span id="mc-preview-text">Hide preview</span>
+      <button type="button" class="mc-studio-btn mc-studio-btn-preview" id="mc-studio-toggle-preview" title="Toggle attendee card preview">
+        <span id="mc-preview-icon">${icon('eye')}</span> <span id="mc-preview-text">Hide preview</span>
       </button>
-      ${!isNew ? `<button type="button" class="danger small" id="mc-studio-del">${icon('trash')}Delete</button>` : ''}
-      <button type="button" class="button-outline small" id="mc-studio-cancel">Cancel</button>
-      <button type="submit" form="mc-studio-form" class="mc-btn-primary small" style="min-height:32px;height:32px;padding:0 14px;">${icon('check')}Save changes <kbd class="mc-key-hint">Ctrl S</kbd></button>
+      ${!isNew ? `<button type="button" class="mc-studio-btn mc-studio-btn-danger" id="mc-studio-del" title="Delete">${icon('trash')}<span>Delete</span></button>` : ''}
+      <button type="button" class="mc-studio-btn mc-studio-btn-cancel" id="mc-studio-cancel">Cancel</button>
+      <button type="submit" form="mc-studio-form" class="mc-studio-btn mc-studio-btn-save" id="mc-studio-save-btn">
+        ${icon('check')}<span>Save changes</span><kbd class="mc-key-hint">Ctrl S</kbd>
+      </button>
     `;
 
     const studioHtml = `
@@ -259,9 +267,9 @@
             <form id="mc-studio-form" class="mc-studio-form">
               <input type="hidden" name="id">
 
-              <!-- Headline Title -->
+              <!-- Headline Title (Auto-expanding) -->
               <div class="mc-studio-title-box">
-                <input type="text" name="title" id="f-title" class="mc-studio-title-inp" placeholder="${esc(titleField.label || 'Title')}…" autocomplete="off" required>
+                <textarea name="title" id="f-title" class="mc-studio-title-inp" placeholder="${esc(titleField.label || 'Title')}…" rows="1" autocomplete="off" required></textarea>
               </div>
 
               <!-- Metadata Pill Bar -->
@@ -312,8 +320,19 @@
       </div>
     `;
 
-    const crumbTitle = `<a href="#/${cfg.key}" class="mc-studio-crumb-back" id="mc-studio-crumb-back">${icon('arrow-left')} Back to ${esc(cfg.title)}</a><span class="mc-studio-crumb-badge"><span class="mc-studio-pulse-dot"></span>Studio</span>`;
+    const crumbTitle = `
+      <div class="mc-studio-top-crumb">
+        <a href="#/${cfg.key}" class="mc-studio-crumb-back" id="mc-studio-crumb-back" title="Back to ${esc(cfg.title)}">
+          ${icon('arrow-left')}
+          <span>${esc(cfg.title)}</span>
+        </a>
+        <span class="mc-studio-crumb-sep">/</span>
+        <span class="mc-studio-crumb-curr">${isNew ? 'New' : 'Edit'} ${esc(cfg.title.replace(/s$/, ''))}</span>
+        <span class="mc-studio-crumb-badge"><span class="mc-studio-pulse-dot"></span>Studio</span>
+      </div>
+    `;
     MC.setWorkspace(`${isNew ? 'New' : 'Edit'} ${cfg.title.replace(/s$/, '')}`, studioHtml, topActions);
+    document.body.classList.add('mc-studio-active');
     const pageTitleEl = $('#admin-page-title');
     if (pageTitleEl) pageTitleEl.innerHTML = crumbTitle;
     const form = $('#mc-studio-form');
@@ -326,6 +345,24 @@
           form.elements[f.key].value = f.default;
         }
       });
+    }
+
+    const titleEl = form.elements.title;
+    if (titleEl && titleEl.tagName === 'TEXTAREA') {
+      const autoExpand = () => {
+        titleEl.style.height = 'auto';
+        titleEl.style.height = Math.max(44, titleEl.scrollHeight) + 'px';
+      };
+      titleEl.addEventListener('input', autoExpand);
+      titleEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          const firstInp = form.querySelector('.mc-studio-panel input, .mc-studio-panel textarea');
+          if (firstInp) firstInp.focus();
+        }
+      });
+      autoExpand();
+      setTimeout(autoExpand, 40);
     }
 
     const studioRef = {
@@ -894,7 +931,7 @@
     fields: [
       { key: 'external_url', label: 'Original article link', type: 'url', required: true, full: true, placeholder: 'https://' },
       { key: 'title', label: 'Article title', required: true, full: true },
-      { key: 'author', label: 'Author' }, { key: 'category', label: 'Category' },
+      { key: 'author', label: 'Author', full: true }, { key: 'category', label: 'Category' },
       { key: 'series_id', label: 'Parent Series', type: 'select', nullable: true, help: 'Select the parent series this article belongs to.', options: (current) => seriesOptions(current) },
       { key: 'description', label: 'Short description', type: 'textarea', full: true, preview: true, rows: 5 },
       { key: 'image_url', label: 'Preview image link', type: 'url', nullable: true, full: true, placeholder: 'https://' },
@@ -909,21 +946,48 @@
     },
     validate: (f) => safeUrl(f.external_url) ? '' : 'Enter a valid http:// or https:// article link.',
     wire: (form, row, d) => {
-      const url = form.elements.external_url, b = document.createElement('button');
-      b.type = 'button'; b.className = 'button-outline mc-btn-fetch'; b.innerHTML = icon('cloud') + 'Fetch article details'; (url.closest('.mc-studio-field') || url.closest('label') || url).insertAdjacentElement('afterend', b);
-      b.addEventListener('click', async () => {
-        const u = url.value.trim(); if (!safeUrl(u)) return toast('Paste a valid https:// article link first.');
-        const old = b.textContent; b.disabled = true; b.textContent = 'Fetching…';
-        const { data, error } = await sb().functions.invoke('fetch-blog-metadata', { body: { url: u } }); b.disabled = false; b.textContent = old;
-        if (error || data?.error) return toast(data?.error || 'Details could not be fetched. You can type them in.');
-        let n = 0; ['title', 'author', 'description', 'image_url', 'category'].forEach((k) => { const el = form.elements[k], v = String(data?.[k] || '').trim(); if (el && v && !el.value.trim()) { el.value = v; n++; } });
-        if (n) {
-          d?.markDirty?.();
-          const prev = $('#f-description-preview', form);
-          if (prev && !prev.hidden) prev.innerHTML = MC.renderMarkdown(form.elements.description.value);
-        }
-        toast(n ? `Filled ${n} field${n === 1 ? '' : 's'}. Review them before saving.` : 'Nothing new to fill. Existing fields were kept.', true);
-      });
+      const url = form.elements.external_url;
+      const parentField = url.closest('.mc-studio-field') || url.closest('label') || url.parentElement;
+      let b = form.querySelector('#mc-btn-fetch') || form.querySelector('.mc-btn-fetch');
+      if (!b && parentField) {
+        b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'mc-btn-fetch';
+        b.innerHTML = `${icon('cloud')}<span>Fetch article details</span>`;
+        parentField.appendChild(b);
+      }
+      if (b) {
+        b.addEventListener('click', async () => {
+          const u = url.value.trim();
+          if (!safeUrl(u)) return toast('Paste a valid https:// article link first.');
+          const oldHtml = b.innerHTML;
+          b.disabled = true;
+          b.innerHTML = `${icon('cloud')}<span>Fetching…</span>`;
+          const { data, error } = await sb().functions.invoke('fetch-blog-metadata', { body: { url: u } });
+          b.disabled = false;
+          b.innerHTML = oldHtml;
+          if (error || data?.error) return toast(data?.error || 'Details could not be fetched. You can type them in.');
+          let n = 0;
+          ['title', 'author', 'description', 'image_url', 'category'].forEach((k) => {
+            const el = form.elements[k], val = String(data?.[k] || '').trim();
+            if (el && val && !el.value.trim()) {
+              el.value = val;
+              n++;
+              if (k === 'title' && el.tagName === 'TEXTAREA') {
+                el.style.height = 'auto';
+                el.style.height = Math.max(44, el.scrollHeight) + 'px';
+              }
+            }
+          });
+          if (n) {
+            d?.markDirty?.();
+            const prev = $('#f-description-preview', form);
+            if (prev && !prev.hidden) prev.innerHTML = MC.renderMarkdown(form.elements.description.value);
+            form.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+          toast(n ? `Filled ${n} field${n === 1 ? '' : 's'}. Review them before saving.` : 'Nothing new to fill. Existing fields were kept.', true);
+        });
+      }
       attachImageUpload(form.elements.image_url, { folder: 'blog', prefix: form.elements.title?.value || 'article', label: 'Upload preview image', d });
     }
   };

@@ -575,6 +575,7 @@
   }
   let renderToken = 0;
   function setWorkspace(title, html, actions = '') {
+    document.body.classList.remove('mc-studio-active');
     const t = $('#admin-page-title'), w = $('#admin-workspace');
     if (t) t.textContent = title;
     if (w) w.innerHTML = html;
