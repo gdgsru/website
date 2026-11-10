@@ -9,8 +9,8 @@
 --    so all permission checks across the system function properly.
 -- 2. Grants execution permissions to anon and authenticated roles.
 -- 3. Fixes RLS policies on `blog_series` so queries never throw 401.
--- 4. Ensures public security definer views (`public_blog_series`,
---    `public_blog_list`, `public_resource_list`) exist and have proper grants.
+-- 4. Recreates public views (`public_blog_series`, `public_blog_list`,
+--    `public_resource_list`) cleanly with DROP VIEW CASCADE to avoid 42P16 column ordering errors.
 -- 5. Idempotently inserts default Blog Series, Blog Stories, Resources, and
 --    Leaderboard periods matching the public site with deterministic UUIDs.
 -- 6. Reloads PostgREST schema cache.
@@ -71,7 +71,7 @@ revoke all on function public.is_org_admin() from public;
 grant execute on function public.is_org_admin() to anon, authenticated, service_role;
 
 -- ------------------------------------------------------------------------------
--- 2. Fix Permissions & RLS on `blog_series`
+-- 2. Fix Permissions & RLS on blog_series
 -- ------------------------------------------------------------------------------
 
 -- Ensure table exists and has RLS enabled
@@ -125,24 +125,27 @@ alter table if exists public.blog_entries
 create index if not exists blog_entries_series_idx on public.blog_entries(series_id);
 
 -- ------------------------------------------------------------------------------
--- 3. Views for Public Website
+-- 3. Views for Public Website (Clean drop & recreation avoids 42P16 column rename errors)
 -- ------------------------------------------------------------------------------
 
-create or replace view public.public_blog_series with (security_invoker = false) as
+drop view if exists public.public_blog_series cascade;
+create view public.public_blog_series with (security_invoker = false) as
   select id, title, slug, description, color, sort_order, created_at
   from public.blog_series
   where status = 'published';
 
 grant select on public.public_blog_series to anon, authenticated;
 
-create or replace view public.public_blog_list with (security_invoker = false) as
+drop view if exists public.public_blog_list cascade;
+create view public.public_blog_list with (security_invoker = false) as
   select id, title, author, description, image_url, category, external_url, series_id, featured, sort_order, created_at
   from public.blog_entries
   where status = 'published';
 
 grant select on public.public_blog_list to anon, authenticated;
 
-create or replace view public.public_resource_list with (security_invoker = false) as
+drop view if exists public.public_resource_list cascade;
+create view public.public_resource_list with (security_invoker = false) as
   select id, kind, title, description, category, resource_type, image_url, destination_url, access_type, limitations, eligibility, featured, sort_order, created_at
   from public.resources
   where status = 'published';
