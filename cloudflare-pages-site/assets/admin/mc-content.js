@@ -162,7 +162,8 @@
     const defaults = window.GDG_SITE_DEFAULTS || {};
     const r = await sb().from('site_settings').select('value').eq('key', 'event_categories').maybeSingle();
     const saved = Array.isArray(r.data?.value) && r.data.value.length ? r.data.value : null;
-    eventCategories = defaults.normalizeCategories(saved || defaults.eventCategories);
+    const fallbackNorm = (raw) => (raw || ['Cloud', 'Web', 'AI/ML', 'Android', 'Other']).map(x => typeof x === 'string' ? { name: x, active: true } : x);
+    eventCategories = (defaults.normalizeCategories || fallbackNorm)(saved || defaults.eventCategories || ['Cloud', 'Web', 'AI/ML', 'Other']);
   }
   // Active categories, plus the event's current category even if it has been switched off.
   const eventCategoryOptions = (current) => eventCategories
@@ -194,6 +195,372 @@
   };
   const STATUS = [{ value: 'draft', label: 'Draft (hidden)' }, { value: 'published', label: 'Published' }, { value: 'archived', label: 'Archived' }];
 
+  function renderStudio(row, cfg, extra, rows) {
+    const isNew = !row;
+    const PILL_KEYS = new Set(['category', 'status', 'event_mode', 'series_id', 'kind', 'access_type', 'color', 'start_at', 'end_at']);
+    const ADVANCED_KEYS = new Set([
+      'slug', 'event_tier', 'accent_color', 'rsvp_platform', 'syllabus_url',
+      'discord_channel_url', 'program_milestones_text', 'resource_url',
+      'calendar_enabled', 'certificates_ready', 'pinned_next_session',
+      'featured', 'sort_order', 'limitations', 'eligibility'
+    ]);
+
+    const titleField = cfg.fields.find((f) => f.key === 'title') || { key: 'title', label: 'Title', required: true };
+    const pillFields = cfg.fields.filter((f) => PILL_KEYS.has(f.key));
+    const advancedFields = cfg.fields.filter((f) => ADVANCED_KEYS.has(f.key));
+    const coreFields = cfg.fields.filter((f) => f.key !== 'title' && !PILL_KEYS.has(f.key) && !ADVANCED_KEYS.has(f.key));
+
+    const renderStudioField = (f, v = '') => {
+      const id = `f-${f.key}`, req = f.required ? ' required' : '';
+      if (f.type === 'textarea') {
+        if (f.preview) {
+          return `<div class="mc-studio-field full"><div class="mc-md-editor"><div class="mc-md-head"><label for="${id}"><b>${esc(f.label)}</b></label><div class="mc-md-tabs" role="tablist"><button type="button" class="mc-md-tab active" data-tab-for="${id}" data-tab="write">${icon('edit')}Write</button><button type="button" class="mc-md-tab" data-tab-for="${id}" data-tab="preview">${icon('eye')}Live preview</button></div></div><textarea name="${f.key}" id="${id}" rows="${f.rows || 5}" class="mc-md-input"${req} placeholder="${esc(f.placeholder || '')}"></textarea><div id="${id}-preview" class="mc-md-preview" hidden></div><small class="muted mc-md-hint">Markdown supported: **bold**, *italic*, # heading, - bullet, [link](url), \`code\`, &gt; quote.</small></div></div>`;
+        }
+        return `<div class="mc-studio-field full"><label for="${id}"><b>${esc(f.label)}</b></label><textarea name="${f.key}" id="${id}" rows="${f.rows || 4}"${req} placeholder="${esc(f.placeholder || '')}"></textarea>${f.help ? `<small class="muted">${esc(f.help)}</small>` : ''}</div>`;
+      }
+      if (f.type === 'select') {
+        const opts = typeof f.options === 'function' ? f.options(v) : f.options;
+        return `<div class="mc-studio-field"><label for="${id}"><b>${esc(f.label)}</b></label><select name="${f.key}" id="${id}">${opts.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select>${f.help ? `<small class="muted">${esc(f.help)}</small>` : ''}</div>`;
+      }
+      return `<div class="mc-studio-field ${f.full ? 'full' : ''}"><label for="${id}"><b>${esc(f.label)}</b></label><input name="${f.key}" id="${id}" type="${f.type || 'text'}"${req}${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ''}${f.type === 'number' ? ' step="1"' : ''}>${f.help ? `<small class="muted">${esc(f.help)}</small>` : ''}</div>`;
+    };
+
+    const renderPill = (f, v = '') => {
+      const id = `f-${f.key}`;
+      if (f.type === 'select') {
+        const opts = typeof f.options === 'function' ? f.options(v) : f.options;
+        return `<div class="mc-pill-chip"><label for="${id}">${esc(f.label)}</label><select name="${f.key}" id="${id}">${opts.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select></div>`;
+      }
+      if (f.type === 'datetime') {
+        return `<div class="mc-pill-chip"><label for="${id}">${esc(f.label.replace(/\s*\(IST\)/i, ''))}</label><input type="datetime-local" name="${f.key}" id="${id}"></div>`;
+      }
+      return '';
+    };
+
+    const renderSwitch = (f) => {
+      const id = `f-${f.key}`;
+      return `<div class="mc-switch-row"><div class="mc-switch-info"><b>${esc(f.label)}</b>${f.help ? `<small>${esc(f.help)}</small>` : ''}</div><label class="mc-switch" for="${id}"><input type="checkbox" name="${f.key}" id="${id}"><span class="mc-switch-slider"></span></label></div>`;
+    };
+
+    const topActions = `
+      <button type="button" class="button-outline" id="mc-studio-toggle-preview">
+        <span id="mc-preview-icon">👁️</span> <span id="mc-preview-text">Hide preview</span>
+      </button>
+      ${!isNew ? `<button type="button" class="danger" id="mc-studio-del">${icon('trash')}Delete</button>` : ''}
+      <button type="button" class="button-outline" id="mc-studio-cancel">Cancel</button>
+      <button type="submit" form="mc-studio-form" class="mc-btn-primary">${icon('check')}Save changes <kbd class="mc-key-hint">Ctrl S</kbd></button>
+    `;
+
+    const studioHtml = `
+      <div class="mc-studio-wrap">
+        <div class="mc-studio-head">
+          <div class="mc-studio-head-left">
+            <a href="#/${cfg.key}" class="mc-studio-crumb" id="mc-studio-crumb-link">← Back to ${esc(cfg.title)}</a>
+            <span class="mc-studio-divider"></span>
+            <div class="mc-studio-live-pill">
+              <span class="mc-studio-pulse-dot"></span>
+              <span>${esc(cfg.title.replace(/s$/, ''))} Studio</span>
+            </div>
+            <span class="muted small">· Real-time attendee preview</span>
+          </div>
+        </div>
+
+        <div class="mc-studio-grid" id="mc-studio-grid">
+          <!-- Left: Zen Minimal Form -->
+          <div class="mc-studio-form-col">
+            <form id="mc-studio-form" class="mc-form">
+              <input type="hidden" name="id">
+
+              <!-- Headline Title -->
+              <div class="mc-studio-title-box">
+                <input type="text" name="title" id="f-title" class="mc-studio-title-inp" placeholder="${esc(titleField.label || 'Title')}…" autocomplete="off" required>
+              </div>
+
+              <!-- Metadata Pill Bar -->
+              ${pillFields.length ? `<div class="mc-studio-pills">${pillFields.map((f) => renderPill(f, row?.[f.key])).join('')}</div>` : ''}
+
+              <!-- Core Essential Panel -->
+              <div class="mc-studio-panel">
+                <div class="mc-studio-field-row">
+                  ${coreFields.map((f) => renderStudioField(f, row?.[f.key])).join('')}
+                </div>
+              </div>
+
+              <!-- Collapsible Advanced Options Accordion -->
+              ${advancedFields.length || cfg.drawerExtra ? `
+                <div class="mc-accordion" id="mc-studio-accordion">
+                  <button type="button" class="mc-accordion-toggle" id="mc-accordion-toggle">
+                    <span class="mc-accordion-toggle-title">
+                      <span>⚙️</span> Advanced &amp; Publishing Options
+                    </span>
+                    <span class="mc-accordion-arrow">▼</span>
+                  </button>
+                  <div class="mc-accordion-content">
+                    <div class="mc-studio-field-row">
+                      ${advancedFields.filter((f) => f.type !== 'checkbox').map((f) => renderStudioField(f, row?.[f.key])).join('')}
+                    </div>
+                    ${advancedFields.filter((f) => f.type === 'checkbox').map((f) => renderSwitch(f)).join('')}
+                    ${cfg.drawerExtra ? cfg.drawerExtra(row) : ''}
+                  </div>
+                </div>
+              ` : ''}
+            </form>
+          </div>
+
+          <!-- Right: 100% Exact Live Attendee Preview -->
+          <div class="mc-studio-preview-col" id="mc-studio-preview-col">
+            <div class="mc-studio-preview-head">
+              <span class="mc-studio-preview-tag"><span class="dot"></span> Exact Attendee View</span>
+              <span class="mc-studio-preview-badge">100% Authentic</span>
+            </div>
+            <div class="mc-studio-card-mount" id="mc-studio-card-mount">
+              <!-- Live Card Rendered by GDG16 -->
+            </div>
+            <p class="mc-studio-preview-note">
+              Rendered live via <code>GDG16</code> with authentic production stylesheets and Google Sans typography.
+            </p>
+          </div>
+        </div>
+      </div>
+    `;
+
+    MC.setWorkspace(`${isNew ? 'New' : 'Edit'} ${cfg.title.replace(/s$/, '')}`, studioHtml, topActions);
+    const form = $('#mc-studio-form');
+    if (!form) return;
+
+    fill(form, row || {}, cfg.fields);
+    if (isNew) {
+      cfg.fields.forEach((f) => {
+        if (f.default !== undefined && form.elements[f.key] && f.type !== 'checkbox') {
+          form.elements[f.key].value = f.default;
+        }
+      });
+    }
+
+    const studioRef = {
+      markDirty: () => {},
+      clean: () => {},
+      close: () => go(cfg.key),
+      el: form
+    };
+    cfg.wire?.(form, row, studioRef, extra);
+
+    // Live 100% exact attendee preview renderer
+    const updateExactPreview = () => {
+      const mount = $('#mc-studio-card-mount');
+      if (!mount || !window.GDG16) return;
+      const f = formObject(form);
+      cfg.fields.forEach((x) => {
+        if (x.type === 'checkbox') f[x.key] = !!form.elements[x.key]?.checked;
+      });
+
+      const previewTitle = (form.elements.title?.value || f.title || '').trim() || (isNew ? `New ${cfg.title.replace(/s$/, '')}` : 'Untitled');
+
+      if (cfg.key === 'events') {
+        const tier = form.elements.event_tier?.value || 'standard';
+        const isProg = tier === 'program';
+        const milestones = (form.elements.program_milestones_text?.value || f.program_milestones_text || '').split('\n').map((l) => l.trim()).filter(Boolean).map((line, idx) => ({ week: idx + 1, title: line.replace(/^Week\s*\d+\s*:\s*/i, '') }));
+
+        const startIso = form.elements.start_at?.value ? istToIso(form.elements.start_at.value) : (row?.start_at || new Date(Date.now() + 86400000 * 3).toISOString());
+        const endIso = form.elements.end_at?.value ? istToIso(form.elements.end_at.value) : null;
+        const mode = form.elements.event_mode?.value || 'in_person';
+        const venue = form.elements.venue?.value || (mode === 'virtual' ? 'Online Session' : 'SR University Tech Auditorium');
+        const rsvp = form.elements.rsvp_url?.value || form.elements.registration_url?.value || 'https://gdg.community.dev/';
+        const banner = form.elements.banner_url?.value || form.elements.image_url?.value || '';
+
+        const pData = {
+          title: previewTitle,
+          category: form.elements.category?.value || 'Cloud',
+          summary: form.elements.summary?.value || form.elements.description?.value || '',
+          start_at: startIso,
+          end_at: endIso,
+          timezone: 'Asia/Kolkata',
+          speakers: form.elements.speakers?.value || form.elements.speaker?.value || '',
+          speaker: form.elements.speakers?.value || form.elements.speaker?.value || '',
+          event_mode: mode,
+          venue: venue,
+          rsvp_url: rsvp,
+          registration_url: rsvp,
+          banner_url: banner,
+          image_url: banner,
+          certificates_ready: !!form.elements.certificates_ready?.checked,
+          resource_url: form.elements.resource_url?.value || '',
+          discord_channel_url: form.elements.discord_channel_url?.value || '',
+          syllabus_url: form.elements.syllabus_url?.value || '',
+          program_milestones: milestones.length ? milestones : [{ week: 1, title: 'Orientation & Kickoff' }, { week: 2, title: 'Hands-on Labs' }],
+          no: row?.no || 1
+        };
+        mount.innerHTML = isProg ? GDG16.program(pData, 0) : GDG16.ticket(pData, 0);
+      } else if (cfg.key === 'blog') {
+        const sId = form.elements.series_id?.value;
+        const seriesObj = blogSeries.find((s) => s.id === sId);
+        const pData = {
+          title: previewTitle,
+          text: form.elements.description?.value || '',
+          image: form.elements.image_url?.value || '',
+          tag: seriesObj ? seriesObj.title : (form.elements.category?.value || 'Article'),
+          author: form.elements.author?.value || 'GDG SRU',
+          href: form.elements.external_url?.value || '#',
+          key: (seriesObj && seriesObj.color) || 'b',
+          external: true,
+          meta: 'Read story ↗'
+        };
+        mount.innerHTML = GDG16.blog(pData, 0);
+      } else if (cfg.key === 'resources') {
+        const pData = {
+          title: previewTitle,
+          text: form.elements.description?.value || 'Explore this resource.',
+          image: form.elements.image_url?.value || '',
+          kind: (form.elements.resource_type?.value ? form.elements.resource_type.value.toUpperCase() : 'RESOURCE'),
+          chip: form.elements.access_type?.value === 'free' ? 'Free for members' : (form.elements.access_type?.value === 'student_access' ? 'Student Access' : 'Free tier'),
+          url: form.elements.destination_url?.value || '',
+          cta: 'Open resource',
+          tags: [form.elements.category?.value, form.elements.access_type?.value].filter(Boolean),
+          steps: form.elements.eligibility?.value ? [form.elements.eligibility.value] : (form.elements.limitations?.value ? [form.elements.limitations.value] : undefined)
+        };
+        mount.innerHTML = GDG16.perk(pData, 0);
+      } else if (cfg.key === 'blog-series') {
+        const tone = form.elements.color?.value || 'b';
+        const colorHex = { b: '#4285f4', g: '#34a853', y: '#fbbc04', r: '#ea4335' }[tone] || '#4285f4';
+        mount.innerHTML = `
+          <div style="border-left: 4px solid ${colorHex}; padding: 14px 18px; background: var(--sunk); border-radius: var(--r-m); margin-bottom: 12px;">
+            <span class="tag" style="background:${colorHex}; color:#fff; margin-bottom: 8px; display:inline-block;">/${esc(form.elements.slug?.value || 'series-slug')}</span>
+            <h3 style="margin: 4px 0 6px; font-size: 17px; font-weight:700;">${esc(previewTitle)}</h3>
+            <p style="margin: 0; font-size: 12px; color: var(--ink-2);">${esc(form.elements.description?.value || 'No description yet.')}</p>
+          </div>
+          <div style="font-size:11px; text-transform:uppercase; font-weight:700; color:var(--ink-3); margin-bottom:8px;">Sample Child Story in this Series:</div>
+          ${GDG16.blog({ title: 'Sample Story under ' + previewTitle, text: 'This is how stories attached to this series will appear on the public site.', tag: previewTitle, author: 'GDG SRU', key: tone, href: '#' }, 0)}
+        `;
+      }
+    };
+
+    updateExactPreview();
+    form.addEventListener('input', updateExactPreview);
+    form.addEventListener('change', updateExactPreview);
+
+    // Clicks on form: accordion toggle & markdown tabs
+    form.addEventListener('click', (e) => {
+      const acc = e.target.closest('#mc-accordion-toggle');
+      if (acc) {
+        e.preventDefault();
+        $('#mc-studio-accordion')?.classList.toggle('open');
+        return;
+      }
+
+      const btn = e.target.closest('.mc-md-tab');
+      if (btn) {
+        e.preventDefault();
+        const targetId = btn.dataset.tabFor;
+        const mode = btn.dataset.tab;
+        const editor = btn.closest('.mc-md-editor');
+        const ta = $(`#${targetId}`, form);
+        const prev = $(`#${targetId}-preview`, form);
+        if (!ta || !prev) return;
+        $$('.mc-md-tab', editor).forEach((b) => b.classList.toggle('active', b === btn));
+        if (mode === 'preview') {
+          prev.innerHTML = MC.renderMarkdown(ta.value);
+          ta.hidden = true;
+          prev.hidden = false;
+        } else {
+          ta.hidden = false;
+          prev.hidden = true;
+          ta.focus();
+        }
+      }
+    });
+
+    const debouncedMd = (MC.debounce || ((fn) => fn))((el) => {
+      const prev = $(`#${el.id}-preview`, form);
+      if (prev && !prev.hidden) {
+        prev.innerHTML = MC.renderMarkdown(el.value);
+      }
+    }, 100);
+    form.addEventListener('input', (e) => {
+      if (e.target.matches('.mc-md-input')) {
+        debouncedMd(e.target);
+      }
+    });
+
+    // Toggle preview pane
+    let previewHidden = false;
+    const btnTogglePrev = $('#mc-studio-toggle-preview');
+    if (btnTogglePrev) {
+      btnTogglePrev.onclick = () => {
+        previewHidden = !previewHidden;
+        $('#mc-studio-grid')?.classList.toggle('preview-hidden', previewHidden);
+        $('#mc-preview-text').textContent = previewHidden ? 'Show preview' : 'Hide preview';
+        $('#mc-preview-icon').textContent = previewHidden ? '👁️‍🗨️' : '👁️';
+      };
+    }
+
+    // Navigation
+    $('#mc-studio-back')?.addEventListener('click', () => go(cfg.key));
+    $('#mc-studio-cancel')?.addEventListener('click', () => go(cfg.key));
+    $('#mc-studio-crumb-link')?.addEventListener('click', (e) => { e.preventDefault(); go(cfg.key); });
+
+    // Keyboard shortcut Ctrl+S
+    const handleKeydown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      }
+    };
+    window.addEventListener('keydown', handleKeydown, { once: true });
+
+    // Delete
+    $('#mc-studio-del')?.addEventListener('click', async () => {
+      if (!(await confirmDialog({ title: `Delete ${row[cfg.titleKey]}?`, body: 'This cannot be undone.', confirm: 'Delete', danger: true }))) return;
+      const r = await sb().from(cfg.table).delete().eq('id', row.id);
+      if (r.error) return toast(authErrorText(r.error));
+      await audit('delete', cfg.table, row.id);
+      MC.dropCache();
+      toast('Deleted.', true);
+      go(cfg.key);
+    });
+
+    // Submit / Save
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      withSaving(form, async () => {
+        const f = formObject(form), id = f.id; delete f.id;
+        cfg.fields.forEach((x) => {
+          if (x.type === 'checkbox') f[x.key] = !!form.elements[x.key]?.checked;
+          if (x.type === 'datetime') f[x.key] = istToIso(f[x.key]);
+          if (x.nullable && f[x.key] === '') f[x.key] = null;
+          if (x.type === 'number') { f[x.key] = Number(f[x.key] || 0); if (!Number.isFinite(f[x.key])) f[x.key] = 0; }
+        });
+        const bad = cfg.validate?.(f); if (bad) return toast(bad);
+        if (cfg.before) { const stop = await cfg.before(f, id); if (stop) return toast(stop); }
+        let r = id ? await sb().from(cfg.table).update(f).eq('id', id).select('id') : await sb().from(cfg.table).insert(f).select('id');
+        let usedLegacyFallback = false;
+        if (r.error && (r.error.code === '42703' || /column .* does not exist|schema cache/i.test(r.error.message || ''))) {
+          const legacyPayload = { ...f };
+          const newCols = ['event_tier', 'event_mode', 'accent_color', 'banner_url', 'speakers', 'rsvp_url', 'rsvp_platform', 'join_link', 'syllabus_url', 'discord_channel_url', 'program_milestones', 'resource_url', 'calendar_enabled', 'certificates_ready'];
+          newCols.forEach((k) => delete legacyPayload[k]);
+          if (f.speakers) legacyPayload.speaker = f.speakers;
+          if (f.rsvp_url) legacyPayload.registration_url = f.rsvp_url;
+          if (f.join_link) legacyPayload.online_url = f.join_link;
+          if (f.event_tier === 'flagship') legacyPayload.featured = true;
+
+          r = id ? await sb().from(cfg.table).update(legacyPayload).eq('id', id).select('id') : await sb().from(cfg.table).insert(legacyPayload).select('id');
+          usedLegacyFallback = !r.error;
+        }
+        if (id && Array.isArray(r.data) && !r.data.length && !r.error) {
+          r = await sb().from(cfg.table).upsert({ ...f, id }).select('id');
+        }
+        if (r.error) return toast(authErrorText(r.error));
+        if (id && Array.isArray(r.data) && !r.data.length) return toast('Nothing was saved: this item no longer exists or you do not have permission. Reload and try again.');
+        await audit(id ? 'update' : 'create', cfg.table, id || f[cfg.titleKey]);
+        MC.dropCache();
+        const saveMsg = usedLegacyFallback
+          ? 'Saved! (Note: Run the SQL migration in Supabase to enable custom poster banners and tier accents).'
+          : (f.status && f.status !== 'published' && cfg.table !== 'events' ? `Saved as ${f.status}. Not visible to the public until it is Published.` : f.status === 'published' || !f.status ? 'Saved.' : `Saved as ${f.status}. Not visible to the public until Status is Published.`);
+        toast(saveMsg, true);
+        go(cfg.key);
+      });
+    });
+  }
+
   async function entityPage(route, cfg) {
     let rows = [];
     let isServingDefaults = false;
@@ -222,6 +589,17 @@
       }
     }
     const extra = cfg.load ? await cfg.load(rows) : {};
+
+    // If sub-route is present (creating new or editing existing), launch Zen Minimal Studio Mode!
+    if (route.sub) {
+      const row = route.sub === 'new' ? null : rows.find((x) => x.id === route.sub);
+      if (route.sub !== 'new' && !row) {
+        toast('That item no longer exists.');
+        return go(cfg.key);
+      }
+      return renderStudio(row, cfg, extra, rows);
+    }
+
     let q = '', status = 'all';
     const list = () => rows.filter((r) => (status === 'all' || r.status === status) && (!q || `${r[cfg.titleKey]} ${r.category || ''} ${r.author || ''}`.toLowerCase().includes(q)));
     const drawList = () => {
@@ -244,97 +622,6 @@
     MC.setWorkspace(cfg.title, `<p class="mc-lead">${esc(cfg.lead)}</p>${syncBannerHTML}${summaryHTML}<div class="mc-toolbar"><div class="mc-find">${icon('search')}<input type="search" id="mc-q" placeholder="Search ${esc(cfg.title.toLowerCase())}…" aria-label="Search ${esc(cfg.title)}"><button type="button" class="mc-find-clear" id="mc-q-clear" aria-label="Clear search" hidden>×</button></div><div class="mc-chips" role="group" aria-label="Filter by status">${['all', ...cfg.statuses].map((s) => `<button type="button" data-status="${s}" aria-pressed="${s === 'all'}" class="mc-chip-btn ${s}">${s === 'all' ? 'All' : s[0].toUpperCase() + s.slice(1)} <span class="mc-chip-count">${counts(s)}</span></button>`).join('')}</div><span class="muted small" id="mc-total"></span></div><ul class="mc-list" id="mc-list"></ul>`,
       `<button type="button" data-new>${icon('plus')}${esc(cfg.newLabel)}</button>`);
     drawList();
-
-    const open = (row) => {
-      const isNew = !row;
-      const d = drawer.open({
-        title: isNew ? cfg.newLabel : `Edit: ${row[cfg.titleKey]}`, subtitle: cfg.drawerNote || '', wide: true,
-        onClose: () => { if (!MC.rendering && MC.route().sub) history.replaceState(null, '', `#/${cfg.key}`); },
-        body: `<form id="entity-form" class="mc-form">${cfg.fields.map((f) => field(f)).join('')}<input type="hidden" name="id">${cfg.drawerExtra ? cfg.drawerExtra(row) : ''}</form>`,
-        footer: `${isNew ? '' : `<button type="button" class="danger" id="entity-del">${icon('trash')}Delete</button>`}<span class="grow"></span><button type="button" class="button-outline" data-close>Cancel</button><button type="submit" form="entity-form" class="mc-btn-primary">${icon('check')}Save changes <kbd class="mc-key-hint">Ctrl S</kbd></button>`
-      });
-      const form = $('#entity-form', d.el);
-      fill(form, row || {}, cfg.fields);
-      if (isNew) cfg.fields.forEach((f) => { if (f.default !== undefined && form.elements[f.key] && f.type !== 'checkbox') form.elements[f.key].value = f.default; });
-      d.el.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-          e.preventDefault();
-          form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
-        }
-      });
-      form.addEventListener('click', (e) => {
-        const btn = e.target.closest('.mc-md-tab');
-        if (!btn) return;
-        e.preventDefault();
-        const targetId = btn.dataset.tabFor;
-        const mode = btn.dataset.tab;
-        const editor = btn.closest('.mc-md-editor');
-        const ta = $(`#${targetId}`, form);
-        const prev = $(`#${targetId}-preview`, form);
-        if (!ta || !prev) return;
-        $$('.mc-md-tab', editor).forEach((b) => b.classList.toggle('active', b === btn));
-        if (mode === 'preview') {
-          prev.innerHTML = MC.renderMarkdown(ta.value);
-          ta.hidden = true;
-          prev.hidden = false;
-        } else {
-          ta.hidden = false;
-          prev.hidden = true;
-          ta.focus();
-        }
-      });
-      const debouncedMd = (MC.debounce || ((fn) => fn))((el) => {
-        const prev = $(`#${el.id}-preview`, form);
-        if (prev && !prev.hidden) {
-          prev.innerHTML = MC.renderMarkdown(el.value);
-        }
-      }, 100);
-      form.addEventListener('input', (e) => {
-        if (e.target.matches('.mc-md-input')) {
-          debouncedMd(e.target);
-        }
-      });
-      cfg.wire?.(form, row, d, extra);
-      form.addEventListener('submit', (e) => { e.preventDefault(); withSaving(form, async () => {
-        const f = formObject(form), id = f.id; delete f.id;
-        cfg.fields.forEach((x) => { if (x.type === 'checkbox') f[x.key] = form.elements[x.key].checked; if (x.type === 'datetime') f[x.key] = istToIso(f[x.key]); if (x.nullable && f[x.key] === '') f[x.key] = null; if (x.type === 'number') { f[x.key] = Number(f[x.key] || 0); if (!Number.isFinite(f[x.key])) f[x.key] = 0; } });
-        const bad = cfg.validate?.(f); if (bad) return toast(bad);
-        if (cfg.before) { const stop = await cfg.before(f, id); if (stop) return toast(stop); }
-        let r = id ? await sb().from(cfg.table).update(f).eq('id', id).select('id') : await sb().from(cfg.table).insert(f).select('id');
-        let usedLegacyFallback = false;
-        if (r.error && (r.error.code === '42703' || /column .* does not exist|schema cache/i.test(r.error.message || ''))) {
-          // If a new column hasn't been added to the database yet via migration,
-          // safely strip new event columns and fallback to legacy columns so save succeeds!
-          const legacyPayload = { ...f };
-          const newCols = ['event_tier', 'event_mode', 'accent_color', 'banner_url', 'speakers', 'rsvp_url', 'rsvp_platform', 'join_link', 'syllabus_url', 'discord_channel_url', 'program_milestones', 'resource_url', 'calendar_enabled', 'certificates_ready'];
-          newCols.forEach((k) => delete legacyPayload[k]);
-          if (f.speakers) legacyPayload.speaker = f.speakers;
-          if (f.rsvp_url) legacyPayload.registration_url = f.rsvp_url;
-          if (f.join_link) legacyPayload.online_url = f.join_link;
-          if (f.event_tier === 'flagship') legacyPayload.featured = true;
-          
-          r = id ? await sb().from(cfg.table).update(legacyPayload).eq('id', id).select('id') : await sb().from(cfg.table).insert(legacyPayload).select('id');
-          usedLegacyFallback = !r.error;
-        }
-        if (id && Array.isArray(r.data) && !r.data.length && !r.error) {
-          // If update affected 0 rows (e.g. this was a live default item that wasn't in DB yet), upsert it!
-          r = await sb().from(cfg.table).upsert({ ...f, id }).select('id');
-        }
-        if (r.error) return toast(authErrorText(r.error));
-        if (id && Array.isArray(r.data) && !r.data.length) return toast('Nothing was saved: this item no longer exists or you do not have permission. Reload and try again.');
-        await audit(id ? 'update' : 'create', cfg.table, id || f[cfg.titleKey]); MC.dropCache();
-        const saveMsg = usedLegacyFallback 
-          ? 'Saved! (Note: Run the SQL migration in Supabase to enable custom poster banners and tier accents).'
-          : (f.status && f.status !== 'published' && cfg.table !== 'events' ? `Saved as ${f.status}. Not visible to the public until it is Published.` : f.status === 'published' || !f.status ? 'Saved.' : `Saved as ${f.status}. Not visible to the public until Status is Published.`);
-        toast(saveMsg, true);
-        d.clean(); await d.close(true); history.replaceState(null, '', `#/${cfg.key}`); MC.render();
-      }); });
-      $('#entity-del', d.el)?.addEventListener('click', async () => {
-        if (!(await confirmDialog({ title: `Delete ${row[cfg.titleKey]}?`, body: 'This cannot be undone.', confirm: 'Delete', danger: true }))) return;
-        const r = await sb().from(cfg.table).delete().eq('id', row.id); if (r.error) return toast(authErrorText(r.error));
-        await audit('delete', cfg.table, row.id); MC.dropCache(); toast('Deleted.', true); d.clean(); await d.close(true); history.replaceState(null, '', `#/${cfg.key}`); MC.render();
-      });
-    };
 
     const ws = $('#admin-workspace'), top = $('#mc-page-actions');
     const qIn = $('#mc-q'), qClear = $('#mc-q-clear');
@@ -380,8 +667,6 @@
       };
     }
     MC.bindDeleteButtons(ws);
-    if (route.sub === 'new') open(null);
-    else if (route.sub) { const r = rows.find((x) => x.id === route.sub); if (r) open(r); else toast('That item no longer exists.'); }
   }
 
   /* ---------------- Events ---------------- */
@@ -433,7 +718,7 @@
     key: 'events', title: 'Events', table: 'events', titleKey: 'title', order: { col: 'start_at', asc: false }, statuses: ['published', 'draft', 'archived', 'cancelled'],
     lead: 'Flagship events, month-long cohorts, and hands-on workshops. Pinned events show on the home page; flagship events get the top showcase banner.',
     newLabel: 'New event', empty: 'No events yet. Create one to publish it to the chapter calendar.', fields: eventFields,
-    load: async (rows) => ({ facts: await MC.eventFacts(rows) }),
+    load: async (rows) => ({ facts: MC.eventFacts ? await MC.eventFacts(rows) : {} }),
     row: (r, x) => {
       const tierBadge = r.event_tier === 'flagship' ? '<span class="tag" style="background:#4285f4;color:#fff">Flagship</span>' : (r.event_tier === 'program' ? '<span class="tag" style="background:#fbbc04;color:#111">◷ Program</span>' : '');
       const modeBadge = `<span class="tag">${r.event_mode === 'virtual' ? 'Online' : (r.event_mode === 'hybrid' ? 'Hybrid' : 'In-Person')}</span>`;
@@ -467,7 +752,7 @@
         const isProgram = tier === 'program';
 
         const toggle = (el, show) => {
-          const container = el?.closest('label') || el?.closest('.mc-field');
+          const container = el?.closest('label') || el?.closest('.mc-studio-field') || el?.closest('.mc-field');
           if (container) container.style.display = show ? '' : 'none';
         };
 
@@ -519,7 +804,7 @@
   function attachImageUpload(inputEl, options = {}) {
     if (!inputEl) return;
     const { folder = 'site-assets', prefix = 'asset', label = 'Upload image', d } = options;
-    const parentLabel = inputEl.closest('label');
+    const parentLabel = inputEl.closest('label') || inputEl.closest('.mc-studio-field');
     if (!parentLabel || parentLabel.querySelector('.mc-img-upload-bar')) return;
     
     const wrapper = document.createElement('div');
@@ -555,6 +840,7 @@
         d?.markDirty?.();
         thumbBox.innerHTML = `<img src="${esc(up.publicUrl)}" alt="preview">`;
         thumbBox.hidden = false;
+        inputEl.dispatchEvent(new Event('input', { bubbles: true }));
         const savedKb = Math.round((rawFile.size - file.size) / 1024);
         toast(savedKb > 40 ? `Optimized by ${savedKb} KB and uploaded!` : 'Image uploaded and linked.', true);
       } catch (err) {
@@ -569,6 +855,7 @@
       if (safeUrl(u)) {
         thumbBox.innerHTML = `<img src="${esc(safeUrl(u))}" alt="preview">`;
         thumbBox.hidden = false;
+        inputEl.dispatchEvent(new Event('input', { bubbles: true }));
       } else {
         thumbBox.hidden = true;
       }
@@ -632,7 +919,7 @@
     validate: (f) => safeUrl(f.external_url) ? '' : 'Enter a valid http:// or https:// article link.',
     wire: (form, row, d) => {
       const url = form.elements.external_url, b = document.createElement('button');
-      b.type = 'button'; b.className = 'button-outline'; b.textContent = 'Fetch article details'; url.closest('label').insertAdjacentElement('afterend', b);
+      b.type = 'button'; b.className = 'button-outline'; b.textContent = 'Fetch article details'; (url.closest('.mc-studio-field') || url.closest('label') || url).insertAdjacentElement('afterend', b);
       b.addEventListener('click', async () => {
         const u = url.value.trim(); if (!safeUrl(u)) return toast('Paste a valid https:// article link first.');
         const old = b.textContent; b.disabled = true; b.textContent = 'Fetching…';
