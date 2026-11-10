@@ -2,6 +2,12 @@ import ctypes
 import ctypes.wintypes
 import subprocess
 import sys
+import os
+import shutil
+
+_git_cmd_dir = r'C:\Users\Narayan Bora\AppData\Local\GitHubDesktop\app-3.6.10\resources\app\git\cmd'
+if not shutil.which('git') and os.path.isdir(_git_cmd_dir):
+    os.environ['PATH'] = _git_cmd_dir + os.pathsep + os.environ.get('PATH', '')
 
 class CREDENTIAL(ctypes.Structure):
     _fields_ = [

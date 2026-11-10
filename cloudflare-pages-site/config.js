@@ -48,5 +48,154 @@ window.GDG_SITE_DEFAULTS = {
     { key: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/gdg_sru/', description: 'See chapter moments, event photos, and announcements.', icon: '◎', enabled: true, sort_order: 4 },
     { key: 'x', label: 'X', url: 'https://x.com/gdgsru', description: 'Follow quick updates and technology conversations.', icon: '𝕏', enabled: true, sort_order: 5 },
     { key: 'github', label: 'GitHub', url: 'https://github.com/gdgsru', description: 'Explore shared projects and open-source work.', icon: '⌘', enabled: true, sort_order: 6 }
+  ],
+  // Live public content defaults (used when Supabase tables are empty or unmigrated).
+  // These exact records can be synced to Supabase via Mission Control or SQL.
+  blogSeries: [
+    {
+      id: "11111111-1111-1111-1111-111111111101",
+      title: "Build in Public",
+      slug: "build-in-public",
+      color: "b",
+      description: "Behind-the-scenes logs of systems, tools, and platforms built by GDG SRU campus members. Code, architecture decisions, and bug-hunting journeys.",
+      status: "published",
+      sort_order: 1
+    },
+    {
+      id: "11111111-1111-1111-1111-111111111102",
+      title: "Cloud & AI Labs",
+      slug: "cloud-ai",
+      color: "g",
+      description: "Step-by-step guides, Google Cloud Study Jam labs, Gemini multimodal prompts, and serverless architectures.",
+      status: "published",
+      sort_order: 2
+    },
+    {
+      id: "11111111-1111-1111-1111-111111111103",
+      title: "Campus Dev Stories & Lessons",
+      slug: "campus-stories",
+      color: "y",
+      description: "Student journeys, hackathon retrospectives, career roadmaps, and lessons picked up while learning in public.",
+      status: "published",
+      sort_order: 3
+    }
+  ],
+  blogEntries: [
+    {
+      id: "22222222-2222-2222-2222-222222222201",
+      series_id: "11111111-1111-1111-1111-111111111101",
+      title: "Architecting GDG SRU: From Zero to Cloudflare & Supabase",
+      description: "How we designed the modern platform, real-time leaderboard, and service worker shell.",
+      author: "Narayan Bora",
+      category: "Architecture",
+      external_url: "https://github.com/gdgsru",
+      featured: true,
+      tag: "Part 01",
+      sort_order: 1,
+      status: "published"
+    },
+    {
+      id: "22222222-2222-2222-2222-222222222202",
+      series_id: "11111111-1111-1111-1111-111111111101",
+      title: "Designing the Dynamic Certificate Studio Engine",
+      description: "Generating cryptographically signed certificates on-the-fly with HTML5 Canvas and QR validation.",
+      author: "Tech Team",
+      category: "Design Systems",
+      external_url: "https://gdgsru.pages.dev/certificates/",
+      featured: false,
+      tag: "Part 02",
+      sort_order: 2,
+      status: "published"
+    },
+    {
+      id: "22222222-2222-2222-2222-222222222203",
+      series_id: "11111111-1111-1111-1111-111111111101",
+      title: "Offline-First PWA on Campus Wi-Fi",
+      description: "Caching core shells and assets so attendees never lose access during workshops.",
+      author: "Shivank",
+      category: "Web Performance",
+      external_url: "https://gdgsru.pages.dev/",
+      featured: false,
+      tag: "Part 03",
+      sort_order: 3,
+      status: "published"
+    }
+  ],
+  resources: [
+    {
+      id: "33333333-3333-3333-3333-333333333301",
+      kind: "external",
+      title: "Google Cloud Skills Boost",
+      description: "Free hands-on labs, Google Cloud training courses, quests, and certification exam prep for students.",
+      category: "Cloud",
+      resource_type: "link",
+      destination_url: "https://www.cloudskillsboost.google/",
+      access_type: "free_tier",
+      limitations: "Monthly lab credits apply depending on active community campaigns.",
+      eligibility: "Open to all students with a Google account.",
+      status: "published",
+      featured: true,
+      sort_order: 1
+    },
+    {
+      id: "33333333-3333-3333-3333-333333333302",
+      kind: "external",
+      title: "GitHub Student Developer Pack",
+      description: "Free access to the best developer tools, cloud credits, and domain names while you are a student.",
+      category: "Developer Tools",
+      resource_type: "link",
+      destination_url: "https://education.github.com/pack",
+      access_type: "student_access",
+      limitations: "Annual student verification required.",
+      eligibility: "Active university email or student ID required.",
+      status: "published",
+      featured: true,
+      sort_order: 2
+    },
+    {
+      id: "33333333-3333-3333-3333-333333333303",
+      kind: "external",
+      title: "Google AI Studio & Gemini API",
+      description: "Prototype multimodal generative AI applications with state-of-the-art Gemini models and generate production code.",
+      category: "AI & Machine Learning",
+      resource_type: "link",
+      destination_url: "https://aistudio.google.com/",
+      access_type: "free_tier",
+      limitations: "Free tier rate limits apply (up to 15 RPM).",
+      eligibility: "Open to everyone.",
+      status: "published",
+      featured: false,
+      sort_order: 3
+    },
+    {
+      id: "33333333-3333-3333-3333-333333333304",
+      kind: "gdg",
+      title: "GDG on Campus SR University Community Hub",
+      description: "Official community chapter portal for RSVPs, upcoming workshops, flagship dev fests, and community updates.",
+      category: "Community",
+      resource_type: "link",
+      destination_url: "https://gdg.community.dev/gdg-on-campus-sr-university-warangal-india/",
+      access_type: "free",
+      limitations: "None.",
+      eligibility: "Open to all SR University students and tech enthusiasts.",
+      status: "published",
+      featured: true,
+      sort_order: 1
+    },
+    {
+      id: "33333333-3333-3333-3333-333333333305",
+      kind: "gdg",
+      title: "GDG SRU Open Source Repositories",
+      description: "Official chapter source code, web projects, workshop demo templates, and certificate engine blueprints.",
+      category: "Open Source",
+      resource_type: "link",
+      destination_url: "https://github.com/gdgsru",
+      access_type: "free",
+      limitations: "MIT / Apache 2.0 Open Source.",
+      eligibility: "Open to all developers.",
+      status: "published",
+      featured: false,
+      sort_order: 2
+    }
   ]
 };

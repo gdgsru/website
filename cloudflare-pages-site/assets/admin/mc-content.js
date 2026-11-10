@@ -7,6 +7,156 @@
   const { $, $$, esc, safeUrl, slugify, when, until, icon, go, toast, audit, authErrorText, withSaving, formObject, istToIso, isoToIst, confirmDialog, drawer } = MC;
   const sb = () => MC.sb;
 
+  const DEFAULT_SERIES = (window.GDG_SITE_DEFAULTS && window.GDG_SITE_DEFAULTS.blogSeries) || [
+    {
+      id: '11111111-1111-1111-1111-111111111101',
+      title: 'Build in Public',
+      slug: 'build-in-public',
+      color: 'b',
+      description: 'Behind-the-scenes logs of systems, tools, and platforms built by GDG SRU campus members. Code, architecture decisions, and bug-hunting journeys.',
+      status: 'published',
+      sort_order: 1
+    },
+    {
+      id: '11111111-1111-1111-1111-111111111102',
+      title: 'Cloud & AI Labs',
+      slug: 'cloud-ai',
+      color: 'g',
+      description: 'Step-by-step guides, Google Cloud Study Jam labs, Gemini multimodal prompts, and serverless architectures.',
+      status: 'published',
+      sort_order: 2
+    },
+    {
+      id: '11111111-1111-1111-1111-111111111103',
+      title: 'Campus Dev Stories & Lessons',
+      slug: 'campus-stories',
+      color: 'y',
+      description: 'Student journeys, hackathon retrospectives, career roadmaps, and lessons picked up while learning in public.',
+      status: 'published',
+      sort_order: 3
+    }
+  ];
+
+  const DEFAULT_BLOGS = (window.GDG_SITE_DEFAULTS && window.GDG_SITE_DEFAULTS.blogEntries) || [
+    {
+      id: '22222222-2222-2222-2222-222222222201',
+      series_id: '11111111-1111-1111-1111-111111111101',
+      title: 'Architecting GDG SRU: From Zero to Cloudflare & Supabase',
+      description: 'How we designed the modern platform, real-time leaderboard, and service worker shell.',
+      author: 'Narayan Bora',
+      category: 'Architecture',
+      external_url: 'https://github.com/gdgsru',
+      featured: true,
+      tag: 'Part 01',
+      sort_order: 1,
+      status: 'published'
+    },
+    {
+      id: '22222222-2222-2222-2222-222222222202',
+      series_id: '11111111-1111-1111-1111-111111111101',
+      title: 'Designing the Dynamic Certificate Studio Engine',
+      description: 'Generating cryptographically signed certificates on-the-fly with HTML5 Canvas and QR validation.',
+      author: 'Tech Team',
+      category: 'Design Systems',
+      external_url: 'https://gdgsru.pages.dev/certificates/',
+      featured: false,
+      tag: 'Part 02',
+      sort_order: 2,
+      status: 'published'
+    },
+    {
+      id: '22222222-2222-2222-2222-222222222203',
+      series_id: '11111111-1111-1111-1111-111111111101',
+      title: 'Offline-First PWA on Campus Wi-Fi',
+      description: 'Caching core shells and assets so attendees never lose access during workshops.',
+      author: 'Shivank',
+      category: 'Web Performance',
+      external_url: 'https://gdgsru.pages.dev/',
+      featured: false,
+      tag: 'Part 03',
+      sort_order: 3,
+      status: 'published'
+    }
+  ];
+
+  const DEFAULT_RESOURCES = (window.GDG_SITE_DEFAULTS && window.GDG_SITE_DEFAULTS.resources) || [
+    {
+      id: '33333333-3333-3333-3333-333333333301',
+      kind: 'external',
+      title: 'Google Cloud Skills Boost',
+      description: 'Free hands-on labs, Google Cloud training courses, quests, and certification exam prep for students.',
+      category: 'Cloud',
+      resource_type: 'link',
+      destination_url: 'https://www.cloudskillsboost.google/',
+      access_type: 'free_tier',
+      limitations: 'Monthly lab credits apply depending on active community campaigns.',
+      eligibility: 'Open to all students with a Google account.',
+      status: 'published',
+      featured: true,
+      sort_order: 1
+    },
+    {
+      id: '33333333-3333-3333-3333-333333333302',
+      kind: 'external',
+      title: 'GitHub Student Developer Pack',
+      description: 'Free access to the best developer tools, cloud credits, and domain names while you are a student.',
+      category: 'Developer Tools',
+      resource_type: 'link',
+      destination_url: 'https://education.github.com/pack',
+      access_type: 'student_access',
+      limitations: 'Annual student verification required.',
+      eligibility: 'Active university email or student ID required.',
+      status: 'published',
+      featured: true,
+      sort_order: 2
+    },
+    {
+      id: '33333333-3333-3333-3333-333333333303',
+      kind: 'external',
+      title: 'Google AI Studio & Gemini API',
+      description: 'Prototype multimodal generative AI applications with state-of-the-art Gemini models and generate production code.',
+      category: 'AI & Machine Learning',
+      resource_type: 'link',
+      destination_url: 'https://aistudio.google.com/',
+      access_type: 'free_tier',
+      limitations: 'Free tier rate limits apply (up to 15 RPM).',
+      eligibility: 'Open to everyone.',
+      status: 'published',
+      featured: false,
+      sort_order: 3
+    },
+    {
+      id: '33333333-3333-3333-3333-333333333304',
+      kind: 'gdg',
+      title: 'GDG on Campus SR University Community Hub',
+      description: 'Official community chapter portal for RSVPs, upcoming workshops, flagship dev fests, and community updates.',
+      category: 'Community',
+      resource_type: 'link',
+      destination_url: 'https://gdg.community.dev/gdg-on-campus-sr-university-warangal-india/',
+      access_type: 'free',
+      limitations: 'None.',
+      eligibility: 'Open to all SR University students and tech enthusiasts.',
+      status: 'published',
+      featured: true,
+      sort_order: 1
+    },
+    {
+      id: '33333333-3333-3333-3333-333333333305',
+      kind: 'gdg',
+      title: 'GDG SRU Open Source Repositories',
+      description: 'Official chapter source code, web projects, workshop demo templates, and certificate engine blueprints.',
+      category: 'Open Source',
+      resource_type: 'link',
+      destination_url: 'https://github.com/gdgsru',
+      access_type: 'free',
+      limitations: 'MIT / Apache 2.0 Open Source.',
+      eligibility: 'Open to all developers.',
+      status: 'published',
+      featured: false,
+      sort_order: 2
+    }
+  ];
+
     let eventCategories = [];
   async function loadEventCategories() {
     const defaults = window.GDG_SITE_DEFAULTS || {};
@@ -45,9 +195,32 @@
   const STATUS = [{ value: 'draft', label: 'Draft (hidden)' }, { value: 'published', label: 'Published' }, { value: 'archived', label: 'Archived' }];
 
   async function entityPage(route, cfg) {
-    const { data, error } = await sb().from(cfg.table).select('*').order(cfg.order.col, { ascending: cfg.order.asc ?? true });
-    if (error) throw error;
-    const rows = data || [];
+    let rows = [];
+    let isServingDefaults = false;
+    try {
+      const { data, error } = await sb().from(cfg.table).select('*').order(cfg.order.col, { ascending: cfg.order.asc ?? true });
+      if (!error && data && data.length > 0) {
+        rows = data;
+      } else if (cfg.defaults && cfg.defaults.length > 0) {
+        rows = cfg.defaults.map((x) => ({ ...x }));
+        isServingDefaults = true;
+      } else if (error) {
+        console.warn(`[MC] Query error for ${cfg.table}:`, error);
+        if (cfg.defaults && cfg.defaults.length > 0) {
+          rows = cfg.defaults.map((x) => ({ ...x }));
+          isServingDefaults = true;
+        } else {
+          throw error;
+        }
+      }
+    } catch (err) {
+      if (cfg.defaults && cfg.defaults.length > 0) {
+        rows = cfg.defaults.map((x) => ({ ...x }));
+        isServingDefaults = true;
+      } else {
+        throw err;
+      }
+    }
     const extra = cfg.load ? await cfg.load(rows) : {};
     let q = '', status = 'all';
     const list = () => rows.filter((r) => (status === 'all' || r.status === status) && (!q || `${r[cfg.titleKey]} ${r.category || ''} ${r.author || ''}`.toLowerCase().includes(q)));
@@ -58,7 +231,17 @@
     };
     const counts = (s) => s === 'all' ? rows.length : rows.filter((r) => r.status === s).length;
     const summaryHTML = `<div class="mc-summary-bar"><div class="mc-sum-item"><span class="mc-sum-val">${rows.length}</span><span class="mc-sum-label">Total</span></div><div class="mc-sum-item ok"><span class="mc-sum-dot green"></span><span class="mc-sum-val">${counts('published')}</span><span class="mc-sum-label">Published</span></div><div class="mc-sum-item warn"><span class="mc-sum-dot yellow"></span><span class="mc-sum-val">${counts('draft')}</span><span class="mc-sum-label">Drafts</span></div>${cfg.statuses.includes('archived') ? `<div class="mc-sum-item"><span class="mc-sum-dot gray"></span><span class="mc-sum-val">${counts('archived')}</span><span class="mc-sum-label">Archived</span></div>` : ''}</div>`;
-    MC.setWorkspace(cfg.title, `<p class="mc-lead">${esc(cfg.lead)}</p>${summaryHTML}<div class="mc-toolbar"><div class="mc-find">${icon('search')}<input type="search" id="mc-q" placeholder="Search ${esc(cfg.title.toLowerCase())}…" aria-label="Search ${esc(cfg.title)}"><button type="button" class="mc-find-clear" id="mc-q-clear" aria-label="Clear search" hidden>×</button></div><div class="mc-chips" role="group" aria-label="Filter by status">${['all', ...cfg.statuses].map((s) => `<button type="button" data-status="${s}" aria-pressed="${s === 'all'}" class="mc-chip-btn ${s}">${s === 'all' ? 'All' : s[0].toUpperCase() + s.slice(1)} <span class="mc-chip-count">${counts(s)}</span></button>`).join('')}</div><span class="muted small" id="mc-total"></span></div><ul class="mc-list" id="mc-list"></ul>`,
+    const syncBannerHTML = isServingDefaults ? `
+      <div class="mc-sync-banner" style="background:var(--card-bg,#16171d);border:1px solid rgba(66,133,244,0.35);border-radius:12px;padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:12px;flex:1 1 300px">
+          <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(66,133,244,0.18);color:#8ab4f8;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;white-space:nowrap">${icon('cloud')} Live Public Defaults</span>
+          <p class="muted small" style="margin:0;line-height:1.4">These <b>${rows.length}</b> default items are currently live on the public site. Sync them to Supabase so you can edit, customize, or delete them in Mission Control.</p>
+        </div>
+        <button type="button" class="mc-btn-primary" id="mc-sync-defaults-btn" style="white-space:nowrap;padding:8px 16px;font-size:13px;cursor:pointer">
+          ${icon('upload')} Sync ${esc(cfg.title)} to Database
+        </button>
+      </div>` : '';
+    MC.setWorkspace(cfg.title, `<p class="mc-lead">${esc(cfg.lead)}</p>${syncBannerHTML}${summaryHTML}<div class="mc-toolbar"><div class="mc-find">${icon('search')}<input type="search" id="mc-q" placeholder="Search ${esc(cfg.title.toLowerCase())}…" aria-label="Search ${esc(cfg.title)}"><button type="button" class="mc-find-clear" id="mc-q-clear" aria-label="Clear search" hidden>×</button></div><div class="mc-chips" role="group" aria-label="Filter by status">${['all', ...cfg.statuses].map((s) => `<button type="button" data-status="${s}" aria-pressed="${s === 'all'}" class="mc-chip-btn ${s}">${s === 'all' ? 'All' : s[0].toUpperCase() + s.slice(1)} <span class="mc-chip-count">${counts(s)}</span></button>`).join('')}</div><span class="muted small" id="mc-total"></span></div><ul class="mc-list" id="mc-list"></ul>`,
       `<button type="button" data-new>${icon('plus')}${esc(cfg.newLabel)}</button>`);
     drawList();
 
@@ -133,6 +316,10 @@
           r = id ? await sb().from(cfg.table).update(legacyPayload).eq('id', id).select('id') : await sb().from(cfg.table).insert(legacyPayload).select('id');
           usedLegacyFallback = !r.error;
         }
+        if (id && Array.isArray(r.data) && !r.data.length && !r.error) {
+          // If update affected 0 rows (e.g. this was a live default item that wasn't in DB yet), upsert it!
+          r = await sb().from(cfg.table).upsert({ ...f, id }).select('id');
+        }
         if (r.error) return toast(authErrorText(r.error));
         if (id && Array.isArray(r.data) && !r.data.length) return toast('Nothing was saved: this item no longer exists or you do not have permission. Reload and try again.');
         await audit(id ? 'update' : 'create', cfg.table, id || f[cfg.titleKey]); MC.dropCache();
@@ -171,6 +358,27 @@
       const dup = e.target.closest('[data-dup]'); if (dup && cfg.duplicate) cfg.duplicate(rows.find((r) => r.id === dup.dataset.dup)).then(() => { MC.dropCache(); MC.render(); });
     };
     top.onclick = (e) => { if (e.target.closest('[data-new]')) go(cfg.key, {}, 'new'); };
+    const syncBtn = $('#mc-sync-defaults-btn', ws);
+    if (syncBtn && cfg.defaults) {
+      syncBtn.onclick = () => {
+        withSaving(syncBtn, async () => {
+          try {
+            if (cfg.key === 'blog') {
+              // Ensure parent blog series exist before inserting child blog posts
+              await sb().from('blog_series').upsert(DEFAULT_SERIES);
+            }
+            const res = await sb().from(cfg.table).upsert(cfg.defaults);
+            if (res.error) return toast(authErrorText(res.error));
+            await audit('sync_defaults', cfg.table, `${cfg.defaults.length} items`);
+            MC.dropCache();
+            toast(`Successfully synced ${cfg.defaults.length} items to database!`, true);
+            MC.render();
+          } catch (e) {
+            toast(authErrorText(e));
+          }
+        });
+      };
+    }
     MC.bindDeleteButtons(ws);
     if (route.sub === 'new') open(null);
     else if (route.sub) { const r = rows.find((x) => x.id === route.sub); if (r) open(r); else toast('That item no longer exists.'); }
@@ -370,15 +578,21 @@
   /* ---------------- Blog ---------------- */
   let blogSeries = [];
   async function loadBlogSeries() {
-    const r = await sb().from('blog_series').select('id,title,status').order('sort_order');
-    blogSeries = r.data || [];
+    try {
+      const r = await sb().from('blog_series').select('id,title,status,color,slug').order('sort_order');
+      if (!r.error && r.data && r.data.length > 0) {
+        blogSeries = r.data;
+        return;
+      }
+    } catch (e) {}
+    blogSeries = DEFAULT_SERIES.map((s) => ({ ...s }));
   }
   const seriesOptions = (current) => [{ value: '', label: 'No series' }].concat(
     blogSeries.filter((x) => x.status === 'published' || x.id === current)
       .map((x) => ({ value: x.id, label: x.status === 'published' ? x.title : `${x.title} (${x.status})` })));
 
   const seriesCfg = {
-    key: 'blog-series', title: 'Blog Series', table: 'blog_series', titleKey: 'title', order: { col: 'sort_order' }, statuses: ['published', 'draft', 'archived'],
+    key: 'blog-series', title: 'Blog Series', table: 'blog_series', defaults: DEFAULT_SERIES, titleKey: 'title', order: { col: 'sort_order' }, statuses: ['published', 'draft', 'archived'],
     lead: 'Series act as parent containers for stories on the site. Create, rename, reorder or retire series here. Child articles are nested directly under their parent series.',
     newLabel: 'New series', empty: 'No series yet. Create the first one.',
     row: (r) => {
@@ -396,7 +610,7 @@
   };
 
   const blogCfg = {
-    key: 'blog', title: 'Blog Posts', table: 'blog_entries', titleKey: 'title', order: { col: 'sort_order' }, statuses: ['published', 'draft', 'archived'],
+    key: 'blog', title: 'Blog Posts', table: 'blog_entries', defaults: DEFAULT_BLOGS, titleKey: 'title', order: { col: 'sort_order' }, statuses: ['published', 'draft', 'archived'],
     lead: 'Individual blog stories and tutorials. Each article belongs to a parent series and is nested under it on the public blog page.',
     newLabel: 'New blog post', empty: 'No posts yet. Add the link to your first article.',
     fields: [
@@ -439,7 +653,7 @@
   /* ---------------- Resources ---------------- */
   const RT = ['link', 'presentation', 'video', 'notes', 'pdf', 'file', 'other'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }));
   const resCfg = {
-    key: 'resources', title: 'Resource Hub', table: 'resources', titleKey: 'title', order: { col: 'sort_order' }, statuses: ['published', 'draft', 'hidden', 'archived'],
+    key: 'resources', title: 'Resource Hub', table: 'resources', defaults: DEFAULT_RESOURCES, titleKey: 'title', order: { col: 'sort_order' }, statuses: ['published', 'draft', 'hidden', 'archived'],
     lead: 'Two shelves on one page: free resources from around the web, and the GDG SRU library of event materials.',
     newLabel: 'New resource', empty: 'No resources yet.',
     fields: [

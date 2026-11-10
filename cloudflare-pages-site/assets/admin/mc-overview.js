@@ -74,14 +74,28 @@
       </ul>
       <div class="mc-actions"><button type="button" data-go="easter-eggs">${icon('trophy')}Open Easter Egg Hunt</button></div></section>`;
 
-    const items = [...attention(d), ...launch];
+    const defaultsActive = (!blog.data || !blog.data.length) || (!res.data || !res.data.length);
+    const defaultsNotice = defaultsActive ? [{
+      lvl: 'info',
+      t: 'Public site defaults active',
+      s: 'Blog and Resource Hub are serving 8 live defaults. Open Mission Control to sync them into your database.',
+      a: 'Sync Blog',
+      r: ['blog']
+    }] : [];
+    const items = [...attention(d), ...launch, ...defaultsNotice];
     const published = d.team.filter((m) => m.status === 'published').length;
+    const blogCount = (blog.data && blog.data.length > 0)
+      ? (blog.data || []).filter((b) => b.status === 'published').length
+      : 3; // live public defaults
+    const resCount = (res.data && res.data.length > 0)
+      ? (res.data || []).filter((b) => b.status === 'published').length
+      : 5; // live public defaults
     const glance = [
       { id: 'events', label: 'Published Events', n: live.length, s: `${events.filter((e) => e.status === 'draft').length} in draft`, ic: 'calendar', c: 'blue' },
       { id: 'certificates', label: 'Certificates Open', n: (certs.data || []).filter((c) => c.claims_enabled).length, s: 'student claims open', ic: 'award', c: 'green' },
       { id: 'team', label: 'Team Members', n: published, s: `${d.team.length - published} in draft`, ic: 'users', c: 'yellow' },
-      { id: 'blog', label: 'Published Articles', n: (blog.data || []).filter((b) => b.status === 'published').length, s: 'blog stories live', ic: 'doc', c: 'red' },
-      { id: 'resources', label: 'Resource Library', n: (res.data || []).filter((b) => b.status === 'published').length, s: 'materials online', ic: 'library', c: 'blue' },
+      { id: 'blog', label: 'Published Articles', n: blogCount, s: blog.data?.length ? 'blog stories live' : '3 live defaults active', ic: 'doc', c: 'red' },
+      { id: 'resources', label: 'Resource Library', n: resCount, s: res.data?.length ? 'materials online' : '5 live defaults active', ic: 'library', c: 'blue' },
       { id: 'easter-eggs', label: 'Hunt Players', n: eggPeople.length, s: `${entrants} on the wheel`, ic: 'trophy', c: 'yellow' },
       { id: 'easter-eggs', label: 'Prizes Left', n: prizesLeft, s: wheelText, ic: 'award', c: 'green' }
     ];

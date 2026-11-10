@@ -37,63 +37,153 @@
     _queryCache.set(key, { time: now, promise });
     return promise;
   }
-  const DEFAULT_BLOG_SERIES = [
+  const DEFAULT_BLOG_SERIES = (window.GDG_SITE_DEFAULTS && window.GDG_SITE_DEFAULTS.blogSeries) || [
     {
-      id: 'series-build-in-public',
+      id: '11111111-1111-1111-1111-111111111101',
       title: 'Build in Public',
       slug: 'build-in-public',
       color: 'b',
-      description: 'Behind-the-scenes logs of systems, tools, and platforms built by GDG SRU campus members. Code, architecture decisions, and bug-hunting journeys.'
+      description: 'Behind-the-scenes logs of systems, tools, and platforms built by GDG SRU campus members. Code, architecture decisions, and bug-hunting journeys.',
+      status: 'published',
+      sort_order: 1
     },
     {
-      id: 'series-cloud-ai',
+      id: '11111111-1111-1111-1111-111111111102',
       title: 'Cloud & AI Labs',
       slug: 'cloud-ai',
       color: 'g',
-      description: 'Step-by-step guides, Google Cloud Study Jam labs, Gemini multimodal prompts, and serverless architectures.'
+      description: 'Step-by-step guides, Google Cloud Study Jam labs, Gemini multimodal prompts, and serverless architectures.',
+      status: 'published',
+      sort_order: 2
     },
     {
-      id: 'series-campus-stories',
+      id: '11111111-1111-1111-1111-111111111103',
       title: 'Campus Dev Stories & Lessons',
       slug: 'campus-stories',
       color: 'y',
-      description: 'Student journeys, hackathon retrospectives, career roadmaps, and lessons picked up while learning in public.'
+      description: 'Student journeys, hackathon retrospectives, career roadmaps, and lessons picked up while learning in public.',
+      status: 'published',
+      sort_order: 3
     }
   ];
 
-  const SEED_BLOG_ENTRIES = [
+  const SEED_BLOG_ENTRIES = (window.GDG_SITE_DEFAULTS && window.GDG_SITE_DEFAULTS.blogEntries) || [
     {
-      id: 'seed-post-1',
-      series_id: 'series-build-in-public',
+      id: '22222222-2222-2222-2222-222222222201',
+      series_id: '11111111-1111-1111-1111-111111111101',
       title: 'Architecting GDG SRU: From Zero to Cloudflare & Supabase',
       description: 'How we designed the modern platform, real-time leaderboard, and service worker shell.',
       author: 'Narayan Bora',
       category: 'Architecture',
       external_url: 'https://github.com/gdgsru',
       featured: true,
-      tag: 'Part 01'
+      tag: 'Part 01',
+      sort_order: 1,
+      status: 'published'
     },
     {
-      id: 'seed-post-2',
-      series_id: 'series-build-in-public',
+      id: '22222222-2222-2222-2222-222222222202',
+      series_id: '11111111-1111-1111-1111-111111111101',
       title: 'Designing the Dynamic Certificate Studio Engine',
       description: 'Generating cryptographically signed certificates on-the-fly with HTML5 Canvas and QR validation.',
       author: 'Tech Team',
       category: 'Design Systems',
       external_url: 'https://gdgsru.pages.dev/certificates/',
       featured: false,
-      tag: 'Part 02'
+      tag: 'Part 02',
+      sort_order: 2,
+      status: 'published'
     },
     {
-      id: 'seed-post-3',
-      series_id: 'series-build-in-public',
+      id: '22222222-2222-2222-2222-222222222203',
+      series_id: '11111111-1111-1111-1111-111111111101',
       title: 'Offline-First PWA on Campus Wi-Fi',
       description: 'Caching core shells and assets so attendees never lose access during workshops.',
       author: 'Shivank',
       category: 'Web Performance',
       external_url: 'https://gdgsru.pages.dev/',
       featured: false,
-      tag: 'Part 03'
+      tag: 'Part 03',
+      sort_order: 3,
+      status: 'published'
+    }
+  ];
+
+  const DEFAULT_RESOURCES = (window.GDG_SITE_DEFAULTS && window.GDG_SITE_DEFAULTS.resources) || [
+    {
+      id: '33333333-3333-3333-3333-333333333301',
+      kind: 'external',
+      title: 'Google Cloud Skills Boost',
+      description: 'Free hands-on labs, Google Cloud training courses, quests, and certification exam prep for students.',
+      category: 'Cloud',
+      resource_type: 'link',
+      destination_url: 'https://www.cloudskillsboost.google/',
+      access_type: 'free_tier',
+      limitations: 'Monthly lab credits apply depending on active community campaigns.',
+      eligibility: 'Open to all students with a Google account.',
+      status: 'published',
+      featured: true,
+      sort_order: 1
+    },
+    {
+      id: '33333333-3333-3333-3333-333333333302',
+      kind: 'external',
+      title: 'GitHub Student Developer Pack',
+      description: 'Free access to the best developer tools, cloud credits, and domain names while you are a student.',
+      category: 'Developer Tools',
+      resource_type: 'link',
+      destination_url: 'https://education.github.com/pack',
+      access_type: 'student_access',
+      limitations: 'Annual student verification required.',
+      eligibility: 'Active university email or student ID required.',
+      status: 'published',
+      featured: true,
+      sort_order: 2
+    },
+    {
+      id: '33333333-3333-3333-3333-333333333303',
+      kind: 'external',
+      title: 'Google AI Studio & Gemini API',
+      description: 'Prototype multimodal generative AI applications with state-of-the-art Gemini models and generate production code.',
+      category: 'AI & Machine Learning',
+      resource_type: 'link',
+      destination_url: 'https://aistudio.google.com/',
+      access_type: 'free_tier',
+      limitations: 'Free tier rate limits apply (up to 15 RPM).',
+      eligibility: 'Open to everyone.',
+      status: 'published',
+      featured: false,
+      sort_order: 3
+    },
+    {
+      id: '33333333-3333-3333-3333-333333333304',
+      kind: 'gdg',
+      title: 'GDG on Campus SR University Community Hub',
+      description: 'Official community chapter portal for RSVPs, upcoming workshops, flagship dev fests, and community updates.',
+      category: 'Community',
+      resource_type: 'link',
+      destination_url: 'https://gdg.community.dev/gdg-on-campus-sr-university-warangal-india/',
+      access_type: 'free',
+      limitations: 'None.',
+      eligibility: 'Open to all SR University students and tech enthusiasts.',
+      status: 'published',
+      featured: true,
+      sort_order: 1
+    },
+    {
+      id: '33333333-3333-3333-3333-333333333305',
+      kind: 'gdg',
+      title: 'GDG SRU Open Source Repositories',
+      description: 'Official chapter source code, web projects, workshop demo templates, and certificate engine blueprints.',
+      category: 'Open Source',
+      resource_type: 'link',
+      destination_url: 'https://github.com/gdgsru',
+      access_type: 'free',
+      limitations: 'MIT / Apache 2.0 Open Source.',
+      eligibility: 'Open to all developers.',
+      status: 'published',
+      featured: false,
+      sort_order: 2
     }
   ];
 
@@ -147,13 +237,27 @@
     });
   }
   function fetchResources(client) {
-    return fetchCached('resources', () =>
-      client.from('public_resource_list')
-        .select('id,title,description,category,resource_type,kind,destination_url,image_url,access_type,eligibility,limitations,featured,sort_order')
-        .order('featured', { ascending: false })
-        .order('sort_order')
-        .order('created_at', { ascending: false })
-    );
+    if (!client) return Promise.resolve({ data: DEFAULT_RESOURCES, error: null });
+    return fetchCached('resources', async () => {
+      try {
+        const r = await client.from('public_resource_list')
+          .select('id,title,description,category,resource_type,kind,destination_url,image_url,access_type,eligibility,limitations,featured,sort_order')
+          .order('featured', { ascending: false })
+          .order('sort_order')
+          .order('created_at', { ascending: false });
+        if (!r.error && (r.data || []).length > 0) return r;
+      } catch (e) {}
+      try {
+        const r2 = await client.from('resources')
+          .select('id,title,description,category,resource_type,kind,destination_url,image_url,access_type,eligibility,limitations,featured,sort_order')
+          .eq('status', 'published')
+          .order('featured', { ascending: false })
+          .order('sort_order')
+          .order('created_at', { ascending: false });
+        if (!r2.error && (r2.data || []).length > 0) return r2;
+      } catch (e) {}
+      return { data: DEFAULT_RESOURCES, error: null };
+    });
   }
   function fetchLeaderboard(client) {
     return fetchCached('leaderboard', () =>
@@ -1299,9 +1403,11 @@
     }
     let view;
     try { view=await fetchResources(client); }
-    catch (error) { console.warn('[GDG SRU] Resource Hub request failed.', error); showResourceStatus('Resources could not be loaded.', 'Please try again later.'); return; }
-    if(view.error) { console.warn('[GDG SRU] Resource Hub query failed.', view.error); showResourceStatus('Resources could not be loaded.', 'Please try again later.'); return; }
-    const rows=view.data||[];
+    catch (error) { console.warn('[GDG SRU] Resource Hub request failed.', error); view = { data: DEFAULT_RESOURCES, error: null }; }
+    if(view && view.error && (!view.data || !view.data.length)) {
+      view = { data: DEFAULT_RESOURCES, error: null };
+    }
+    const rows = (view && view.data && view.data.length) ? view.data : DEFAULT_RESOURCES;
     const external=rows.filter(r=>r.kind==='external'), gdg=rows.filter(r=>r.kind==='gdg');
     const makeCards=(items, section)=>items.length?items.map((r,i)=>{
       const image=safeUrl(r.image_url), url=safeUrl(r.destination_url), access=accessLabel(r.access_type);

@@ -1086,10 +1086,241 @@ drop policy if exists blog_series_public_read on public.blog_series;
 create policy blog_series_public_read on public.blog_series for select to anon, authenticated
   using (status = 'published');
 
-drop policy if exists blog_series_admin_write on public.blog_series;
-create policy blog_series_admin_write on public.blog_series for insert, update, delete to authenticated
-  using (private.is_admin()) with check (private.is_admin());
+drop policy if exists blog_series_admin_select on public.blog_series;
+create policy blog_series_admin_select on public.blog_series for select to authenticated
+  using (public.is_admin());
 
-revoke all on public.blog_series from anon;
+drop policy if exists blog_series_admin_write on public.blog_series;
+create policy blog_series_admin_write on public.blog_series for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
 grant select on public.blog_series to anon;
 grant select, insert, update, delete on public.blog_series to authenticated;
+
+-- ==============================================================================
+-- Initial Seed Data: Blog Series, Blog Posts, Resources, Leaderboard Period
+-- ==============================================================================
+-- 3. Seed Default Blog Series (Idempotent)
+-- ------------------------------------------------------------------------------
+
+insert into public.blog_series (id, title, slug, description, color, status, sort_order)
+values
+  (
+    '11111111-1111-1111-1111-111111111101',
+    'Build in Public',
+    'build-in-public',
+    'Behind-the-scenes logs of systems, tools, and platforms built by GDG SRU campus members. Code, architecture decisions, and bug-hunting journeys.',
+    'b',
+    'published',
+    1
+  ),
+  (
+    '11111111-1111-1111-1111-111111111102',
+    'Cloud & AI Labs',
+    'cloud-ai',
+    'Step-by-step guides, Google Cloud Study Jam labs, Gemini multimodal prompts, and serverless architectures.',
+    'g',
+    'published',
+    2
+  ),
+  (
+    '11111111-1111-1111-1111-111111111103',
+    'Campus Dev Stories & Lessons',
+    'campus-stories',
+    'Student journeys, hackathon retrospectives, career roadmaps, and lessons picked up while learning in public.',
+    'y',
+    'published',
+    3
+  )
+on conflict (id) do update set
+  title = excluded.title,
+  slug = excluded.slug,
+  description = excluded.description,
+  color = excluded.color,
+  status = excluded.status,
+  sort_order = excluded.sort_order;
+
+-- ------------------------------------------------------------------------------
+-- 4. Seed Default Blog Entries (Idempotent)
+-- ------------------------------------------------------------------------------
+
+insert into public.blog_entries (id, series_id, title, author, description, category, external_url, status, featured, sort_order)
+values
+  (
+    '22222222-2222-2222-2222-222222222201',
+    '11111111-1111-1111-1111-111111111101',
+    'Architecting GDG SRU: From Zero to Cloudflare & Supabase',
+    'Narayan Bora',
+    'How we designed the modern platform, real-time leaderboard, and service worker shell.',
+    'Architecture',
+    'https://github.com/gdgsru',
+    'published',
+    true,
+    1
+  ),
+  (
+    '22222222-2222-2222-2222-222222222202',
+    '11111111-1111-1111-1111-111111111101',
+    'Designing the Dynamic Certificate Studio Engine',
+    'Tech Team',
+    'Generating cryptographically signed certificates on-the-fly with HTML5 Canvas and QR validation.',
+    'Design Systems',
+    'https://gdgsru.pages.dev/certificates/',
+    'published',
+    false,
+    2
+  ),
+  (
+    '22222222-2222-2222-2222-222222222203',
+    '11111111-1111-1111-1111-111111111101',
+    'Offline-First PWA on Campus Wi-Fi',
+    'Shivank',
+    'Caching core shells and assets so attendees never lose access during workshops.',
+    'Web Performance',
+    'https://gdgsru.pages.dev/',
+    'published',
+    false,
+    3
+  )
+on conflict (id) do update set
+  series_id = excluded.series_id,
+  title = excluded.title,
+  author = excluded.author,
+  description = excluded.description,
+  category = excluded.category,
+  external_url = excluded.external_url,
+  status = excluded.status,
+  featured = excluded.featured,
+  sort_order = excluded.sort_order;
+
+-- ------------------------------------------------------------------------------
+-- 5. Seed Default Resource Hub Items (Idempotent)
+-- ------------------------------------------------------------------------------
+
+insert into public.resources (id, kind, title, description, category, resource_type, destination_url, access_type, limitations, eligibility, status, featured, sort_order)
+values
+  (
+    '33333333-3333-3333-3333-333333333301',
+    'external',
+    'Google Cloud Skills Boost',
+    'Free hands-on labs, Google Cloud training courses, quests, and certification exam prep for students.',
+    'Cloud',
+    'link',
+    'https://www.cloudskillsboost.google/',
+    'free_tier',
+    'Monthly lab credits apply depending on active community campaigns.',
+    'Open to all students with a Google account.',
+    'published',
+    true,
+    1
+  ),
+  (
+    '33333333-3333-3333-3333-333333333302',
+    'external',
+    'GitHub Student Developer Pack',
+    'Free access to the best developer tools, cloud credits, and domain names while you are a student.',
+    'Developer Tools',
+    'link',
+    'https://education.github.com/pack',
+    'student_access',
+    'Annual student verification required.',
+    'Active university email or student ID required.',
+    'published',
+    true,
+    2
+  ),
+  (
+    '33333333-3333-3333-3333-333333333303',
+    'external',
+    'Google AI Studio & Gemini API',
+    'Prototype multimodal generative AI applications with state-of-the-art Gemini models and generate production code.',
+    'AI & Machine Learning',
+    'link',
+    'https://aistudio.google.com/',
+    'free_tier',
+    'Free tier rate limits apply (up to 15 RPM).',
+    'Open to everyone.',
+    'published',
+    false,
+    3
+  ),
+  (
+    '33333333-3333-3333-3333-333333333304',
+    'gdg',
+    'GDG on Campus SR University Community Hub',
+    'Official community chapter portal for RSVPs, upcoming workshops, flagship dev fests, and community updates.',
+    'Community',
+    'link',
+    'https://gdg.community.dev/gdg-on-campus-sr-university-warangal-india/',
+    'free',
+    'None.',
+    'Open to all SR University students and tech enthusiasts.',
+    'published',
+    true,
+    1
+  ),
+  (
+    '33333333-3333-3333-3333-333333333305',
+    'gdg',
+    'GDG SRU Open Source Repositories',
+    'Official chapter source code, web projects, workshop demo templates, and certificate engine blueprints.',
+    'Open Source',
+    'link',
+    'https://github.com/gdgsru',
+    'free',
+    'MIT / Apache 2.0 Open Source.',
+    'Open to all developers.',
+    'published',
+    false,
+    2
+  )
+on conflict (id) do update set
+  kind = excluded.kind,
+  title = excluded.title,
+  description = excluded.description,
+  category = excluded.category,
+  resource_type = excluded.resource_type,
+  destination_url = excluded.destination_url,
+  access_type = excluded.access_type,
+  limitations = excluded.limitations,
+  eligibility = excluded.eligibility,
+  status = excluded.status,
+  featured = excluded.featured,
+  sort_order = excluded.sort_order;
+
+-- ------------------------------------------------------------------------------
+-- 6. Seed Default Leaderboard Period (Idempotent)
+-- ------------------------------------------------------------------------------
+
+insert into public.leaderboard_periods (id, title, period_type, starts_on, ends_on, enabled, published)
+values
+  (
+    '44444444-4444-4444-4444-444444444401',
+    'Academic Year 2026-2027',
+    'academic_year',
+    '2026-07-01',
+    '2027-06-30',
+    true,
+    true
+  )
+on conflict (id) do update set
+  title = excluded.title,
+  period_type = excluded.period_type,
+  starts_on = excluded.starts_on,
+  ends_on = excluded.ends_on,
+  enabled = excluded.enabled,
+  published = excluded.published;
+
+commit;
+
+-- ------------------------------------------------------------------------------
+-- 7. Reload Schema Cache & Verify Counts
+-- ------------------------------------------------------------------------------
+
+notify pgrst, 'reload schema';
+
+select
+  (select count(*) from public.blog_series) as total_blog_series,
+  (select count(*) from public.blog_entries) as total_blog_entries,
+  (select count(*) from public.resources) as total_resources,
+  (select count(*) from public.leaderboard_periods) as total_leaderboard_periods;
