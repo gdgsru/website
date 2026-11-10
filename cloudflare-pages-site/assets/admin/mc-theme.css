@@ -185,15 +185,71 @@ html[data-theme="dark"] .button:not(.button-outline), html[data-theme="dark"] bu
 
 /* ==========================================================================
    Zen Minimal Studio Mode · GDG on Campus SR University
-   Clean distraction-free editor with 100% exact live attendee preview card.
+   Full-Viewport App Studio (100vh Split-Pane Architecture)
    ========================================================================== */
 
-/* Studio Mode Top Bar Layout */
-body.mc-studio-active .mc-crumb-kicker {
+/* Full Viewport App Studio Architecture */
+body.mc-studio-active {
+  overflow: hidden !important;
+  height: 100vh !important;
+}
+
+body.mc-studio-active .mc-shell {
+  height: 100vh !important;
+  overflow: hidden !important;
+  grid-template-columns: 56px 1fr !important;
+}
+
+/* Compact 56px Icon Rail in Studio Mode */
+body.mc-studio-active .mc-rail {
+  width: 56px !important;
+  overflow: hidden !important;
+  padding: 12px 6px !important;
+  background: var(--surface) !important;
+  border-right: 1px solid var(--line) !important;
+  transition: width .2s ease !important;
+}
+
+body.mc-studio-active .mc-rail .mc-brand {
+  justify-content: center !important;
+  padding: 0 0 14px 0 !important;
+}
+
+body.mc-studio-active .mc-rail .mc-brand-t,
+body.mc-studio-active .mc-rail .mc-nav-head,
+body.mc-studio-active .mc-rail .mc-nav-link span:not(.mc-icon) {
   display: none !important;
 }
 
-body.mc-studio-active .mc-top-center {
+body.mc-studio-active .mc-rail a.mc-nav-link {
+  font-size: 0 !important;
+  justify-content: center !important;
+  padding: 10px 0 !important;
+  border-radius: var(--r-m) !important;
+}
+
+body.mc-studio-active .mc-main {
+  height: 100vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  min-width: 0 !important;
+}
+
+body.mc-studio-active .mc-top {
+  flex: 0 0 52px !important;
+  height: 52px !important;
+  padding: 0 20px !important;
+  gap: 12px !important;
+  border-bottom: 1px solid var(--line) !important;
+  background: var(--surface) !important;
+  position: static !important;
+}
+
+body.mc-studio-active .mc-crumb-kicker,
+body.mc-studio-active .mc-top-center,
+body.mc-studio-active #mc-search,
+body.mc-studio-active #mc-theme-btn {
   display: none !important;
 }
 
@@ -339,49 +395,164 @@ body.mc-studio-active #mc-page-actions {
   border: none !important;
 }
 
-/* Studio Canvas Wrap & Split-Pane Grid */
-.mc-studio-wrap {
+/* Full Viewport App Studio Layout */
+body.mc-studio-active .mc-content {
+  flex: 1 1 auto !important;
+  height: calc(100vh - 52px) !important;
+  max-width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+
+body.mc-studio-active .mc-studio-wrap {
+  height: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+body.mc-studio-active .mc-studio-grid {
+  display: flex !important;
+  flex-direction: row !important;
+  height: 100% !important;
+  gap: 0 !important;
   width: 100% !important;
-  max-width: 1260px !important;
-  margin: 0 auto !important;
-  animation: mc-in .18s ease-out both !important;
+  align-items: stretch !important;
 }
 
-.mc-studio-grid {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1.3fr) minmax(340px, 390px) !important;
-  gap: 32px !important;
-  align-items: start !important;
-  transition: all .2s ease !important;
+/* Left: Scrollable Editor Canvas */
+body.mc-studio-active .mc-studio-form-col {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding: 24px 36px 80px 36px !important;
+  box-sizing: border-box !important;
+}
+
+body.mc-studio-active .mc-studio-form {
+  max-width: 720px !important;
+  margin: 0 auto !important;
   width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 16px !important;
 }
 
-.mc-studio-grid.preview-hidden {
-  grid-template-columns: minmax(0, 1fr) !important;
-  max-width: 760px !important;
-  margin: 0 auto !important;
+/* Right: Fixed Attendee Live Preview Pane */
+body.mc-studio-active .mc-studio-preview-col {
+  flex: 0 0 380px !important;
+  width: 380px !important;
+  height: 100% !important;
+  position: static !important;
+  border-left: 1px solid var(--line) !important;
+  background: var(--ground) !important;
+  padding: 18px 20px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  overflow-y: auto !important;
 }
 
-.mc-studio-grid.preview-hidden .mc-studio-preview-col {
+body.mc-studio-active .mc-studio-preview-head {
+  width: 100% !important;
+  max-width: 340px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 0 2px !important;
+}
+
+body.mc-studio-active .mc-studio-preview-tag {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: .06em !important;
+  text-transform: uppercase !important;
+  color: var(--ink-3) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+body.mc-studio-active .mc-studio-preview-tag .dot {
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 50% !important;
+  background: #34a853 !important;
+  display: inline-block !important;
+}
+
+body.mc-studio-active .mc-studio-preview-badge {
+  background: rgba(52, 168, 83, .12) !important;
+  color: #137333 !important;
+  border: 1px solid rgba(52, 168, 83, .25) !important;
+  padding: 2px 8px !important;
+  border-radius: 999px !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme='dark'] body.mc-studio-active .mc-studio-preview-badge {
+  background: rgba(52, 168, 83, .2) !important;
+  color: #81c995 !important;
+  border-color: rgba(52, 168, 83, .35) !important;
+}
+
+body.mc-studio-active .mc-studio-card-mount {
+  width: 100% !important;
+  max-width: 340px !important;
+  padding: 12px !important;
+  box-sizing: border-box !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+}
+
+html[data-theme='dark'] body.mc-studio-active .mc-studio-card-mount {
+  background: #0f1015 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3) !important;
+}
+
+body.mc-studio-active .mc-studio-preview-note {
+  max-width: 340px !important;
+  font-size: 11.5px !important;
+  color: var(--ink-3) !important;
+  text-align: center !important;
+  line-height: 1.4 !important;
+  margin: 0 !important;
+  padding: 0 6px !important;
+}
+
+body.mc-studio-active .mc-studio-preview-note code {
+  font-family: var(--f-mono, monospace) !important;
+  font-size: 11px !important;
+  background: var(--sunk) !important;
+  padding: 2px 5px !important;
+  border-radius: 4px !important;
+  color: var(--blue) !important;
+}
+
+/* When Preview is Hidden: Clean Centered Canvas */
+body.mc-studio-active .mc-studio-grid.preview-hidden .mc-studio-preview-col {
   display: none !important;
 }
 
-.mc-studio-form-col {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 16px !important;
-  min-width: 0 !important;
-  width: 100% !important;
-}
-
-/* Dedicated Form Flow (No .mc-form 2-column fracture) */
-.mc-studio-form {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 16px !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  margin: 0 !important;
+body.mc-studio-active .mc-studio-grid.preview-hidden .mc-studio-form-col {
+  padding: 28px 48px 100px 48px !important;
 }
 
 /* Headline Title Input: Notion/Linear document style (Auto-expanding) */
@@ -862,103 +1033,4 @@ body.mc-studio-active #mc-page-actions {
 
 .mc-switch input:checked + .mc-switch-slider::before {
   transform: translateX(16px) !important;
-}
-
-/* Sticky Right Column: 100% Exact Live Preview */
-.mc-studio-preview-col {
-  position: sticky !important;
-  top: calc(var(--top, 64px) + 20px) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 12px !important;
-}
-
-.mc-studio-preview-head {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  padding: 0 2px !important;
-}
-
-.mc-studio-preview-tag {
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  letter-spacing: .06em !important;
-  text-transform: uppercase !important;
-  color: var(--ink-3) !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-}
-
-.mc-studio-preview-tag .dot {
-  width: 6px !important;
-  height: 6px !important;
-  border-radius: 50% !important;
-  background: #34a853 !important;
-  display: inline-block !important;
-}
-
-.mc-studio-preview-badge {
-  background: rgba(52, 168, 83, .12) !important;
-  color: #137333 !important;
-  border: 1px solid rgba(52, 168, 83, .25) !important;
-  padding: 2px 8px !important;
-  border-radius: 999px !important;
-  font-size: 10.5px !important;
-  font-weight: 600 !important;
-}
-
-html[data-theme='dark'] .mc-studio-preview-badge {
-  background: rgba(52, 168, 83, .2) !important;
-  color: #81c995 !important;
-  border-color: rgba(52, 168, 83, .35) !important;
-}
-
-.mc-studio-card-mount {
-  background: var(--surface) !important;
-  border: 1px solid var(--line) !important;
-  border-radius: 20px !important;
-  padding: 16px !important;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04) !important;
-  min-height: 200px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  justify-content: center !important;
-  overflow: hidden !important;
-  position: relative !important;
-}
-
-html[data-theme='dark'] .mc-studio-card-mount {
-  background: #0f1015 !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3) !important;
-}
-
-.mc-studio-preview-note {
-  font-size: 11.5px !important;
-  color: var(--ink-3) !important;
-  text-align: center !important;
-  line-height: 1.4 !important;
-  margin: 0 !important;
-  padding: 0 6px !important;
-}
-
-.mc-studio-preview-note code {
-  font-family: var(--f-mono, monospace) !important;
-  font-size: 11px !important;
-  background: var(--sunk) !important;
-  padding: 2px 5px !important;
-  border-radius: 4px !important;
-  color: var(--blue) !important;
-}
-
-@media (max-width: 1024px) {
-  .mc-studio-grid {
-    grid-template-columns: 1fr !important;
-  }
-  .mc-studio-preview-col {
-    position: static !important;
-  }
 }
