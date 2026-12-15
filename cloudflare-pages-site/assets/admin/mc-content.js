@@ -662,8 +662,11 @@
           ${icon('upload')} Sync ${esc(cfg.title)} to Database
         </button>
       </div>` : '';
+    const extraTopBtn = cfg.key === 'events'
+      ? `<button type="button" class="button-outline" id="mc-sample-event-btn" title="Create an upcoming sample event with custom registration questions">Add sample event</button>`
+      : '';
     MC.setWorkspace(cfg.title, `<p class="mc-lead">${esc(cfg.lead)}</p>${syncBannerHTML}${summaryHTML}<div class="mc-toolbar"><div class="mc-find">${icon('search')}<input type="search" id="mc-q" placeholder="Search ${esc(cfg.title.toLowerCase())}…" aria-label="Search ${esc(cfg.title)}"><button type="button" class="mc-find-clear" id="mc-q-clear" aria-label="Clear search" hidden>×</button></div><div class="mc-chips" role="group" aria-label="Filter by status">${['all', ...cfg.statuses].map((s) => `<button type="button" data-status="${s}" aria-pressed="${s === 'all'}" class="mc-chip-btn ${s}">${s === 'all' ? 'All' : s[0].toUpperCase() + s.slice(1)} <span class="mc-chip-count">${counts(s)}</span></button>`).join('')}</div><span class="muted small" id="mc-total"></span></div><ul class="mc-list" id="mc-list"></ul>`,
-      `<button type="button" data-new>${icon('plus')}${esc(cfg.newLabel)}</button>`);
+      `${extraTopBtn}<button type="button" data-new>${icon('plus')}${esc(cfg.newLabel)}</button>`);
     drawList();
 
     const ws = $('#admin-workspace'), top = $('#mc-page-actions');
@@ -687,7 +690,53 @@
       if (e.target.closest('[data-new]')) return go(cfg.key, {}, 'new');
       const dup = e.target.closest('[data-dup]'); if (dup && cfg.duplicate) cfg.duplicate(rows.find((r) => r.id === dup.dataset.dup)).then(() => { MC.dropCache(); MC.render(); });
     };
-    top.onclick = (e) => { if (e.target.closest('[data-new]')) go(cfg.key, {}, 'new'); };
+    top.onclick = (e) => {
+      if (e.target.closest('[data-new]')) return go(cfg.key, {}, 'new');
+      const sampleBtn = e.target.closest('#mc-sample-event-btn');
+      if (sampleBtn) {
+        withSaving(sampleBtn, async () => {
+          const start = new Date(Date.now() + 7 * 86400000);
+          start.setHours(11, 0, 0, 0);
+          const end = new Date(start.getTime() + 2 * 3600000);
+          const slug = `sample-gemini-workshop-${Date.now().toString(36).slice(-4)}`;
+          const samplePayload = {
+            title: 'Sample Workshop: Building with Gemini & Cloud Run',
+            slug,
+            category: 'AI/ML',
+            summary: 'Hands-on session building serverless AI apps with Gemini API and deploying to Cloud Run.',
+            description: 'Join GDG on Campus SR University for an interactive hands-on workshop.\n\nWhat you will build:\n- Structured prompts & tool calling with Gemini\n- Deploying a live serverless endpoint on Google Cloud Run\n- Live Q&A and digital certificate claim after attendance check-in',
+            start_at: start.toISOString(),
+            end_at: end.toISOString(),
+            timezone: 'Asia/Kolkata',
+            event_tier: 'standard',
+            event_mode: 'in_person',
+            venue: 'Block C · Seminar Hall 2',
+            speakers: 'GDG SRU Tech Team',
+            speaker: 'GDG SRU Tech Team',
+            registration_enabled: true,
+            max_capacity: 120,
+            custom_questions: [
+              { id: 'q_branch', label: 'Branch & Year', type: 'select', required: true, options: ['CSE 2nd Year', 'CSE 3rd Year', 'AI & DS', 'ECE', 'Other'] },
+              { id: 'q_github', label: 'GitHub Profile URL (optional)', type: 'text', required: false, placeholder: 'https://github.com/username' },
+              { id: 'q_laptop', label: 'I will bring my own laptop for hands-on labs', type: 'checkbox', required: true }
+            ],
+            calendar_enabled: true,
+            status: 'published'
+          };
+          let res = await sb().from('events').insert(samplePayload).select('id').single();
+          if (res.error && (res.error.code === '42703' || /column .* does not exist|schema cache/i.test(res.error.message || ''))) {
+            const legacy = { ...samplePayload };
+            ['event_tier', 'event_mode', 'speakers', 'registration_enabled', 'max_capacity', 'custom_questions', 'calendar_enabled'].forEach((k) => delete legacy[k]);
+            res = await sb().from('events').insert(legacy).select('id').single();
+          }
+          if (res.error) return toast(authErrorText(res.error));
+          await audit('create', 'events', slug);
+          MC.dropCache();
+          toast('Sample upcoming event created!', true);
+          MC.render();
+        });
+      }
+    };
     const syncBtn = $('#mc-sync-defaults-btn', ws);
     if (syncBtn && cfg.defaults) {
       syncBtn.onclick = () => {
