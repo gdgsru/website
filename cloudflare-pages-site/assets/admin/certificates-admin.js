@@ -467,6 +467,38 @@
 
         identifier = identifier.replace(/['"]/g, '').trim();
 
+        // Check if scanned QR is an Event Registration Pass (GDGREG-XXXXXXXX)
+        if (/^GDGREG-[A-Z0-9]{6,12}$/i.test(identifier)) {
+          try {
+            const { data: regRes, error: regErr } = await sb.rpc('admin_check_in_registration', {
+              p_event_id: eventId,
+              p_ticket_or_reg_id: identifier.toUpperCase()
+            });
+            if (regErr) throw regErr;
+            if (!regRes?.ok) {
+              statusEl.innerHTML = `<span style="color:#ea4335">${esc(regRes?.message || 'Pass not found for this event.')}</span>`;
+              return;
+            }
+            allRows.unshift({
+              id: 'qr-' + Date.now(),
+              event_id: eventId,
+              attendee_name: regRes.attendee_name,
+              roll_no: regRes.roll_no || null,
+              attendee_email: regRes.attendee_email || null,
+              attendance_status: 'attended',
+              imported_at: new Date().toISOString()
+            });
+            playSuccessBeep();
+            sessionCheckinCount++;
+            countEl.textContent = sessionCheckinCount;
+            statusEl.innerHTML = `<span style="color:#34a853;font-weight:700">✓ Pass Checked In: ${esc(regRes.attendee_name)} (${esc(regRes.ticket_code)})</span>`;
+            return;
+          } catch (err) {
+            statusEl.innerHTML = `<span style="color:#ea4335">Check-in error: ${esc(err.message || 'Could not verify pass')}</span>`;
+            return;
+          }
+        }
+
         // Check if attendee is already on roster for this event
         const idLower = identifier.toLowerCase();
         let match = (allRows || []).find((r) =>

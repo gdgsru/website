@@ -10,7 +10,8 @@
   const isMultiPage = () => document.body.dataset.multipage === 'true' || window.GDG_MULTIPAGE === true;
   const currentRouteKey = () => isMultiPage() ? (window.GDG_CURRENT_ROUTE?.() || document.body.dataset.route || 'home') : ((location.hash.slice(1).split('/')[0] || 'home'));
   const PAGE_HASHES = {
-    home: '#home', events: '#events', team: '#team', blogs: '#blogs', blog: '#blogs',
+    home: '#home', events: '#events', 'event-register': '#events', register: '#events',
+    team: '#team', blogs: '#blogs', blog: '#blogs',
     join: '#join', contact: '#join', certificates: '#certificates', leaderboard: '#leaderboard',
     perks: '#perks', resources: '#perks', privacy: '#privacy', about: '#home', gallery: '#events'
   };
@@ -211,11 +212,43 @@
     });
   }
   function fetchEvents(client) {
-    return fetchCached('events', () =>
-      client.from('public_event_list')
-        .select('id,title,slug,category,summary,description,image_url,banner_url,start_at,end_at,timezone,event_tier,event_mode,accent_color,venue,join_link,online_url,speakers,speaker,rsvp_url,registration_url,syllabus_url,discord_channel_url,resource_url,calendar_enabled,certificates_ready,program_milestones,featured,pinned_next_session,rsvp_platform')
-        .order('start_at', { ascending: true })
-    );
+    if (!client) return Promise.resolve({ data: [], error: null });
+    return fetchCached('events', async () => {
+      const fullCols = 'id,title,slug,category,summary,description,image_url,banner_url,start_at,end_at,timezone,event_tier,event_mode,accent_color,venue,join_link,online_url,speakers,speaker,rsvp_url,registration_url,syllabus_url,discord_channel_url,resource_url,calendar_enabled,certificates_ready,program_milestones,featured,pinned_next_session,rsvp_platform,registration_enabled,max_capacity,custom_questions';
+      const legacyCols = 'id,title,slug,category,summary,description,image_url,banner_url,start_at,end_at,timezone,event_tier,event_mode,accent_color,venue,join_link,online_url,speakers,speaker,rsvp_url,registration_url,syllabus_url,discord_channel_url,resource_url,calendar_enabled,certificates_ready,program_milestones,featured,pinned_next_session,rsvp_platform';
+      const res = await client.from('public_event_list').select(fullCols).order('start_at', { ascending: true });
+      if (!res.error) return res;
+      if (res.error && (res.error.code === '42703' || /column .* does not exist|schema cache/i.test(res.error.message || ''))) {
+        return client.from('public_event_list').select(legacyCols).order('start_at', { ascending: true });
+      }
+      return res;
+    });
+  }
+  function fetchRegistrationCounts(client) {
+    if (!client) return Promise.resolve({});
+    return fetchCached('reg_counts', async () => {
+      try {
+        const { data, error } = await client.rpc('get_event_registration_counts');
+        if (error || !Array.isArray(data)) return {};
+        return Object.fromEntries(data.map((r) => [r.event_id, Number(r.confirmed_count || 0)]));
+      } catch {
+        return {};
+      }
+    }, 15000);
+  }
+  let _regScriptPromise = null;
+  function ensureEventRegisterReady() {
+    if (window.GDGEventRegister) return Promise.resolve(true);
+    if (_regScriptPromise) return _regScriptPromise;
+    _regScriptPromise = new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = '/assets/js/event-register.js?v=20261215-reg1';
+      s.async = true;
+      s.onload = () => resolve(!!window.GDGEventRegister);
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    });
+    return _regScriptPromise;
   }
   function fetchBlogSeries(client) {
     if (!client) return Promise.resolve({ data: DEFAULT_BLOG_SERIES, error: null });
@@ -272,6 +305,12 @@
     if (isMultiPage()) {
       const path = location.pathname.replace(/\/+$/, '') || '/';
       const url = new URL(location.href);
+      const regDetail = path.match(/^\/events\/register(?:\/([^/]+))?$/);
+      if (document.body.dataset.route === 'event-register' || regDetail) {
+        const slug = url.searchParams.get('slug') || (regDetail && regDetail[1] ? decodeURIComponent(regDetail[1]) : '');
+        if (slug) window.__GDG_EVENT_SLUG = slug;
+        return;
+      }
       const eventDetail = path.match(/^\/events\/([^/]+)$/);
       if (document.body.dataset.route === 'event-detail' || eventDetail) {
         const slug = url.searchParams.get('slug') || (eventDetail ? decodeURIComponent(eventDetail[1]) : '');
@@ -912,6 +951,7 @@
 
   async function decorateEvents(client, root) {
     const routeSlug = window.__GDG_EVENT_SLUG || '';
+    let regCounts = {};
     const renderEventDetail = (event) => {
       const intro = $('.page-intro', root);
       const eyebrow = intro && $('.eyebrow', intro);
@@ -940,6 +980,8 @@
         const venueText = event.venue || (event.join_link || event.online_url ? 'Online' : modeName);
         const rsvpTarget = event.rsvp_url || event.registration_url || 'https://gdg.community.dev/gdg-on-campus-sr-university-warangal-india/';
         const isFallback = !event.rsvp_url && !event.registration_url;
+        const regEnabled = event.registration_enabled !== false;
+        const regPageHref = `/events/register/?slug=${encodeURIComponent(event.slug)}`;
         const calUrl = event.calendar_enabled !== false ? makeGoogleCalendarUrl(event) : '';
         const banner = safeUrl(event.banner_url || event.image_url);
 
@@ -960,7 +1002,15 @@
           }
           actionsHtml += '<span class="muted" style="margin-left:8px;font-size:13px">This event has completed.</span>';
         } else {
-          actionsHtml += `<a class="btn" href="${esc(rsvpTarget)}" target="_blank" rel="noopener noreferrer">${isLiveNow ? 'Join Live Session ↗' : (isFallback ? 'Chapter RSVP ↗' : 'RSVP on GDG Portal ↗')}</a>`;
+          if (regEnabled) {
+            actionsHtml += `<a class="btn" href="#gdg-inline-register">${isLiveNow ? 'Register / Check-in ↓' : 'Register Now ↓'}</a>`;
+            actionsHtml += `<a class="btn o" href="${esc(regPageHref)}">Registration Page →</a>`;
+            if (isLiveNow && (event.join_link || event.online_url)) {
+              actionsHtml += `<a class="btn o" href="${esc(safeUrl(event.join_link || event.online_url))}" target="_blank" rel="noopener noreferrer">Join Live Session ↗</a>`;
+            }
+          } else {
+            actionsHtml += `<a class="btn" href="${esc(rsvpTarget)}" target="_blank" rel="noopener noreferrer">${isLiveNow ? 'Join Live Session ↗' : (isFallback ? 'Chapter RSVP ↗' : 'RSVP on GDG Portal ↗')}</a>`;
+          }
           if (calUrl) actionsHtml += `<a class="btn o" href="${esc(calUrl)}" target="_blank" rel="noopener noreferrer">+ Add to Google Calendar</a>`;
           if (event.discord_channel_url) actionsHtml += `<a class="btn o" href="${esc(safeUrl(event.discord_channel_url))}" target="_blank" rel="noopener noreferrer">Discord Channel ↗</a>`;
           if (event.syllabus_url) actionsHtml += `<a class="btn o" href="${esc(safeUrl(event.syllabus_url))}" target="_blank" rel="noopener noreferrer">View Syllabus ↗</a>`;
@@ -989,13 +1039,14 @@
             <div><small style="display:block;color:var(--mut);font-size:12px">Date &amp; time (IST)</small><b>${esc(date)}</b></div>
             <div><small style="display:block;color:var(--mut);font-size:12px">Venue / Mode</small><b>${esc(venueText)}</b></div>
             ${speakerName ? `<div><small style="display:block;color:var(--mut);font-size:12px">Speaker</small><b>${esc(speakerName)}</b></div>` : ''}
-            <div><small style="display:block;color:var(--mut);font-size:12px">Platform</small><b>Official Google Community</b></div>
+            <div><small style="display:block;color:var(--mut);font-size:12px">Platform</small><b>${esc(regEnabled ? 'GDG SRU Direct Pass' : 'Official Google Community')}</b></div>
           </div>
           ${event.description ? `<div class="prose" style="font-size:16px;line-height:1.65;margin-bottom:24px">${esc(event.description).replace(/\n/g, '<br>')}</div>` : `<p style="font-size:16px;line-height:1.6;margin-bottom:24px">${esc(event.summary || 'Details for this session will be announced shortly.')}</p>`}
           ${milestonesHtml}
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:28px 0 16px">
             ${actionsHtml}
           </div>
+          <div id="gdg-inline-register" style="margin-top:24px"></div>
           <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--ln)">
             <a class="btn o" href="/events/">← Back to All Events</a>
           </div>
@@ -1003,9 +1054,27 @@
       }
       [...root.children].forEach(child => { if (child !== intro && child !== detail) { child.hidden = true; child.style.setProperty('display', 'none', 'important'); } });
       if (!detail.isConnected) root.appendChild(detail);
+
+      if (event) {
+        const inlineSlot = $('#gdg-inline-register', detail);
+        if (inlineSlot) {
+          ensureEventRegisterReady().then((ok) => {
+            if (ok && window.GDGEventRegister) {
+              window.GDGEventRegister.mountRegistrationWidget(inlineSlot, {
+                client,
+                event,
+                regCounts,
+                showEventSelector: false,
+                heading: 'Register for this event'
+              });
+            }
+          });
+        }
+      }
     };
     if (!client) { if (routeSlug || window.__GDG_INVALID_EVENT_ROUTE) renderEventDetail(null); return; }
-    const view = await fetchEvents(client);
+    const [view, countsMap] = await Promise.all([fetchEvents(client), fetchRegistrationCounts(client)]);
+    regCounts = countsMap || {};
     if (view.error) { if (routeSlug) renderEventDetail(null); return; }
     const rows = view.data || [];
     if (window.__GDG_INVALID_EVENT_ROUTE) { renderEventDetail(null); return; }
@@ -1071,9 +1140,11 @@
             ${flagship.rsvp_platform ? `<div><small><i style="background:#34a853"></i>Platform</small><b>${esc(flagship.rsvp_platform)}</b></div>` : ''}
           </div>
           <div class="event-feature-actions">
-            ${isFallback
-              ? `<a class="btn" href="${esc(rsvpTarget)}" target="_blank" rel="noopener noreferrer">View Chapter Page ↗</a>`
-              : `<a class="btn" href="${esc(rsvpTarget)}" target="_blank" rel="noopener noreferrer">RSVP on Official Portal ↗</a>`
+            ${flagship.registration_enabled !== false && flagship.slug
+              ? `<a class="btn" href="/events/register/?slug=${encodeURIComponent(flagship.slug)}">Register Now →</a><a class="btn o" href="/event.html?slug=${encodeURIComponent(flagship.slug)}">Event Details</a>`
+              : (isFallback
+                ? `<a class="btn" href="${esc(rsvpTarget)}" target="_blank" rel="noopener noreferrer">View Chapter Page ↗</a>`
+                : `<a class="btn" href="${esc(rsvpTarget)}" target="_blank" rel="noopener noreferrer">RSVP on Official Portal ↗</a>`)
             }
             ${calUrl ? `<a class="btn o" href="${esc(calUrl)}" target="_blank" rel="noopener noreferrer">+ Add to Google Calendar</a>` : ''}
           </div>
@@ -1108,6 +1179,7 @@
           <button type="button" data-runtime-time="past" aria-pressed="false">Past Events</button>
         </div>
         <label>Category <select data-runtime-category><option value="all">All categories</option>${[...new Set(['Cloud','AI/ML','Web & Mobile','Open Source',...rows.map(e => e.category).filter(Boolean)])].map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
+        <a class="btn o sm" href="/events/register/" style="margin:0 0 0 auto">Registration Page →</a>
       </div>
       <div class="editorial-grid g16-row g16-tickets" data-runtime-events></div>
     `;
@@ -1139,10 +1211,17 @@
       }
 
       out.innerHTML = filtered.map((e, idx) => {
-        if (e.event_tier === 'program' && window.GDG16?.program) {
-          return window.GDG16.program(e, idx);
+        const cap = Number(e.max_capacity) > 0 ? Number(e.max_capacity) : null;
+        const taken = Number(regCounts[e.id] || 0);
+        const enriched = Object.assign({}, e, {
+          no: idx + 1,
+          total: cap || e.total || null,
+          left: cap != null ? Math.max(0, cap - taken) : (e.left != null ? e.left : null)
+        });
+        if (enriched.event_tier === 'program' && window.GDG16?.program) {
+          return window.GDG16.program(enriched, idx);
         }
-        return window.GDG16 ? window.GDG16.ticket(Object.assign({}, e, { no: idx + 1 }), idx) : '';
+        return window.GDG16 ? window.GDG16.ticket(enriched, idx) : '';
       }).join('');
     };
 
@@ -1662,10 +1741,38 @@
     form.addEventListener('submit',e=>{e.preventDefault();run($('#gdg-verify-id',form).value.trim().toUpperCase());});
     if(id) run(id);
   }
+  async function decorateEventRegister(client, root) {
+    const ready = await ensureEventRegisterReady();
+    const mount = $('#gdg-event-register-root', root) || root;
+    if (!ready || !window.GDGEventRegister) {
+      mount.innerHTML = '<div class="card pp"><p>Could not initialize the registration form. Please refresh and try again.</p></div>';
+      return;
+    }
+    if (!client) {
+      await window.GDGEventRegister.renderDedicatedRegistrationPage({
+        client: null,
+        root,
+        events: [],
+        regCounts: {},
+        initialSlug: window.__GDG_EVENT_SLUG || ''
+      });
+      return;
+    }
+    const [view, regCounts] = await Promise.all([fetchEvents(client), fetchRegistrationCounts(client)]);
+    const events = (!view.error && Array.isArray(view.data)) ? view.data : [];
+    await window.GDGEventRegister.renderDedicatedRegistrationPage({
+      client,
+      root,
+      events,
+      regCounts: regCounts || {},
+      initialSlug: window.__GDG_EVENT_SLUG || ''
+    });
+  }
   function decorateCurrentPage(client, contactEmail=currentContactEmail) {
     const app=$('#app');if(!app)return;
     contactEmail = contactEmail || currentContactEmail;
     const root = $('.page-events',app); if(root&&!pageDecorated.has(root)){pageDecorated.add(root);decorateEvents(client,root);}
+    const regRoot = $('.page-event-register',app); if(regRoot&&!pageDecorated.has(regRoot)){pageDecorated.add(regRoot);decorateEventRegister(client,regRoot);}
     const blogRoot=$('.page-blogs',app);if(blogRoot&&!pageDecorated.has(blogRoot)){pageDecorated.add(blogRoot);decorateBlogs(client,blogRoot);}
     const teamRoot=$('.page-team',app);if(teamRoot&&!pageDecorated.has(teamRoot)){pageDecorated.add(teamRoot);decorateTeam(client,teamRoot);}
     const resourceRoot=$('.page-perks',app);if(resourceRoot&&!pageDecorated.has(resourceRoot)){pageDecorated.add(resourceRoot);decorateResources(client,resourceRoot);}
@@ -1792,7 +1899,7 @@
     const raw = location.hash.slice(1);
     if (!raw) return;
     const page = decodeURIComponent(raw).split('/')[0];
-    const allowed = new Set(['home','events','team','blogs','blog','join','contact','certificates','verify','leaderboard','perks','resources','privacy','about','home-blogs','404']);
+    const allowed = new Set(['home','events','event-register','register','team','blogs','blog','join','contact','certificates','verify','leaderboard','perks','resources','privacy','about','home-blogs','404']);
     if (!allowed.has(page)) { history.replaceState(null, '', '/events'); location.reload(); return; }
   }
   syncPathToHash();

@@ -44,6 +44,15 @@ const N = [
 function gdgMultiPageRouteValue() {
   if (!window.GDG_MULTIPAGE) return location.hash.slice(1) || "home";
   const e = document.body.dataset.route || "home";
+  if ("event-register" === e) {
+    let e = new URL(location.href).searchParams.get("slug") || "";
+    const t = location.pathname.match(/^\/events\/register\/([^/]+)\/?$/);
+    return (
+      !e && t && (e = decodeURIComponent(t[1])),
+      (window.__GDG_EVENT_SLUG = e),
+      "event-register"
+    );
+  }
   if ("event-detail" === e) {
     let e = new URL(location.href).searchParams.get("slug") || "";
     const t = location.pathname.match(/^\/events\/([^/]+)\/?$/);
@@ -87,6 +96,8 @@ function rewriteGdgMultiPageLinks(e = document) {
   (window.GDG_ROUTE_PATHS = {
     home: "/",
     events: "/events/",
+    "event-register": "/events/register/",
+    register: "/events/register/",
     team: "/team/",
     blogs: "/blog/",
     blog: "/blog/",
@@ -112,9 +123,11 @@ function rewriteGdgMultiPageLinks(e = document) {
       i = a.join("/");
     return "events" === s && i
       ? "/event.html?slug=" + encodeURIComponent(i)
-      : "verify" === s && i
-        ? "/verify/?code=" + encodeURIComponent(i)
-        : window.GDG_ROUTE_PATHS[s] || "";
+      : "register" === s && i
+        ? "/events/register/?slug=" + encodeURIComponent(i)
+        : "verify" === s && i
+          ? "/verify/?code=" + encodeURIComponent(i)
+          : window.GDG_ROUTE_PATHS[s] || "";
   }),
   (window.GDG_CURRENT_ROUTE = function () {
     return (gdgMultiPageRouteValue() || "home").split("/")[0];
@@ -510,6 +523,15 @@ const esc = (e) =>
         .join(
           "",
         )}</div></section><section class="event-vault"><div><span class="cap">AFTER THE EVENT</span><h2>Slides, code, recaps.</h2><p>Session materials will be added after each event where resources are available. The archive will avoid sample dates and unverified attendance numbers.</p></div><div class="event-vault-empty"><span class="event-vault-icon">↳</span><b>The resource vault is getting ready.</b><p>Check the official chapter page for the latest announcements.</p><a href="https://gdg.community.dev/gdg-on-campus-sr-university-warangal-india/" target="_blank" rel="noopener">Open chapter page ↗</a></div></section>`,
+    "event-register": () =>
+      ph(
+        1,
+        "Event Registration",
+        "Reserve your",
+        "seat.",
+        "Register in seconds and get your instant QR check-in pass.",
+      ) +
+      '<section id="gdg-event-register-root" class="reg-shell"><div class="card pp"><p class="muted">Loading event registration…</p></div></section>',
     team: () =>
       '<div class="team-root" data-team-root aria-busy="true"><section class="hero team-hero team-portal-hero" data-team-design="team-portal"><div class="team-portal-copy"><h1 class="visually-hidden">Community Team &amp; Student Leadership</h1><p class="lead">Loading the team…</p></div></section></div>',
     certificates: () =>

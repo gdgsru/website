@@ -896,17 +896,19 @@
   async function eventFacts(events, preloadedCerts = null) {
     const ids = events.filter((e) => e.status === 'published' || e.status === 'archived').slice(0, 40).map((e) => e.id);
     const facts = {};
-    events.forEach((e) => { facts[e.id] = { attended: 0, cert: false }; });
+    events.forEach((e) => { facts[e.id] = { attended: 0, registered: 0, cert: false }; });
     if (!ids.length) return facts;
 
     const certPromise = preloadedCerts
       ? Promise.resolve({ data: preloadedCerts })
       : sb.from('event_certificates').select('event_id,claims_enabled').in('event_id', ids);
     const attPromise = sb.from('attendance_records').select('event_id').in('event_id', ids).eq('attendance_status', 'attended');
+    const regPromise = sb.from('event_registrations').select('event_id').in('event_id', ids).eq('status', 'confirmed').then((r) => r, () => ({ data: [] }));
 
-    const [certs, atts] = await Promise.all([certPromise, attPromise]);
+    const [certs, atts, regs] = await Promise.all([certPromise, attPromise, regPromise]);
     (certs.data || []).forEach((c) => { if (facts[c.event_id]) facts[c.event_id].cert = !!c.claims_enabled; });
     (atts.data || []).forEach((a) => { if (facts[a.event_id]) facts[a.event_id].attended = (facts[a.event_id].attended || 0) + 1; });
+    (regs.data || []).forEach((r) => { if (facts[r.event_id]) facts[r.event_id].registered = (facts[r.event_id].registered || 0) + 1; });
     return facts;
   }
   function pipeline(ev, f = { attended: 0, cert: false }, interactive = true) {

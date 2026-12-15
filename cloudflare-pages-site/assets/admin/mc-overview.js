@@ -3,15 +3,15 @@
   'use strict';
   const { esc, when, until, ago, icon, go, pipeline, eventFacts } = window.MC;
   const MC = window.MC;
-  const NOUN = { events: 'event', team_members: 'team member', team_departments: 'department', blog_entries: 'blog post', resources: 'resource', site_settings: 'setting', attendance_records: 'attendance', certificates: 'certificate', certificate_configs: 'certificate setup', leaderboard_periods: 'leaderboard period', sponsored_leaderboards: 'sponsored board' };
-  const VERB = { create: 'Created', update: 'Updated', delete: 'Deleted', import_html_team: 'Imported roster for', sync_team: 'Synced roster for', reorder: 'Reordered' };
+  const NOUN = { events: 'event', event_registrations: 'event registration', team_members: 'team member', team_departments: 'department', blog_entries: 'blog post', resources: 'resource', site_settings: 'setting', attendance_records: 'attendance', certificates: 'certificate', certificate_configs: 'certificate setup', leaderboard_periods: 'leaderboard period', sponsored_leaderboards: 'sponsored board' };
+  const VERB = { create: 'Created', update: 'Updated', delete: 'Deleted', check_in: 'Checked in', sync_registrations: 'Synced registrations for', import_html_team: 'Imported roster for', sync_team: 'Synced roster for', reorder: 'Reordered' };
 
   function attention(d) {
     const out = [], now = Date.now(), day = 864e5;
     const live = d.events.filter((e) => e.status === 'published');
     const upcoming = live.filter((e) => e.start_at && new Date(e.start_at) > now).sort((a, b) => new Date(a.start_at) - new Date(b.start_at));
     if (upcoming.length && !live.some((e) => e.pinned_next_session)) out.push({ lvl: 'warn', t: 'No event is pinned as Next Session', s: `The home page countdown is empty. "${upcoming[0].title}" is next.`, a: 'Pin it', r: ['events', {}, upcoming[0].id] });
-    upcoming.filter((e) => new Date(e.start_at) - now < 7 * day && !e.registration_url).forEach((e) => out.push({ lvl: 'warn', t: `${e.title} has no registration link`, s: `Starts ${until(e.start_at)}.`, a: 'Add link', r: ['events', {}, e.id] }));
+    upcoming.filter((e) => new Date(e.start_at) - now < 7 * day && e.registration_enabled === false && !e.registration_url).forEach((e) => out.push({ lvl: 'warn', t: `${e.title} has no registration link`, s: `Starts ${until(e.start_at)}.`, a: 'Add link', r: ['events', {}, e.id] }));
     d.events.filter((e) => e.status === 'draft' && e.start_at && new Date(e.start_at) > now && new Date(e.start_at) - now < 14 * day).forEach((e) => out.push({ lvl: 'warn', t: `${e.title} is still a draft`, s: `It starts ${until(e.start_at)} and is hidden from the public.`, a: 'Review', r: ['events', {}, e.id] }));
     live.filter((e) => (e.end_at || e.start_at) && new Date(e.end_at || e.start_at) < now && !(d.facts[e.id]?.attended)).slice(0, 3).forEach((e) => out.push({ lvl: 'info', t: `Import attendance for ${e.title}`, s: 'The event is over and no attendance has been uploaded.', a: 'Import', r: ['attendance', { event: e.id }] }));
     d.events.filter((e) => (d.facts[e.id]?.attended) && !d.facts[e.id].cert && e.status !== 'cancelled').slice(0, 3).forEach((e) => out.push({ lvl: 'info', t: `Open certificates for ${e.title}`, s: `${d.facts[e.id].attended} people attended. Certificates are not claimable yet.`, a: 'Set up', r: ['certificates', { event: e.id }] }));

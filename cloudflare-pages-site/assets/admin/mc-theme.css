@@ -981,3 +981,79 @@ body.mc-studio-active .mc-studio-grid.preview-hidden .mc-studio-form-col {
 .mc-switch input:checked + .mc-switch-slider::before {
   transform: translateX(16px) !important;
 }
+
+/* Custom Registration Question Builder inside Studio */
+.mc-q-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+.mc-q-empty {
+  padding: 14px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  background: var(--sunk);
+}
+.mc-q-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--sunk);
+}
+.mc-q-item-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mc-q-label {
+  flex: 1 1 180px;
+  min-width: 140px;
+}
+.mc-q-type {
+  width: 130px !important;
+  flex: 0 0 130px;
+}
+.mc-q-req {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px !important;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin: 0 !important;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mc-q-req input {
+  width: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+}
+.mc-q-del {
+  width: 28px;
+  height: 28px;
+  min-height: 28px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--line) !important;
+  background: var(--surface) !important;
+  color: var(--red) !important;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.mc-q-del:hover {
+  background: var(--red-soft) !important;
+}
+.mc-q-extra {
+  font-size: 12.5px !important;
+}

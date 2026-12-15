@@ -187,7 +187,7 @@
   const fill = (form, row, fields) => {
     fields.forEach((f) => {
       const el = form.elements[f.key]; if (!el) return; const v = row?.[f.key];
-      if (f.type === 'checkbox') el.checked = !!v;
+      if (f.type === 'checkbox') el.checked = v == null ? !!f.default : !!v;
       else if (f.type === 'datetime') el.value = v ? isoToIst(v) : '';
       else el.value = v == null ? (f.default ?? '') : v;
     });
@@ -225,6 +225,10 @@
       if (f.key === 'external_url') {
         return `<div class="mc-studio-field full" data-field="external_url"><div class="mc-field-header-row"><label for="${id}"><b>${esc(f.label)}</b>${f.required ? ' <span class="req" style="color:var(--red,#ea4335)">*</span>' : ''}</label><button type="button" class="mc-btn-fetch" id="mc-btn-fetch">${icon('cloud')}<span>Fetch article details</span></button></div><input name="${f.key}" id="${id}" type="url"${req} placeholder="${esc(f.placeholder || 'https://')}"><small class="muted">Paste an article link (Dev.to, Medium, GitHub, blog) to auto-fill title, author, description, and preview image.</small></div>`;
       }
+      if (f.type === 'custom_questions') {
+        return `<div class="mc-studio-field full" data-field="custom_questions"><div class="mc-field-header-row"><label><b>${esc(f.label)}</b></label><button type="button" class="mc-btn-fetch" id="mc-add-question">${icon('plus')}<span>Add question</span></button></div><input type="hidden" name="${f.key}" id="${id}"><div class="mc-q-list" id="mc-q-list"></div><small class="muted">${esc(f.help || 'Custom questions shown on the built-in event registration page (Full Name, Email, and Roll Number are included automatically).')}</small></div>`;
+      }
+      if (f.type === 'checkbox') return renderSwitch(f);
       return `<div class="mc-studio-field ${f.full ? 'full' : ''}" data-field="${f.key}"><label for="${id}"><b>${esc(f.label)}</b></label><input name="${f.key}" id="${id}" type="${f.type || 'text'}"${req}${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ''}${f.type === 'number' ? ' step="1"' : ''}>${f.help ? `<small class="muted">${esc(f.help)}</small>` : ''}</div>`;
     };
 
@@ -395,9 +399,14 @@
         const venue = form.elements.venue?.value || (mode === 'virtual' ? 'Online Session' : 'SR University Tech Auditorium');
         const rsvp = form.elements.rsvp_url?.value || form.elements.registration_url?.value || 'https://gdg.community.dev/';
         const banner = form.elements.banner_url?.value || form.elements.image_url?.value || '';
+        const capVal = Number(form.elements.max_capacity?.value || 0);
+        const cap = Number.isFinite(capVal) && capVal > 0 ? capVal : null;
+        const regEnabled = form.elements.registration_enabled ? !!form.elements.registration_enabled.checked : true;
+        const slugVal = (form.elements.slug?.value || slugify(previewTitle) || 'preview-event').trim();
 
         const pData = {
           title: previewTitle,
+          slug: slugVal,
           category: form.elements.category?.value || 'Cloud',
           summary: form.elements.summary?.value || form.elements.description?.value || '',
           start_at: startIso,
@@ -409,6 +418,9 @@
           venue: venue,
           rsvp_url: rsvp,
           registration_url: rsvp,
+          registration_enabled: regEnabled,
+          total: cap,
+          left: cap,
           banner_url: banner,
           image_url: banner,
           certificates_ready: !!form.elements.certificates_ready?.checked,
@@ -555,7 +567,10 @@
           if (x.type === 'checkbox') f[x.key] = !!form.elements[x.key]?.checked;
           if (x.type === 'datetime') f[x.key] = istToIso(f[x.key]);
           if (x.nullable && f[x.key] === '') f[x.key] = null;
-          if (x.type === 'number') { f[x.key] = Number(f[x.key] || 0); if (!Number.isFinite(f[x.key])) f[x.key] = 0; }
+          if (x.type === 'number') {
+            if (x.nullable && (f[x.key] === '' || f[x.key] == null)) f[x.key] = null;
+            else { f[x.key] = Number(f[x.key] || 0); if (!Number.isFinite(f[x.key])) f[x.key] = x.nullable ? null : 0; }
+          }
         });
         const bad = cfg.validate?.(f); if (bad) return toast(bad);
         if (cfg.before) { const stop = await cfg.before(f, id); if (stop) return toast(stop); }
@@ -563,7 +578,7 @@
         let usedLegacyFallback = false;
         if (r.error && (r.error.code === '42703' || /column .* does not exist|schema cache/i.test(r.error.message || ''))) {
           const legacyPayload = { ...f };
-          const newCols = ['event_tier', 'event_mode', 'accent_color', 'banner_url', 'speakers', 'rsvp_url', 'rsvp_platform', 'join_link', 'syllabus_url', 'discord_channel_url', 'program_milestones', 'resource_url', 'calendar_enabled', 'certificates_ready'];
+          const newCols = ['event_tier', 'event_mode', 'accent_color', 'banner_url', 'speakers', 'rsvp_url', 'rsvp_platform', 'join_link', 'syllabus_url', 'discord_channel_url', 'program_milestones', 'resource_url', 'calendar_enabled', 'certificates_ready', 'registration_enabled', 'max_capacity', 'custom_questions'];
           newCols.forEach((k) => delete legacyPayload[k]);
           if (f.speakers) legacyPayload.speaker = f.speakers;
           if (f.rsvp_url) legacyPayload.registration_url = f.rsvp_url;
@@ -719,7 +734,10 @@
     { key: 'venue', label: 'Venue / Hall (Campus)', nullable: true, placeholder: 'e.g. Block C, Seminar Hall 2' },
     { key: 'join_link', label: 'Join link (Virtual / Meet)', type: 'url', nullable: true, placeholder: 'https://meet.google.com/...' },
     { key: 'speakers', label: 'Speaker(s)', nullable: true, placeholder: 'e.g. Jane Doe (Google), John Smith' },
-    { key: 'rsvp_url', label: 'Official RSVP Link (gdg.community.dev)', type: 'url', nullable: true, full: true, placeholder: 'https://gdg.community.dev/events/details/...' },
+    { key: 'registration_enabled', label: 'Enable built-in Event Registration Page (/events/register/)', type: 'checkbox', default: true, full: true, help: 'Collects student registrations on-site with instant QR passes. Turn off to route to an external RSVP link instead.' },
+    { key: 'max_capacity', label: 'Seat Capacity (optional)', type: 'number', nullable: true, placeholder: 'Unlimited', help: 'Stops registrations automatically once capacity is filled and displays remaining seats.' },
+    { key: 'custom_questions_json', label: 'Custom Registration Questions', type: 'custom_questions', full: true },
+    { key: 'rsvp_url', label: 'External RSVP Link (optional — gdg.community.dev)', type: 'url', nullable: true, full: true, placeholder: 'https://gdg.community.dev/events/details/...' },
     { key: 'rsvp_platform', label: 'RSVP platform name (shown on flagship card)', nullable: true, full: true, placeholder: 'e.g. Official GDG Bevy Portal (leave empty to hide)' },
     { key: 'banner_url', label: '16:9 Poster Banner URL (Flagship & Cards)', type: 'url', nullable: true, full: true, placeholder: 'Upload below or enter URL' },
     { key: 'accent_color', label: 'Showcase Accent Color', type: 'select', default: 'blue', options: [
@@ -750,7 +768,9 @@
     row: (r, x) => {
       const tierBadge = r.event_tier === 'flagship' ? '<span class="tag" style="background:#4285f4;color:#fff">Flagship</span>' : (r.event_tier === 'program' ? '<span class="tag" style="background:#fbbc04;color:#111">◷ Program</span>' : '');
       const modeBadge = `<span class="tag">${r.event_mode === 'virtual' ? 'Online' : (r.event_mode === 'hybrid' ? 'Hybrid' : 'In-Person')}</span>`;
-      return `<li class="mc-item"><div class="mc-item-main"><b>${esc(r.title)}</b><small>${esc(r.category || '')} · ${esc(when(r.start_at))}${r.start_at ? ` · ${esc(until(r.start_at))}` : ''}</small><span class="mc-tags">${tierBadge}${modeBadge}${r.pinned_next_session ? '<span class="tag blue">Next session</span>' : ''}<span class="status s-${esc(r.status)}">${esc(r.status)}</span></span></div>${MC.pipeline(r, x.facts[r.id])}<div class="mc-item-actions"><button type="button" class="button-outline" data-edit="${esc(r.id)}">${icon('edit')}Edit</button><button type="button" class="mc-icon-btn" data-dup="${esc(r.id)}" aria-label="Duplicate ${esc(r.title)}" title="Duplicate">${icon('copy')}</button>${r.status === 'published' ? `<a class="mc-icon-btn" href="/events/" target="_blank" rel="noopener" aria-label="View on site" title="View on site">${icon('ext')}</a>` : ''}</div></li>`;
+      const regCount = x.facts[r.id]?.registered || 0;
+      const regBadge = regCount > 0 ? `<a href="#/registrations?event=${esc(r.id)}" class="tag blue" title="View registrations">${regCount} registered</a>` : '';
+      return `<li class="mc-item"><div class="mc-item-main"><b>${esc(r.title)}</b><small>${esc(r.category || '')} · ${esc(when(r.start_at))}${r.start_at ? ` · ${esc(until(r.start_at))}` : ''}</small><span class="mc-tags">${tierBadge}${modeBadge}${regBadge}${r.pinned_next_session ? '<span class="tag blue">Next session</span>' : ''}<span class="status s-${esc(r.status)}">${esc(r.status)}</span></span></div>${MC.pipeline(r, x.facts[r.id])}<div class="mc-item-actions"><button type="button" class="button-outline" data-edit="${esc(r.id)}">${icon('edit')}Edit</button><a class="mc-icon-btn" href="#/registrations?event=${esc(r.id)}" aria-label="Registrations for ${esc(r.title)}" title="Registrations (${regCount})">${icon('idcard')}</a><button type="button" class="mc-icon-btn" data-dup="${esc(r.id)}" aria-label="Duplicate ${esc(r.title)}" title="Duplicate">${icon('copy')}</button>${r.status === 'published' ? `<a class="mc-icon-btn" href="/events/register/?slug=${esc(r.slug)}" target="_blank" rel="noopener" aria-label="Open registration page" title="Open registration page">${icon('ext')}</a>` : ''}</div></li>`;
     },
     wire: (form, row, d) => {
       form.addEventListener('input', (e) => {
@@ -770,10 +790,110 @@
         }
       }
 
+      // Wire interactive Custom Registration Questions builder
+      const qListEl = $('#mc-q-list', form);
+      const qHidden = form.elements.custom_questions_json;
+      const addQBtn = $('#mc-add-question', form);
+      let questions = Array.isArray(row?.custom_questions)
+        ? row.custom_questions.map((q, i) => ({
+            id: q.id || `q_${i + 1}`,
+            label: q.label || '',
+            type: q.type || 'text',
+            required: !!q.required,
+            placeholder: q.placeholder || '',
+            options: Array.isArray(q.options) ? q.options.join(', ') : (q.options || '')
+          }))
+        : [];
+
+      const syncQHidden = () => {
+        if (!qHidden) return;
+        const clean = questions
+          .filter((q) => String(q.label || '').trim())
+          .map((q, idx) => ({
+            id: q.id || `q_${idx + 1}`,
+            label: String(q.label).trim(),
+            type: q.type || 'text',
+            required: !!q.required,
+            placeholder: String(q.placeholder || '').trim(),
+            options: q.type === 'select'
+              ? String(q.options || '').split(',').map((o) => o.trim()).filter(Boolean)
+              : []
+          }));
+        qHidden.value = JSON.stringify(clean);
+      };
+
+      const renderQBuilder = () => {
+        if (!qListEl) return;
+        syncQHidden();
+        if (!questions.length) {
+          qListEl.innerHTML = '<div class="mc-q-empty">No extra questions added. Click <b>Add question</b> to ask for Branch, Year, GitHub URL, T-shirt size, etc.</div>';
+          return;
+        }
+        qListEl.innerHTML = questions.map((q, i) => `
+          <div class="mc-q-item" data-qi="${i}">
+            <div class="mc-q-item-top">
+              <input type="text" class="mc-q-label" data-qk="label" value="${esc(q.label)}" placeholder="Question label (e.g. Branch &amp; Year)">
+              <select class="mc-q-type" data-qk="type">
+                <option value="text" ${q.type === 'text' ? 'selected' : ''}>Short text</option>
+                <option value="textarea" ${q.type === 'textarea' ? 'selected' : ''}>Long answer</option>
+                <option value="select" ${q.type === 'select' ? 'selected' : ''}>Dropdown</option>
+                <option value="checkbox" ${q.type === 'checkbox' ? 'selected' : ''}>Checkbox</option>
+              </select>
+              <label class="mc-q-req"><input type="checkbox" data-qk="required" ${q.required ? 'checked' : ''}> Required</label>
+              <button type="button" class="mc-q-del" data-qdel="${i}" title="Remove question" aria-label="Remove question">×</button>
+            </div>
+            ${q.type === 'select'
+              ? `<input type="text" class="mc-q-extra" data-qk="options" value="${esc(q.options)}" placeholder="Comma-separated options (e.g. CSE, ECE, AI &amp; DS, IT)">`
+              : (q.type !== 'checkbox' ? `<input type="text" class="mc-q-extra" data-qk="placeholder" value="${esc(q.placeholder)}" placeholder="Optional input placeholder (e.g. e.g. 2nd Year · CSE)">` : '')
+            }
+          </div>
+        `).join('');
+      };
+
+      if (qListEl) {
+        renderQBuilder();
+        addQBtn?.addEventListener('click', () => {
+          questions.push({
+            id: `q_${Date.now().toString(36).slice(-5)}`,
+            label: '',
+            type: 'text',
+            required: false,
+            placeholder: '',
+            options: ''
+          });
+          renderQBuilder();
+          const lastInp = qListEl.querySelector(`.mc-q-item[data-qi="${questions.length - 1}"] .mc-q-label`);
+          lastInp?.focus();
+        });
+        qListEl.addEventListener('input', (e) => {
+          const item = e.target.closest('.mc-q-item');
+          const key = e.target.dataset.qk;
+          if (!item || !key) return;
+          const idx = Number(item.dataset.qi);
+          questions[idx][key] = e.target.value;
+          syncQHidden();
+        });
+        qListEl.addEventListener('change', (e) => {
+          const item = e.target.closest('.mc-q-item');
+          const key = e.target.dataset.qk;
+          if (!item || !key) return;
+          const idx = Number(item.dataset.qi);
+          questions[idx][key] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+          if (key === 'type') renderQBuilder();
+          else syncQHidden();
+        });
+        qListEl.addEventListener('click', (e) => {
+          const del = e.target.closest('[data-qdel]');
+          if (!del) return;
+          questions.splice(Number(del.dataset.qdel), 1);
+          renderQBuilder();
+        });
+      }
+
       // Attach direct poster banner upload
       attachImageUpload(form.elements.banner_url, { folder: 'event-banners', prefix: form.elements.title?.value || 'banner', label: 'Upload 16:9 poster banner', d });
 
-      // Dynamic field visibility according to selected Tier
+      // Dynamic field visibility according to selected Tier & registration toggle
       const updateTierVisibility = () => {
         const tier = form.elements.event_tier?.value || 'standard';
         const isFlagship = tier === 'flagship';
@@ -791,9 +911,16 @@
         toggle(form.elements.syllabus_url, isProgram);
         toggle(form.elements.discord_channel_url, isProgram);
         toggle(form.elements.program_milestones_text, isProgram);
+
+        // Built-in registration fields
+        const regOn = form.elements.registration_enabled ? !!form.elements.registration_enabled.checked : true;
+        toggle(form.elements.max_capacity, regOn);
+        const cqField = form.querySelector('[data-field="custom_questions"]');
+        if (cqField) cqField.style.display = regOn ? '' : 'none';
       };
 
       form.elements.event_tier?.addEventListener('change', updateTierVisibility);
+      form.elements.registration_enabled?.addEventListener('change', updateTierVisibility);
       updateTierVisibility();
     },
     before: async (f, id) => {
@@ -801,6 +928,21 @@
       if (f.speakers) f.speaker = f.speakers;
       if (f.rsvp_url) f.registration_url = f.rsvp_url;
       if (f.join_link) f.online_url = f.join_link;
+
+      // Parse custom registration questions JSON
+      if (f.custom_questions_json !== undefined) {
+        try {
+          const parsed = JSON.parse(f.custom_questions_json || '[]');
+          f.custom_questions = Array.isArray(parsed) ? parsed : [];
+        } catch {
+          f.custom_questions = [];
+        }
+        delete f.custom_questions_json;
+      }
+
+      if (f.max_capacity != null && f.max_capacity <= 0) {
+        f.max_capacity = null;
+      }
 
       // Parse program milestones text into JSON
       if (f.program_milestones_text !== undefined) {

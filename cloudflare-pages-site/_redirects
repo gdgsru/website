@@ -30,6 +30,9 @@
 
 # A single segment after these paths is a detail identifier; the bare directory
 # path continues to serve its HTML entry point above.
+/register /events/register/ 301
+/events/register /events/register/ 301
+/events/register/:slug /events/register/?slug=:slug 200
 /events/:slug /event?slug=:slug 200
 /verify/:code /verify/?code=:code 200
 /blog/series/:slug /blog/?series=:slug 200
