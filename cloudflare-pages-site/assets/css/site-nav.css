@@ -1305,3 +1305,149 @@ html.curtain-in .curtain__word,
   margin-top: clamp(44px, 5.5vw, 72px) !important;
 }
 
+/* ==========================================================================
+   Unified Accessibility, Focus-Visible & Reduced-Motion Design System
+   (Does not modify startup intro; controls runtime UI motion consistently.)
+   ========================================================================== */
+.gdg-skip-link {
+  position: fixed;
+  top: -120px;
+  left: 16px;
+  z-index: 2147483647;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #1a73e8;
+  color: #ffffff !important;
+  font: 600 14px/1.2 var(--gdg-font);
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  transition: top 0.15s ease;
+}
+.gdg-skip-link:focus,
+.gdg-skip-link:focus-visible {
+  top: 14px;
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* Consistent high-contrast keyboard focus rings across the site */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible,
+[role="option"]:focus-visible {
+  outline: 2.5px solid #4285f4 !important;
+  outline-offset: 2px !important;
+}
+
+/* Menu drawer utility controls (Reduce Motion + Quick Search) */
+#mo .menu-base {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 10px 16px !important;
+}
+.menu-a11y-controls {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.menu-util-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--ln, rgba(128, 128, 128, 0.28));
+  background: color-mix(in srgb, var(--ink, #1f1f23) 5%, transparent);
+  color: var(--ink, #1f1f23);
+  font: 600 12.5px/1.2 var(--gdg-font);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.menu-util-btn:hover {
+  border-color: #4285f4;
+  background: rgba(66, 133, 244, 0.1);
+}
+.menu-util-btn[aria-pressed="true"] {
+  border-color: #1a73e8;
+  background: rgba(26, 115, 232, 0.14);
+  color: #1a73e8;
+}
+:root[data-theme="dark"] .menu-util-btn[aria-pressed="true"] {
+  color: #8ab4f8;
+  border-color: #8ab4f8;
+  background: rgba(138, 180, 248, 0.16);
+}
+.menu-util-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+}
+.menu-util-btn[aria-pressed="true"] .menu-util-dot {
+  opacity: 1;
+}
+
+/* Central reduced-motion design system (OS preference OR manual toggle) */
+html[data-motion="reduced"] {
+  scroll-behavior: auto !important;
+}
+html[data-motion="reduced"] *:not(#gi):not(#gi *),
+html[data-motion="reduced"] *:not(#gi):not(#gi *)::before,
+html[data-motion="reduced"] *:not(#gi):not(#gi *)::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion="reduced"] .rv,
+html[data-motion="reduced"] [data-v29],
+html[data-motion="reduced"] .will-settle {
+  opacity: 1 !important;
+  transform: none !important;
+  clip-path: none !important;
+}
+html[data-motion="reduced"] .curtain,
+html[data-motion="reduced"] #pt,
+html[data-motion="reduced"] #wp {
+  display: none !important;
+}
+html[data-motion="reduced"] .aurora,
+html[data-motion="reduced"] .v18-aurora,
+html[data-motion="reduced"] [data-aurora] {
+  animation: none !important;
+}
+html[data-motion="reduced"] .tm-riso-card,
+html[data-motion="reduced"] .campus-tilt,
+html[data-motion="reduced"] .pk-card:hover,
+html[data-motion="reduced"] .btn:hover {
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) {
+    scroll-behavior: auto !important;
+  }
+  html:not([data-motion="full"]) *:not(#gi):not(#gi *),
+  html:not([data-motion="full"]) *:not(#gi):not(#gi *)::before,
+  html:not([data-motion="full"]) *:not(#gi):not(#gi *)::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  html:not([data-motion="full"]) .rv,
+  html:not([data-motion="full"]) [data-v29],
+  html:not([data-motion="full"]) .will-settle {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+}
+

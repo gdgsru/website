@@ -1026,6 +1026,7 @@
             actionsHtml += `<a class="btn" href="${esc(rsvpTarget)}" target="_blank" rel="noopener noreferrer">${isLiveNow ? 'Join Live Session ↗' : (isFallback ? 'Chapter RSVP ↗' : 'RSVP on GDG Portal ↗')}</a>`;
           }
           if (calUrl) actionsHtml += `<a class="btn o" href="${esc(calUrl)}" target="_blank" rel="noopener noreferrer">+ Add to Google Calendar</a>`;
+          if (event.start_at) actionsHtml += `<button type="button" class="btn o" data-ics-single="${esc(event.slug || '')}">Download .ics</button>`;
           if (event.discord_channel_url) actionsHtml += `<a class="btn o" href="${esc(safeUrl(event.discord_channel_url))}" target="_blank" rel="noopener noreferrer">Discord Channel ↗</a>`;
           if (event.syllabus_url) actionsHtml += `<a class="btn o" href="${esc(safeUrl(event.syllabus_url))}" target="_blank" rel="noopener noreferrer">View Syllabus ↗</a>`;
         }
@@ -1065,6 +1066,8 @@
             <a class="btn o" href="/events/">← Back to All Events</a>
           </div>
         `;
+        const singleIcsBtn = $('[data-ics-single]', detail);
+        if (singleIcsBtn) singleIcsBtn.addEventListener('click', () => downloadEventsIcs([event], `${event.slug || 'gdg-sru-event'}.ics`));
       }
       [...root.children].forEach(child => { if (child !== intro && child !== detail) { child.hidden = true; child.style.setProperty('display', 'none', 'important'); } });
       if (!detail.isConnected) root.appendChild(detail);
@@ -1093,6 +1096,69 @@
     const rows = view.data || [];
     if (window.__GDG_INVALID_EVENT_ROUTE) { renderEventDetail(null); return; }
     if (routeSlug) { renderEventDetail(rows.find(e => e.slug === routeSlug) || null); return; }
+
+    function icsEscape(v) {
+      return String(v || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+    }
+    function formatIcsUtc(d) {
+      return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    }
+    function buildEventsIcs(list) {
+      const stamp = formatIcsUtc(new Date());
+      const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//GDG on Campus SR University//Chapter Calendar//EN',
+        'CALSCALE:GREGORIAN',
+        'METHOD:PUBLISH',
+        'X-WR-CALNAME:GDG on Campus SR University',
+        'X-WR-TIMEZONE:Asia/Kolkata'
+      ];
+      list.filter(e => e && e.start_at).forEach(e => {
+        const start = new Date(e.start_at);
+        if (Number.isNaN(start.getTime())) return;
+        const end = e.end_at ? new Date(e.end_at) : new Date(start.getTime() + 2 * 3600000);
+        const loc = e.venue || e.join_link || (e.event_mode === 'virtual' ? 'Online Session' : 'SR University, Warangal');
+        const link = e.slug ? `${location.origin}/event.html?slug=${encodeURIComponent(e.slug)}` : (e.rsvp_url || e.registration_url || `${location.origin}/events/`);
+        const desc = `${e.summary || e.description || ''}\n\nDetails & Registration: ${link}`;
+        lines.push(
+          'BEGIN:VEVENT',
+          `UID:${icsEscape((e.id || e.slug || start.getTime()) + '@gdgsru.pages.dev')}`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART:${formatIcsUtc(start)}`,
+          `DTEND:${formatIcsUtc(end)}`,
+          `SUMMARY:${icsEscape(e.title || 'GDG SRU Event')}`,
+          `DESCRIPTION:${icsEscape(desc)}`,
+          `LOCATION:${icsEscape(loc)}`,
+          `URL:${icsEscape(link)}`,
+          'END:VEVENT'
+        );
+      });
+      lines.push('END:VCALENDAR');
+      return lines.join('\r\n');
+    }
+    function downloadEventsIcs(list, filename = 'gdg-sru-events.ics') {
+      const items = (list || []).filter(e => e && e.start_at);
+      if (!items.length) return;
+      const blob = new Blob([buildEventsIcs(items)], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 200);
+    }
+    const istDayKey = (iso) => {
+      try {
+        return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+      } catch { return ''; }
+    };
+    const istMonthParts = (dateObj) => {
+      const s = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit' }).format(dateObj);
+      const [y, m] = s.split('-').map(Number);
+      return { year: y, month: m - 1 };
+    };
 
     function makeGoogleCalendarUrl(e) {
       if (!e.start_at) return '';
@@ -1187,20 +1253,247 @@
         <div><span class="cap">CHAPTER CALENDAR</span><h2>Workshops, Talks & Programs.</h2></div>
         <p>Explore hands-on tech sessions, multi-week study jams, and bootcamps at SR University. All tickets and RSVPs are managed through Google's official community platform.</p>
       </div>
-      <div class="filter-bar" style="margin:18px 0">
-        <div class="segmented" role="group" aria-label="Event time">
+      <div class="filter-bar" style="margin:18px 0;flex-wrap:wrap;gap:12px">
+        <div class="segmented" role="group" aria-label="Event time" data-runtime-time-wrap>
           <button type="button" data-runtime-time="upcoming" aria-pressed="true">Upcoming</button>
           <button type="button" data-runtime-time="past" aria-pressed="false">Past Events</button>
         </div>
+        <div class="segmented" role="group" aria-label="Event view mode">
+          <button type="button" data-runtime-view="list" aria-pressed="true">List</button>
+          <button type="button" data-runtime-view="calendar" aria-pressed="false">Calendar</button>
+        </div>
         <label>Category <select data-runtime-category><option value="all">All categories</option>${[...new Set(['Cloud','AI/ML','Web & Mobile','Open Source',...rows.map(e => e.category).filter(Boolean)])].map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
-        <a class="btn o sm" href="/events/register/" style="margin:0 0 0 auto">Registration Page →</a>
+        <div class="ev-toolbar-right">
+          <button type="button" class="btn o sm" data-export-all-ics style="margin:0">Export .ics</button>
+          <a class="btn o sm" href="/events/register/" style="margin:0">Registration Page →</a>
+        </div>
       </div>
       <div class="editorial-grid g16-row g16-tickets" data-runtime-events></div>
+      <div class="ev-cal-shell" data-runtime-calendar hidden></div>
     `;
     formats.parentNode.insertBefore(section, formats);
     const out = $('[data-runtime-events]', section);
+    const calOut = $('[data-runtime-calendar]', section);
+    const timeWrap = $('[data-runtime-time-wrap]', section);
+
+    const todayKey = istDayKey(new Date().toISOString());
+    const initParts = istMonthParts(new Date());
+    let viewMode = 'list';
+    let calYear = initParts.year;
+    let calMonth = initParts.month;
+    let selectedDayKey = '';
+    let selectedEventId = '';
+
+    // Jump initial calendar month to the next upcoming event if current month is empty
+    const nextEv = rows
+      .filter(e => e.start_at && new Date(e.start_at).getTime() >= Date.now())
+      .sort((a, b) => new Date(a.start_at) - new Date(b.start_at))[0];
+    if (nextEv && nextEv.start_at) {
+      const np = istMonthParts(new Date(nextEv.start_at));
+      const curHasAny = rows.some(e => e.start_at && istDayKey(e.start_at).startsWith(`${calYear}-${String(calMonth + 1).padStart(2, '0')}`));
+      if (!curHasAny) { calYear = np.year; calMonth = np.month; }
+    }
+
+    const renderCalendar = () => {
+      const cat = $('[data-runtime-category]', section).value;
+      const scoped = rows.filter(e => e.start_at && (cat === 'all' || e.category === cat));
+      const byDay = new Map();
+      scoped.forEach(e => {
+        const k = istDayKey(e.start_at);
+        if (!k) return;
+        if (!byDay.has(k)) byDay.set(k, []);
+        byDay.get(k).push(e);
+      });
+      byDay.forEach(list => list.sort((a, b) => new Date(a.start_at) - new Date(b.start_at)));
+
+      const monthStart = new Date(Date.UTC(calYear, calMonth, 1));
+      const monthLabel = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(monthStart);
+      const firstDow = monthStart.getUTCDay(); // 0 = Sun
+      const daysInMonth = new Date(Date.UTC(calYear, calMonth + 1, 0)).getUTCDate();
+      const totalCells = Math.ceil((firstDow + daysInMonth) / 7) * 7;
+      const monthPrefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
+      const monthEvents = scoped
+        .filter(e => istDayKey(e.start_at).startsWith(monthPrefix))
+        .sort((a, b) => new Date(a.start_at) - new Date(b.start_at));
+      const nowMs = Date.now();
+
+      const cellsHtml = [];
+      for (let i = 0; i < totalCells; i++) {
+        const d = new Date(Date.UTC(calYear, calMonth, 1 - firstDow + i));
+        const y = d.getUTCFullYear(), m = d.getUTCMonth(), day = d.getUTCDate();
+        const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const inMonth = m === calMonth;
+        const evs = byDay.get(key) || [];
+        const cls = ['ev-cal-cell'];
+        if (!inMonth) cls.push('is-out');
+        if (key === todayKey) cls.push('is-today');
+        if (evs.length) cls.push('has-events');
+        if (key === selectedDayKey) cls.push('is-selected');
+        const ariaLabel = `${new Intl.DateTimeFormat('en-IN', { dateStyle: 'full', timeZone: 'UTC' }).format(d)}${evs.length ? `, ${evs.length} event${evs.length > 1 ? 's' : ''}` : ''}`;
+
+        const pills = evs.slice(0, 2).map(e => {
+          const endTs = e.end_at ? new Date(e.end_at).getTime() : new Date(e.start_at).getTime();
+          const past = endTs < nowMs;
+          const acc = ['blue', 'green', 'red', 'yellow'].includes(e.accent_color) ? e.accent_color : 'blue';
+          return `<button type="button" class="ev-cal-pill accent-${acc}${past ? ' is-past' : ''}" data-cal-ev="${esc(e.id)}" data-cal-day="${key}" title="${esc(e.title)}"><i aria-hidden="true"></i><span>${esc(e.title)}</span></button>`;
+        }).join('');
+        const more = evs.length > 2 ? `<span class="ev-cal-more">+${evs.length - 2} more</span>` : '';
+        const dots = evs.slice(0, 4).map(e => {
+          const endTs = e.end_at ? new Date(e.end_at).getTime() : new Date(e.start_at).getTime();
+          const past = endTs < nowMs;
+          const acc = ['blue', 'green', 'red', 'yellow'].includes(e.accent_color) ? e.accent_color : 'blue';
+          return `<i class="accent-${acc}${past ? ' is-past' : ''}" aria-hidden="true"></i>`;
+        }).join('');
+
+        cellsHtml.push(`<div class="${cls.join(' ')}" ${evs.length ? `role="button" tabindex="0" data-cal-cell="${key}"` : ''} aria-label="${esc(ariaLabel)}">
+          <span class="ev-cal-daynum">${day}</span>
+          ${pills ? `<div class="ev-cal-pills">${pills}</div>${more}<div class="ev-cal-dots">${dots}</div>` : ''}
+        </div>`);
+      }
+
+      const activeEv = (selectedEventId && scoped.find(e => e.id === selectedEventId))
+        || (selectedDayKey && (byDay.get(selectedDayKey) || [])[0])
+        || null;
+
+      let detailHtml = '';
+      if (activeEv) {
+        const endTs = activeEv.end_at ? new Date(activeEv.end_at).getTime() : new Date(activeEv.start_at).getTime();
+        const isPast = endTs < nowMs;
+        const cap = Number(activeEv.max_capacity) > 0 ? Number(activeEv.max_capacity) : null;
+        const taken = Number(regCounts[activeEv.id] || 0);
+        const seatsText = cap != null ? `${Math.max(0, cap - taken)} of ${cap} seats left` : '';
+        const whenStr = whenText(activeEv.start_at, activeEv.timezone || 'Asia/Kolkata');
+        const modeText = activeEv.event_mode === 'virtual' ? 'Online' : activeEv.event_mode === 'hybrid' ? 'Hybrid' : 'In-Person';
+        const gcal = makeGoogleCalendarUrl(activeEv);
+        const regHref = activeEv.slug ? `/events/register/?slug=${encodeURIComponent(activeEv.slug)}` : '/events/register/';
+        const detHref = activeEv.slug ? `/event.html?slug=${encodeURIComponent(activeEv.slug)}` : '/events/';
+        detailHtml = `<div class="ev-cal-detail" role="region" aria-label="Selected event details">
+          <div class="ev-cal-detail-head">
+            <div>
+              <span class="cap" style="color:${isPast ? 'var(--mut)' : '#1a73e8'}">${isPast ? 'Past session' : 'Upcoming'} · ${esc(activeEv.category || 'Community')} · ${esc(modeText)}</span>
+              <h3>${esc(activeEv.title)}</h3>
+            </div>
+            <button type="button" class="ev-cal-btn" data-cal-close-detail aria-label="Close event details">Close</button>
+          </div>
+          ${activeEv.summary ? `<p class="muted" style="margin:0;font-size:14.5px;line-height:1.55">${esc(activeEv.summary)}</p>` : ''}
+          <div class="ev-cal-detail-meta">
+            <span><b>When (IST):</b> ${esc(whenStr)}</span>
+            ${activeEv.venue ? `<span><b>Venue:</b> ${esc(activeEv.venue)}</span>` : ''}
+            ${activeEv.speaker || activeEv.speakers ? `<span><b>Speaker:</b> ${esc(activeEv.speakers || activeEv.speaker)}</span>` : ''}
+            ${!isPast && seatsText ? `<span><b>Seats:</b> ${esc(seatsText)}</span>` : ''}
+          </div>
+          <div class="ev-cal-detail-acts">
+            ${!isPast && activeEv.registration_enabled !== false && activeEv.slug ? `<a class="btn sm" href="${esc(regHref)}" style="margin:0">Register Now →</a>` : ''}
+            <a class="btn o sm" href="${esc(detHref)}" style="margin:0">Event Details</a>
+            ${!isPast && gcal ? `<a class="btn o sm" href="${esc(gcal)}" target="_blank" rel="noopener noreferrer" style="margin:0">+ Google Calendar</a>` : ''}
+            <button type="button" class="btn o sm" data-cal-ics="${esc(activeEv.id)}" style="margin:0">Download .ics</button>
+          </div>
+        </div>`;
+      }
+
+      const agendaHtml = monthEvents.length
+        ? `<div class="ev-cal-agenda">
+            ${monthEvents.map(e => {
+              const isPast = (e.end_at ? new Date(e.end_at).getTime() : new Date(e.start_at).getTime()) < nowMs;
+              const regHref = e.slug ? `/events/register/?slug=${encodeURIComponent(e.slug)}` : `/event.html?slug=${encodeURIComponent(e.slug || '')}`;
+              return `<div class="ev-cal-agenda-item">
+                <div>
+                  <b>${esc(e.title)}</b>
+                  <small>${esc(whenText(e.start_at, e.timezone || 'Asia/Kolkata'))}${e.venue ? ` · ${esc(e.venue)}` : ''} · ${isPast ? 'Completed' : (e.registration_enabled !== false ? 'Open for registration' : 'Scheduled')}</small>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button type="button" class="ev-cal-btn" data-cal-ev="${esc(e.id)}" data-cal-day="${istDayKey(e.start_at)}">Preview</button>
+                  <a class="ev-cal-btn" href="${esc(regHref)}">${isPast ? 'Details' : 'Register'} →</a>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>`
+        : `<p class="muted" style="margin:0;padding:18px 20px;border-radius:14px;border:1px solid var(--ln);background:var(--cd);text-align:center">No events scheduled in ${esc(monthLabel)}. Use the arrows above to browse other months.</p>`;
+
+      calOut.innerHTML = `
+        <div class="ev-cal-head">
+          <h3 class="ev-cal-month">${esc(monthLabel)}</h3>
+          <div class="ev-cal-nav">
+            <button type="button" class="ev-cal-btn ev-cal-btn-icon" data-cal-nav="-1" aria-label="Previous month">‹</button>
+            <button type="button" class="ev-cal-btn" data-cal-today>Today</button>
+            <button type="button" class="ev-cal-btn ev-cal-btn-icon" data-cal-nav="1" aria-label="Next month">›</button>
+          </div>
+        </div>
+        <div class="ev-cal-grid-wrap">
+          <div class="ev-cal-dow" aria-hidden="true">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+          <div class="ev-cal-grid" role="grid" aria-label="${esc(monthLabel)} events calendar">
+            ${cellsHtml.join('')}
+          </div>
+        </div>
+        <div class="ev-cal-legend">
+          <div class="ev-cal-legend-dots">
+            <span><i style="background:#4285f4"></i>Workshop / Tech</span>
+            <span><i style="background:#34a853"></i>Cloud / Study Jam</span>
+            <span><i style="background:#fbbc04"></i>Hackathon</span>
+            <span><i style="background:#ea4335"></i>Flagship</span>
+            <span><i style="background:var(--mut)"></i>Completed</span>
+          </div>
+          <span>All times in IST (Asia/Kolkata)</span>
+        </div>
+        ${detailHtml}
+        ${agendaHtml}
+      `;
+
+      $$('[data-cal-nav]', calOut).forEach(btn => btn.addEventListener('click', () => {
+        const delta = Number(btn.dataset.calNav);
+        calMonth += delta;
+        if (calMonth < 0) { calMonth = 11; calYear -= 1; }
+        if (calMonth > 11) { calMonth = 0; calYear += 1; }
+        selectedDayKey = '';
+        selectedEventId = '';
+        renderCalendar();
+      }));
+      $('[data-cal-today]', calOut)?.addEventListener('click', () => {
+        const p = istMonthParts(new Date());
+        calYear = p.year; calMonth = p.month; selectedDayKey = todayKey; selectedEventId = '';
+        renderCalendar();
+      });
+      $$('[data-cal-ev]', calOut).forEach(btn => btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectedEventId = btn.dataset.calEv;
+        selectedDayKey = btn.dataset.calDay || '';
+        renderCalendar();
+      }));
+      $$('[data-cal-cell]', calOut).forEach(cell => {
+        const openCell = () => {
+          const k = cell.dataset.calCell;
+          const evs = byDay.get(k) || [];
+          if (!evs.length) return;
+          selectedDayKey = k;
+          selectedEventId = evs[0].id;
+          renderCalendar();
+        };
+        cell.addEventListener('click', openCell);
+        cell.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCell(); } });
+      });
+      $('[data-cal-close-detail]', calOut)?.addEventListener('click', () => {
+        selectedEventId = ''; selectedDayKey = '';
+        renderCalendar();
+      });
+      $('[data-cal-ics]', calOut)?.addEventListener('click', (e) => {
+        const ev = scoped.find(x => x.id === e.currentTarget.dataset.calIcs);
+        if (ev) downloadEventsIcs([ev], `${ev.slug || 'gdg-sru-event'}.ics`);
+      });
+    };
 
     const render = () => {
+      if (viewMode === 'calendar') {
+        out.hidden = true;
+        calOut.hidden = false;
+        if (timeWrap) timeWrap.hidden = true;
+        renderCalendar();
+        return;
+      }
+      out.hidden = false;
+      calOut.hidden = true;
+      if (timeWrap) timeWrap.hidden = false;
       const time = $('[data-runtime-time="past"]', section).getAttribute('aria-pressed') === 'true' ? 'past' : 'upcoming';
       const cat = $('[data-runtime-category]', section).value;
       const currentNow = Date.now();
@@ -1243,6 +1536,20 @@
       $$('[data-runtime-time]', section).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       render();
     }));
+    $$('[data-runtime-view]', section).forEach(b => b.addEventListener('click', () => {
+      viewMode = b.dataset.runtimeView;
+      $$('[data-runtime-view]', section).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      render();
+    }));
+    $('[data-export-all-ics]', section)?.addEventListener('click', () => {
+      const cat = $('[data-runtime-category]', section).value;
+      const upcoming = rows.filter(e => {
+        if (!e.start_at) return false;
+        const endTs = e.end_at ? new Date(e.end_at).getTime() : new Date(e.start_at).getTime();
+        return endTs >= Date.now() && (cat === 'all' || e.category === cat);
+      });
+      downloadEventsIcs(upcoming.length ? upcoming : rows, 'gdg-sru-events.ics');
+    });
     $('[data-runtime-category]', section).addEventListener('change', render);
     render();
   }
@@ -1916,6 +2223,31 @@
     const allowed = new Set(['home','events','event-register','register','team','blogs','blog','join','contact','certificates','verify','leaderboard','perks','resources','privacy','about','home-blogs','404']);
     if (!allowed.has(page)) { history.replaceState(null, '', '/events'); location.reload(); return; }
   }
+  window.GDGSearchData = {
+    load: async () => {
+      const client = currentClient || window.supabaseClient || null;
+      if (!client) {
+        return {
+          events: [],
+          blogs: [],
+          blogSeries: DEFAULT_BLOG_SERIES || [],
+          resources: DEFAULT_RESOURCES || []
+        };
+      }
+      const [ev, bl, bs, rs] = await Promise.all([
+        fetchEvents(client).catch(() => ({ data: [] })),
+        fetchBlogs(client).catch(() => ({ data: [] })),
+        fetchBlogSeries(client).catch(() => ({ data: [] })),
+        fetchResources(client).catch(() => ({ data: [] }))
+      ]);
+      return {
+        events: Array.isArray(ev?.data) ? ev.data : [],
+        blogs: Array.isArray(bl?.data) ? bl.data : [],
+        blogSeries: (Array.isArray(bs?.data) && bs.data.length) ? bs.data : (DEFAULT_BLOG_SERIES || []),
+        resources: (Array.isArray(rs?.data) && rs.data.length) ? rs.data : (DEFAULT_RESOURCES || [])
+      };
+    }
+  };
   syncPathToHash();
   normaliseUnsupportedHash();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startWithConfig, { once: true });

@@ -241,3 +241,73 @@
 }
 
 @media print{.reg-hero-bar,.reg-switcher-bar,.reg-pass-toolbar{display:none!important}.reg-ticket-shadow{filter:none!important}.reg-boarding-pass{box-shadow:none!important;border:1px solid #cbd5e1!important;mask-image:none!important;-webkit-mask-image:none!important}}
+
+/* ==========================================================================
+   Public Event Calendar View (/events/ · List / Month Grid Toggle)
+   ========================================================================== */
+.ev-toolbar-right{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}
+@media(max-width:760px){.ev-toolbar-right{margin-left:0;width:100%}.ev-toolbar-right .btn{flex:1 1 auto;justify-content:center}}
+.ev-cal-shell{display:grid;gap:18px;width:100%;scroll-margin-top:96px}
+.ev-cal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 20px;border-radius:18px;background:var(--cd);border:1px solid var(--ln);box-shadow:0 4px 16px rgba(15,23,42,.04)}
+.ev-cal-month{margin:0;font-family:var(--f-body,"Google Sans Flex",sans-serif);font-size:clamp(20px,2.4vw,26px);line-height:1.15;letter-spacing:-.02em;font-weight:700;color:var(--ink)}
+.ev-cal-nav{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ev-cal-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 13px;border-radius:999px;border:1px solid var(--ln);background:var(--bg);color:var(--ink);font:600 13px/1.2 var(--f-body,"Google Sans Flex",sans-serif);cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.ev-cal-btn:hover{border-color:#4285f4;color:#1a73e8;background:rgba(66,133,244,.08)}
+:root[data-theme=dark] .ev-cal-btn:hover{color:#8ab4f8}
+.ev-cal-btn-icon{width:36px;padding:0;font-size:16px}
+.ev-cal-grid-wrap{border-radius:20px;border:1px solid var(--ln);background:var(--cd);overflow:hidden;box-shadow:0 8px 28px rgba(15,23,42,.05)}
+.ev-cal-dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--ln);background:color-mix(in srgb,var(--ink) 3%,var(--cd))}
+.ev-cal-dow span{padding:10px 8px;text-align:center;font:600 12px/1 var(--f-body,"Google Sans Flex",sans-serif);color:var(--mut)}
+.ev-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.ev-cal-cell{min-height:112px;padding:8px;border-right:1px solid var(--ln);border-bottom:1px solid var(--ln);display:flex;flex-direction:column;gap:5px;min-width:0;background:transparent;text-align:left;transition:background .15s}
+.ev-cal-cell:nth-child(7n){border-right:0}
+.ev-cal-cell.is-out{opacity:.38;background:color-mix(in srgb,var(--ink) 2%,transparent)}
+.ev-cal-cell.is-today{background:rgba(66,133,244,.07)}
+.ev-cal-cell.has-events{cursor:pointer}
+.ev-cal-cell.has-events:hover{background:rgba(66,133,244,.08)}
+.ev-cal-cell.is-selected{box-shadow:inset 0 0 0 2px #4285f4;background:rgba(66,133,244,.1)}
+.ev-cal-daynum{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 6px;border-radius:999px;font:600 13px/1 var(--f-body,"Google Sans Flex",sans-serif);color:var(--ink);align-self:flex-start}
+.ev-cal-cell.is-today .ev-cal-daynum{background:#1a73e8;color:#fff}
+.ev-cal-pills{display:grid;gap:4px;min-width:0}
+.ev-cal-pill{display:flex;align-items:center;gap:5px;width:100%;padding:4px 7px;border-radius:8px;border:0;text-align:left;font:600 11.5px/1.25 var(--f-body,"Google Sans Flex",sans-serif);background:rgba(66,133,244,.14);color:#174ea6;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;transition:filter .15s,background .15s}
+.ev-cal-pill:hover{filter:brightness(.95)}
+.ev-cal-pill.accent-green{background:rgba(52,168,83,.15);color:#137333}
+.ev-cal-pill.accent-red{background:rgba(234,67,53,.14);color:#b3261e}
+.ev-cal-pill.accent-yellow{background:rgba(251,188,4,.2);color:#7a4f00}
+.ev-cal-pill.is-past{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--mut)}
+:root[data-theme=dark] .ev-cal-pill{color:#8ab4f8;background:rgba(66,133,244,.22)}
+:root[data-theme=dark] .ev-cal-pill.accent-green{color:#81c995;background:rgba(52,168,83,.22)}
+:root[data-theme=dark] .ev-cal-pill.accent-red{color:#f28b82;background:rgba(234,67,53,.22)}
+:root[data-theme=dark] .ev-cal-pill.accent-yellow{color:#fdd663;background:rgba(251,188,4,.2)}
+:root[data-theme=dark] .ev-cal-pill.is-past{color:var(--mut);background:rgba(255,255,255,.08)}
+.ev-cal-pill i{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.ev-cal-pill span{overflow:hidden;text-overflow:ellipsis}
+.ev-cal-more{font:600 11px/1.2 var(--f-body,"Google Sans Flex",sans-serif);color:var(--mut);padding:0 4px}
+.ev-cal-dots{display:none;gap:4px;flex-wrap:wrap;margin-top:2px}
+.ev-cal-dots i{width:7px;height:7px;border-radius:50%;background:#4285f4}
+.ev-cal-dots i.accent-green{background:#34a853}
+.ev-cal-dots i.accent-red{background:#ea4335}
+.ev-cal-dots i.accent-yellow{background:#fbbc04}
+.ev-cal-dots i.is-past{background:var(--mut);opacity:.65}
+
+.ev-cal-detail{border-radius:20px;border:1px solid var(--ln);background:var(--cd);padding:20px 22px;box-shadow:0 8px 24px rgba(15,23,42,.06);display:grid;gap:14px}
+.ev-cal-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ev-cal-detail h3{margin:4px 0 0;font-family:var(--f-body,"Google Sans Flex",sans-serif);font-size:clamp(19px,2.2vw,23px);line-height:1.2;letter-spacing:-.015em;color:var(--ink)}
+.ev-cal-detail-meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13.5px;color:var(--mut)}
+.ev-cal-detail-meta b{color:var(--ink);font-weight:600}
+.ev-cal-detail-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ev-cal-agenda{display:grid;gap:10px}
+.ev-cal-agenda-item{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:13px 16px;border-radius:14px;border:1px solid var(--ln);background:var(--cd)}
+.ev-cal-agenda-item b{display:block;font-size:15px;color:var(--ink);line-height:1.3}
+.ev-cal-agenda-item small{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}
+.ev-cal-legend{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;font-size:12.5px;color:var(--mut)}
+.ev-cal-legend-dots{display:inline-flex;align-items:center;flex-wrap:wrap;gap:12px}
+.ev-cal-legend-dots span{display:inline-flex;align-items:center;gap:6px}
+.ev-cal-legend-dots i{width:8px;height:8px;border-radius:50%}
+
+@media(max-width:720px){
+  .ev-cal-cell{min-height:60px;padding:6px 5px;align-items:center}
+  .ev-cal-daynum{align-self:center;min-width:24px;height:24px;font-size:12px}
+  .ev-cal-pills,.ev-cal-more{display:none}
+  .ev-cal-dots{display:flex;justify-content:center}
+}
