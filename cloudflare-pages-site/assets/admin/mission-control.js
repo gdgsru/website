@@ -409,7 +409,7 @@
     try { await fn(); } catch (e) { console.error(e); toast(authErrorText(e) || 'Could not save. Please try again.'); }
     finally { if (btn?.isConnected) { btn.disabled = false; btn.textContent = label; } }
   }
-  const MC_BUILD = '20261221-rbac1';
+  const MC_BUILD = '20261221-console4';
   const loadScriptOnce = (src) => new Promise((resolve, reject) => { const versioned = src + '?v=' + MC_BUILD; if ([...document.scripts].some((x) => x.src.includes(src.split('/').pop().split('?')[0]) && x.src.includes(MC_BUILD))) return resolve(); const el = document.createElement('script'); el.src = versioned; el.onload = resolve; el.onerror = () => reject(new Error('Could not load ' + versioned)); document.head.appendChild(el); });
 
   async function verifyAdminAccess(user) {
@@ -642,7 +642,7 @@
     ['Website content', [
       ['announcement', 'Announcement bar', 'spark'],
       ['blog-series', 'Blog Series', 'doc'],
-      ['blog', '↳ Blog Posts', 'file'],
+      ['blog', '↳ Blog Posts', 'doc'],
       ['projects', 'Projects', 'spark'],
       ['resources', 'Resources', 'library'],
       ['team', 'Team', 'users']
@@ -694,21 +694,124 @@
     'member-profiles': 'mc-profiles.js'
   };
 
+  let shellEvents = [];
+  let shellCalYear = new Date().getFullYear();
+  let shellCalMonth = new Date().getMonth();
+  let lastAttentionItems = [];
+
+  function renderRightRail() {
+    const aside = $('#mc-aside');
+    if (!aside) return;
+    const now = new Date();
+    const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+    const evDays = new Set();
+    const istDay = (iso) => {
+      try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso)); }
+      catch { return ''; }
+    };
+    shellEvents.forEach((e) => { if (e.start_at) evDays.add(istDay(e.start_at)); });
+
+    const monthStart = new Date(Date.UTC(shellCalYear, shellCalMonth, 1));
+    const monthTitle = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(monthStart);
+    const firstDow = monthStart.getUTCDay();
+    const daysInMonth = new Date(Date.UTC(shellCalYear, shellCalMonth + 1, 0)).getUTCDate();
+    const total = Math.ceil((firstDow + daysInMonth) / 7) * 7;
+
+    const cells = [];
+    for (let i = 0; i < total; i++) {
+      const d = new Date(Date.UTC(shellCalYear, shellCalMonth, 1 - firstDow + i));
+      const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+      const cls = [];
+      if (d.getUTCMonth() !== shellCalMonth) cls.push('out');
+      if (key === todayIso) cls.push('today');
+      if (evDays.has(key)) cls.push('ev');
+      cells.push(`<span class="${cls.join(' ')}" data-rday="${key}">${d.getUTCDate()}</span>`);
+    }
+
+    const upcoming = shellEvents
+      .filter((e) => e.start_at && new Date(e.start_at).getTime() >= Date.now() - 864e5)
+      .sort((a, b) => new Date(a.start_at) - new Date(b.start_at))
+      .slice(0, 4);
+    const colors = ['#4285f4', '#ea4335', '#34a853', '#f59e0b'];
+
+    aside.innerHTML = `
+      <div>
+        <div class="mc-cal-h">
+          <b>${esc(monthTitle)}</b>
+          <div class="mc-cal-nav">
+            <button type="button" data-rcal="-1" aria-label="Previous month">‹</button>
+            <button type="button" data-rcal="1" aria-label="Next month">›</button>
+          </div>
+        </div>
+        <div class="mc-cal-w" aria-hidden="true"><i>S</i><i>M</i><i>T</i><i>W</i><i>T</i><i>F</i><i>S</i></div>
+        <div class="mc-cal-g">${cells.join('')}</div>
+      </div>
+      <div>
+        <div class="mc-up-h">
+          <b>Upcoming Events</b>
+          ${can('events') ? '<a href="#/events">View All</a>' : ''}
+        </div>
+        <div class="mc-up-list">
+          ${upcoming.length
+            ? upcoming.map((e, idx) => {
+                const ini = String(e.title || 'E').split(/\s+/).map((w) => w.replace(/[^a-z0-9]/gi, '')[0] || '').filter(Boolean).slice(0, 2).join('').toUpperCase() || 'E';
+                const time = e.start_at ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format(new Date(e.start_at)) : 'TBA';
+                return `<a class="mc-up-card" href="#/events/${encodeURIComponent(e.id)}">
+                  <span class="mc-up-av" style="background:${colors[idx % 4]}">${esc(ini)}</span>
+                  <b>${esc(e.title)}</b>
+                  <small>${esc(e.venue || 'SR University')} · ${esc(time)}</small>
+                </a>`;
+              }).join('')
+            : '<div style="padding:14px;border-radius:10px;border:1px solid var(--b1);background:var(--surface);font-size:12.5px;color:var(--ink-3)">No upcoming events scheduled.</div>'}
+        </div>
+      </div>
+    `;
+
+    $$('[data-rcal]', aside).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        shellCalMonth += Number(btn.dataset.rcal);
+        if (shellCalMonth < 0) { shellCalMonth = 11; shellCalYear -= 1; }
+        if (shellCalMonth > 11) { shellCalMonth = 0; shellCalYear += 1; }
+        renderRightRail();
+      });
+    });
+  }
+
+  function updateChrome({ events, attentionCount, attentionItems, goalPct, goalLabel } = {}) {
+    if (Array.isArray(events)) {
+      shellEvents = events;
+      renderRightRail();
+    }
+    if (Array.isArray(attentionItems)) {
+      lastAttentionItems = attentionItems;
+    }
+    if (typeof attentionCount === 'number') {
+      const bn = $('#mc-bell-n');
+      if (bn) bn.textContent = attentionCount > 0 ? String(attentionCount) : '';
+    }
+    if (typeof goalPct === 'number') {
+      const pctEl = $('#mc-goal-pct');
+      const barEl = $('#mc-goal-bar');
+      const lblEl = $('#mc-goal-lbl');
+      if (pctEl) pctEl.textContent = `${goalPct}%`;
+      if (barEl) barEl.style.width = `${goalPct}%`;
+      if (lblEl && goalLabel) lblEl.textContent = goalLabel;
+    }
+  }
+
   function renderShell(main) {
     document.body.classList.add('mc-app');
     const email = adminUser?.email || '';
-    const initial = (email.split('@')[0] || 'AD').slice(0, 2).toUpperCase();
-    main.innerHTML = `<div class="mc-shell"><a class="mc-skip" href="#mc-main">Skip to content</a>
-<aside class="mc-rail" id="mc-rail">
-  <div class="mc-rail-accent"></div>
-  <a class="mc-brand" href="#/overview" aria-label="Mission Control home">
-    <div class="mc-brand-row">
-      ${gdgLogoSvg}
-      <div>
-        <b>Mission Control</b>
-        <small class="mc-brand-sub">GDG on Campus · SRU</small>
-      </div>
-    </div>
+    const displayName = adminAccess.displayName || email.split('@')[0] || 'Organizer';
+    const initial = displayName.split(/\s+/).map((w) => w[0] || '').join('').slice(0, 2).toUpperCase() || 'AD';
+    const roleLabel = adminAccess.isOwner ? 'Lead Owner' : 'Organizer';
+    const isLight = document.documentElement.dataset.theme !== 'dark';
+
+    main.innerHTML = `<div class="mc-shell" id="mc-shell"><a class="mc-skip" href="#mc-main">Skip to content</a>
+<aside class="mc-rail" id="mc-rail" aria-label="Sections navigation">
+  <a class="mc-brand" href="#/overview" aria-label="Chapter Console home">
+    <span class="mc-brand-mark" aria-hidden="true"><span class="mc-dot-cluster"><i></i><i></i><i></i><i></i></span></span>
+    <span class="mc-brand-text"><b>GDG <span>SRU</span></b><small class="mc-brand-sub">Chapter Console</small></span>
   </a>
   <nav aria-label="Sections" class="mc-rail-nav">
     ${NAV.map(([g, items]) => {
@@ -716,74 +819,156 @@
       if (!visible.length) return '';
       return `
       <div class="mc-navgroup">
-        ${g ? `<p class="mc-navgroup-title">${esc(g)}</p>` : ''}
-        ${visible.map(([id, label, ic]) => `
-          <a href="#/${id}" data-nav="${id}" class="mc-nav-link">
-            ${icon(ic, 'mc-nav-i')}
-            <span class="mc-nav-text">${esc(label)}</span>
-          </a>
-        `).join('')}
+        ${g ? `<button type="button" class="mc-navgroup-title"><span>${esc(g)}</span><svg class="mc-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></button>` : ''}
+        <div class="mc-navgroup-items">
+          ${visible.map(([id, label, ic]) => `
+            <a href="#/${id}" data-nav="${id}" class="mc-nav-link">
+              ${icon(ic, 'mc-nav-i')}
+              <span class="mc-nav-text">${esc(label)}</span>
+            </a>
+          `).join('')}
+        </div>
       </div>
     `;
     }).join('')}
   </nav>
+  <div class="mc-rail-goal" id="mc-rail-goal">
+    <div class="mc-rail-goal-h"><b>Season 2026 Goal</b><span id="mc-goal-pct">—</span></div>
+    <div class="mc-gbar"><i id="mc-goal-bar" style="width:0%"></i></div>
+    <small id="mc-goal-lbl">Loading live metrics…</small>
+  </div>
   <div class="mc-rail-foot">
-    <a href="/" target="_blank" rel="noopener" class="mc-rail-ext" title="Open public chapter website in new tab">${icon('ext')}<span>View Public Site</span></a>
+    <a href="/" target="_blank" rel="noopener" class="mc-rail-ext" title="Open public chapter website">${icon('ext')}<span>View Public Site</span></a>
     <div class="mc-admin-profile">
       <div class="mc-admin-avatar" title="${esc(email)}">${esc(initial)}</div>
       <div class="mc-admin-info">
-        <b class="mc-admin-role">${adminAccess.isOwner ? 'Owner' : 'Organizer'}</b>
+        <b class="mc-admin-role">${esc(roleLabel)}</b>
         <small class="mc-admin-email" title="${esc(email)}">${esc(email || 'organizer@sru.edu.in')}</small>
       </div>
-      <button type="button" id="mc-signout" class="mc-signout-btn" title="Sign out of Mission Control" aria-label="Sign out">${icon('out')}</button>
+      <button type="button" id="mc-signout" class="mc-signout-btn" title="Sign out" aria-label="Sign out">${icon('out')}</button>
     </div>
   </div>
 </aside>
 <div class="mc-scrim mc-rail-scrim" id="mc-rail-scrim"></div>
 <div class="mc-main">
   <header class="mc-top">
-    <button type="button" class="mc-icon-btn mc-menu" id="mc-menu" aria-label="Open navigation" aria-controls="mc-rail">${icon('menu')}</button>
-    <div class="mc-crumb">
-      <span class="mc-crumb-kicker">GDG on Campus SR University</span>
-      <h1 id="admin-page-title">Overview</h1>
+    <button type="button" class="mc-ib" id="mc-menu" aria-label="Toggle sidebar" title="Toggle sidebar ([)"><svg class="mc-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
+    <div class="mc-crumb-row">
+      <span class="mc-crumb-root">GDG SRU</span>
+      <span class="mc-crumb-sep" aria-hidden="true">/</span>
+      <h1 id="admin-page-title">Dashboard</h1>
+      <span class="mc-sub-badge" id="mc-page-sub">Overview</span>
     </div>
-    <div class="mc-top-center">
-      <button type="button" class="mc-status-pill mc-status-btn" id="mc-status-pill" title="Click to view System Health & Diagnostics"><span class="mc-live-dot"></span><span>Online</span></button>
+    <span class="mc-top-sp"></span>
+    <button type="button" class="mc-search" id="mc-search" aria-label="Search events, members, posts">${icon('search')}<span>Search events, members, posts...</span><kbd>/</kbd></button>
+    <button type="button" class="mc-ib" id="mc-bell-btn" title="View items needing attention" aria-label="Notifications"><svg class="mc-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9a6 6 0 0 1 12 0c0 6.5 2.5 8 2.5 8h-17S6 15.5 6 9z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span class="mc-bell-n" id="mc-bell-n"></span></button>
+    <div class="mc-lay-wrap">
+      <button type="button" class="mc-ib" id="mc-lay-btn" aria-haspopup="true" aria-expanded="false" aria-controls="mc-pop" title="Display & layout options" aria-label="Display options">${icon('settings')}</button>
+      <div class="mc-pop" id="mc-pop" role="menu" hidden>
+        <button type="button" id="mc-pop-side" role="menuitemcheckbox" aria-checked="true"><span>Navigation Sidebar</span><span class="mc-ck" id="mc-pop-side-ck">✓</span></button>
+        <button type="button" id="mc-pop-rail" role="menuitemcheckbox" aria-checked="true"><span>Calendar Rail</span><span class="mc-ck" id="mc-pop-rail-ck">✓</span></button>
+        <button type="button" id="mc-pop-dense" role="menuitemcheckbox" aria-checked="false"><span>Compact Tables</span><span class="mc-ck" id="mc-pop-dense-ck" hidden>✓</span></button>
+        <div class="mc-sep" role="separator"></div>
+        <button type="button" id="mc-pop-theme" role="menuitemcheckbox" aria-checked="${isLight ? 'false' : 'true'}"><span>Dark Appearance</span><span class="mc-ck" id="mc-pop-theme-ck" ${isLight ? 'hidden' : ''}>✓</span></button>
+        <button type="button" id="mc-pop-health" role="menuitem"><span>System Diagnostics</span></button>
+        <button type="button" id="mc-pop-help" role="menuitem"><span>Keyboard Shortcuts</span></button>
+        <div class="mc-sep" role="separator"></div>
+        <button type="button" id="mc-pop-out" role="menuitem" style="color:var(--bad)"><span>Sign Out</span></button>
+      </div>
     </div>
-    <div class="mc-top-actions" id="mc-page-actions"></div>
-    <button type="button" class="mc-icon-btn mc-theme-btn" id="mc-theme-btn" title="Toggle Dark / Light Command Cockpit" aria-label="Toggle Theme">${icon(document.documentElement.dataset.theme === 'light' ? 'moon' : 'sun')}</button>
-    <a href="/" target="_blank" rel="noopener" class="mc-top-link" title="Open public website">${icon('ext')}<span>Site ↗</span></a>
-    <button type="button" class="mc-search" id="mc-search" aria-label="Search and jump to anything">${icon('search')}<span>Quick search</span><kbd>Ctrl K</kbd></button>
-    <button type="button" class="mc-icon-btn mc-help-btn" id="mc-help-btn" title="Keyboard Shortcuts (?)" aria-label="Keyboard Shortcuts">${icon('help')}</button>
+    <button type="button" class="mc-me-pill" id="mc-me-pill" aria-label="Signed in as ${esc(displayName)}">
+      <span class="mc-admin-avatar">${esc(initial)}</span>
+      <span class="mc-me-text">
+        <span class="mc-me-name" style="display:block">${esc(displayName)}</span>
+        <span class="mc-me-role" style="display:block">${esc(roleLabel)}</span>
+      </span>
+    </button>
   </header>
   <main id="mc-main" class="mc-content" tabindex="-1">
+    <div id="mc-page-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px"></div>
     <div id="admin-result" aria-live="polite"></div>
     <div id="admin-workspace"></div>
   </main>
-</div></div>`;
+</div>
+<aside class="mc-aside" id="mc-aside" aria-label="Calendar and upcoming chapter events"></aside>
+</div>`;
+
+    const shell = $('#mc-shell', main);
+    const rail = $('#mc-rail', main);
+    const pop = $('#mc-pop', main);
+    const layBtn = $('#mc-lay-btn', main);
+
+    const openMobileRail = (v) => { rail.classList.toggle('open', v); $('#mc-rail-scrim', main).classList.toggle('open', v); };
+    const toggleLeft = () => {
+      if (window.innerWidth <= 860) { openMobileRail(!rail.classList.contains('open')); return; }
+      const hidden = shell.classList.toggle('hide-l');
+      $('#mc-pop-side-ck', main).hidden = hidden;
+      $('#mc-pop-side', main).setAttribute('aria-checked', String(!hidden));
+    };
+    const toggleRight = () => {
+      const hidden = shell.classList.toggle('hide-r');
+      $('#mc-pop-rail-ck', main).hidden = hidden;
+      $('#mc-pop-rail', main).setAttribute('aria-checked', String(!hidden));
+    };
+    const toggleDense = () => {
+      const on = shell.classList.toggle('dense');
+      $('#mc-pop-dense-ck', main).hidden = !on;
+      $('#mc-pop-dense', main).setAttribute('aria-checked', String(on));
+    };
+    const toggleTheme = () => {
+      const cur = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+      const next = cur === 'light' ? 'dark' : 'light';
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem('mc_admin_theme', next); } catch (e) {}
+      const isDark = next === 'dark';
+      $('#mc-pop-theme-ck', main).hidden = !isDark;
+      $('#mc-pop-theme', main).setAttribute('aria-checked', String(isDark));
+      toast(`Switched to ${isDark ? 'Dark Graphite' : 'Clean Light'} theme.`, true);
+    };
+
     $('#mc-signout', main).addEventListener('click', () => performSignOut(main));
-    const rail = $('#mc-rail', main), openRail = (v) => { rail.classList.toggle('open', v); $('#mc-rail-scrim', main).classList.toggle('open', v); };
-    $('#mc-menu', main).addEventListener('click', () => openRail(true));
-    $('#mc-rail-scrim', main).addEventListener('click', () => openRail(false));
-    rail.addEventListener('click', (e) => { if (e.target.closest('a[data-nav]')) openRail(false); });
+    $('#mc-pop-out', main).addEventListener('click', () => performSignOut(main));
+    $('#mc-menu', main).addEventListener('click', toggleLeft);
+    $('#mc-rail-scrim', main).addEventListener('click', () => openMobileRail(false));
+    rail.addEventListener('click', (e) => {
+      if (e.target.closest('a[data-nav]')) openMobileRail(false);
+      const grpBtn = e.target.closest('.mc-navgroup-title');
+      if (grpBtn) grpBtn.closest('.mc-navgroup')?.classList.toggle('closed');
+    });
     $('#mc-search', main).addEventListener('click', openPalette);
-    $('#mc-status-pill', main)?.addEventListener('click', openHealthModal);
-    $('#mc-help-btn', main)?.addEventListener('click', openShortcutsModal);
-    const themeBtn = $('#mc-theme-btn', main);
-    if (themeBtn) {
-      themeBtn.addEventListener('click', () => {
-        const cur = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-        const next = cur === 'light' ? 'dark' : 'light';
-        document.documentElement.dataset.theme = next;
-        try { localStorage.setItem('mc_admin_theme', next); } catch(e){}
-        themeBtn.innerHTML = `<svg class="mc-i" viewBox="0 0 24 24" aria-hidden="true"><path d="${next === 'light' ? ICON.moon : ICON.sun}"/></svg>`;
-        themeBtn.title = `Switch to ${next === 'light' ? 'Dark Command' : 'Light'} Mode`;
-        toast(`Switched to ${next === 'light' ? 'Light Enterprise' : 'Dark Command'} Mode.`, true);
-      });
-    }
+    $('#mc-bell-btn', main).addEventListener('click', () => {
+      go('overview');
+      setTimeout(() => $('#co-queue-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250);
+    });
+    const togglePop = () => {
+      const next = pop.hidden;
+      pop.hidden = !next;
+      layBtn.setAttribute('aria-expanded', String(next));
+    };
+    layBtn.addEventListener('click', (e) => { e.stopPropagation(); togglePop(); });
+    $('#mc-me-pill', main).addEventListener('click', (e) => { e.stopPropagation(); togglePop(); });
+    document.addEventListener('click', (e) => { if (!pop.hidden && !e.target.closest('.mc-lay-wrap') && !e.target.closest('#mc-me-pill')) { pop.hidden = true; layBtn.setAttribute('aria-expanded', 'false'); } });
+    $('#mc-pop-side', main).addEventListener('click', () => { toggleLeft(); pop.hidden = true; });
+    $('#mc-pop-rail', main).addEventListener('click', () => { toggleRight(); pop.hidden = true; });
+    $('#mc-pop-dense', main).addEventListener('click', () => { toggleDense(); pop.hidden = true; });
+    $('#mc-pop-theme', main).addEventListener('click', () => { toggleTheme(); pop.hidden = true; });
+    $('#mc-pop-health', main).addEventListener('click', () => { pop.hidden = true; openHealthModal(); });
+    $('#mc-pop-help', main).addEventListener('click', () => { pop.hidden = true; openShortcutsModal(); });
+
+    window.addEventListener('keydown', (e) => {
+      if (!adminUser || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
+      if (e.key === '[') toggleLeft();
+      else if (e.key === ']') toggleRight();
+    });
+
     armIdleLogout(main);
     const ws = $('#admin-workspace', main);
     ws.addEventListener('invalid', (e) => { const el = e.target; const lab = (el.closest('label')?.firstChild?.textContent || el.name || 'A field').trim(); toast(lab + ': ' + (el.validationMessage || 'please check this field.')); }, true);
+
+    renderRightRail();
+    sb.from('events').select('id,title,start_at,venue,status').order('start_at', { ascending: false }).limit(60).then((r) => {
+      if (!r.error && Array.isArray(r.data)) updateChrome({ events: r.data });
+    }, () => {});
   }
 
   /* ---------- router: #/section/sub?key=value ---------- */
@@ -822,8 +1007,10 @@
     document.body.classList.remove('mc-studio-active');
     const t = $('#admin-page-title'), w = $('#admin-workspace');
     if (t) t.textContent = title;
+    const subEl = $('#mc-page-sub');
+    if (subEl) subEl.textContent = title === 'Dashboard' ? 'Overview' : 'Workspace';
     if (w) w.innerHTML = html;
-    const a = $('#mc-page-actions'); if (a) a.innerHTML = actions;
+    const a = $('#mc-page-actions'); if (a) { a.innerHTML = actions; a.style.display = actions ? 'flex' : 'none'; }
     const r = $('#admin-result'); if (r) r.innerHTML = '';
     document.title = `${title} · Mission Control`;
   }
@@ -1202,6 +1389,7 @@
   };
   MC.renderAdminTab = () => render();
   MC.refresh = () => render();
+  MC.updateChrome = updateChrome;
 
   async function startApp(main) {
     renderShell(main);
