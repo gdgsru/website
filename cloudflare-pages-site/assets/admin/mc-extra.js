@@ -992,6 +992,33 @@
         if (note) note.textContent = dirty ? 'You have unsaved visibility changes.' : 'All changes saved.';
       };
 
+      const saveNow = async (silentBtn = false) => {
+        const note = $('#pv-dirty-note', ws);
+        const btn = $('#pv-save-btn', ws);
+        if (note) note.textContent = 'Saving changes to Supabase…';
+        if (btn && !silentBtn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+        try {
+          const payload = { pages: { ...state }, message: hiddenMsg.trim(), updated_at: new Date().toISOString() };
+          const [r1, r2] = await Promise.all([
+            upsertSetting('page_visibility', payload),
+            upsertSetting('leaderboard_enabled', !!state.leaderboard)
+          ]);
+          if (r1?.error) throw r1.error;
+          if (r2?.error) throw r2.error;
+          await audit('update', 'site_settings', 'page_visibility');
+          dirty = false;
+          if (note) note.textContent = '✓ Saved — live on the public website.';
+          adminMessage('Page visibility updated live on the main website.', true);
+        } catch (err) {
+          dirty = true;
+          const m = authErrorText(err) || 'Could not save page visibility.';
+          if (note) note.textContent = '⚠ Save failed: ' + m;
+          adminMessage(m);
+        } finally {
+          if (btn && !silentBtn) { btn.disabled = false; btn.textContent = 'Save visibility settings'; }
+        }
+      };
+
       $$('[data-pv-toggle]', ws).forEach((chk) => {
         chk.addEventListener('change', () => {
           const key = chk.dataset.pvToggle;
@@ -1002,6 +1029,7 @@
           if (card) card.classList.toggle('is-hidden', !chk.checked);
           if (badge) badge.textContent = chk.checked ? 'Public' : 'Hidden';
           syncUi();
+          saveNow(true);
         });
       });
 
@@ -1014,35 +1042,15 @@
       $('#pv-all-on', ws)?.addEventListener('click', () => {
         allItems.forEach(([k]) => { state[k] = true; });
         dirty = true; draw();
+        $('#pv-save-btn')?.click();
       });
       $('#pv-all-off', ws)?.addEventListener('click', () => {
         allItems.forEach(([k]) => { state[k] = false; });
         dirty = true; draw();
+        $('#pv-save-btn')?.click();
       });
 
-      $('#pv-save-btn', ws)?.addEventListener('click', async (e) => {
-        const btn = e.currentTarget;
-        btn.disabled = true;
-        btn.textContent = 'Saving…';
-        try {
-          const payload = { pages: { ...state }, message: hiddenMsg.trim(), updated_at: new Date().toISOString() };
-          const [r1, r2] = await Promise.all([
-            upsertSetting('page_visibility', payload),
-            upsertSetting('leaderboard_enabled', !!state.leaderboard)
-          ]);
-          if (r1?.error) throw r1.error;
-          if (r2?.error) throw r2.error;
-          await audit('update', 'site_settings', 'page_visibility');
-          dirty = false;
-          syncUi();
-          adminMessage('Page visibility updated on the main website.', true);
-        } catch (err) {
-          adminMessage(authErrorText(err) || 'Could not save page visibility.');
-        } finally {
-          btn.disabled = false;
-          btn.textContent = 'Save visibility settings';
-        }
-      });
+      $('#pv-save-btn', ws)?.addEventListener('click', () => saveNow(false));
     };
 
     draw();
