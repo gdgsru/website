@@ -236,8 +236,27 @@
     }
     return text || 'The request could not be completed. Please try again.';
   }
-  async function audit(action, table, record) { try { await sb.from('audit_logs').insert({ actor_id: adminUser?.id || null, action, table_name: table, record_id: String(record || '') }); } catch { /* RLS is the authority; this log is supplementary. */ } }
-  async function upsertSetting(key, value) { return await sb.from('site_settings').upsert({ key, value, updated_at: new Date().toISOString(), updated_by: adminUser.id }, { onConflict: 'key' }); }
+  const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
+  let adminAccess = { isOwner: false, permissions: {}, displayName: '' };
+  const can = (perm) => {
+    if (!perm) return true;
+    if (adminAccess.isOwner) return true;
+    return !!adminAccess.permissions?.[perm];
+  };
+  function setAdminAccess(chk, user) {
+    adminAccess = {
+      isOwner: chk?.is_owner !== false && (chk?.is_owner === true || !chk?.permissions || Object.keys(chk.permissions || {}).length === 0),
+      permissions: (chk && typeof chk.permissions === 'object' && chk.permissions) || {},
+      displayName: (chk && chk.display_name) || user?.name || ''
+    };
+    if (chk?.is_owner === false) adminAccess.isOwner = false;
+    MC.isOwner = adminAccess.isOwner;
+    MC.permissions = adminAccess.permissions;
+    MC.can = can;
+  }
+
+  async function audit(action, table, record) { try { await sb.from('audit_logs').insert({ actor_id: isUuid(adminUser?.id) ? adminUser.id : null, action, table_name: table, record_id: String(record || '') }); } catch { /* RLS is the authority; this log is supplementary. */ } }
+  async function upsertSetting(key, value) { const payload = { key, value, updated_at: new Date().toISOString() }; if (isUuid(adminUser?.id)) payload.updated_by = adminUser.id; return await sb.from('site_settings').upsert(payload, { onConflict: 'key' }); }
 
   /* ---------- Storage buckets auto-provisioning & resilient uploads ---------- */
   const BUCKET_DEFS = {
@@ -390,7 +409,7 @@
     try { await fn(); } catch (e) { console.error(e); toast(authErrorText(e) || 'Could not save. Please try again.'); }
     finally { if (btn?.isConnected) { btn.disabled = false; btn.textContent = label; } }
   }
-  const MC_BUILD = '20261028-5';
+  const MC_BUILD = '20261221-rbac1';
   const loadScriptOnce = (src) => new Promise((resolve, reject) => { const versioned = src + '?v=' + MC_BUILD; if ([...document.scripts].some((x) => x.src.includes(src.split('/').pop().split('?')[0]) && x.src.includes(MC_BUILD))) return resolve(); const el = document.createElement('script'); el.src = versioned; el.onload = resolve; el.onerror = () => reject(new Error('Could not load ' + versioned)); document.head.appendChild(el); });
 
   async function verifyAdminAccess(user) {
@@ -434,6 +453,7 @@
         if (location.hash.includes('access_token=')) {
           history.replaceState({}, '', `${location.pathname}#/overview`);
         }
+        setAdminAccess(chk, session.user);
         adminUser = session.user; MC.user = adminUser;
         startApp(main);
         return;
@@ -570,6 +590,7 @@
         resultEl.innerHTML = msg('Access denied. This account is not whitelisted for Mission Control.');
         return;
       }
+      setAdminAccess(chk, r.data.user);
       adminUser = r.data.user; MC.user = adminUser;
       startApp(main);
     });
@@ -610,6 +631,7 @@
     ]],
     ['Events', [
       ['events', 'Events', 'calendar'],
+      ['registrations', 'Registrations', 'idcard'],
       ['attendance', 'Attendance', 'check']
     ]],
     ['Certificates & passes', [
@@ -627,14 +649,36 @@
     ]],
     ['Admin', [
       ['leaderboard', 'Leaderboard', 'trophy'],
+      ['access', 'Access & Roles', 'key'],
       ['settings', 'Settings', 'settings']
     ]]
   ];
+  const PERM_FOR = {
+    overview: null,
+    audit: 'audit',
+    'easter-eggs': 'easter_eggs',
+    events: 'events',
+    registrations: 'registrations',
+    attendance: 'attendance',
+    certificates: 'certificates',
+    badges: 'badges',
+    'member-profiles': 'member_profiles',
+    announcement: 'announcement',
+    'blog-series': 'blog',
+    blog: 'blog',
+    projects: 'projects',
+    resources: 'resources',
+    team: 'team',
+    leaderboard: 'leaderboard',
+    access: 'access',
+    settings: 'settings'
+  };
   const TITLES = Object.fromEntries(NAV.flatMap(([, items]) => items.map(([id, label]) => [id, label])));
   TITLES.announcement = 'Announcement bar';
   const MODULE_FOR = {
     overview: 'mc-overview.js',
     events: 'mc-content.js',
+    registrations: 'mc-registrations.js',
     blog: 'mc-content.js',
     'blog-series': 'mc-content.js',
     projects: 'mc-content.js',
@@ -643,6 +687,7 @@
     badges: 'mc-extra.js',
     leaderboard: 'mc-extra.js',
     announcement: 'mc-extra.js',
+    access: 'mc-access.js',
     settings: 'mc-extra.js',
     audit: 'mc-extra.js',
     'easter-eggs': 'mc-easter.js',
@@ -666,24 +711,28 @@
     </div>
   </a>
   <nav aria-label="Sections" class="mc-rail-nav">
-    ${NAV.map(([g, items]) => `
+    ${NAV.map(([g, items]) => {
+      const visible = items.filter(([id]) => can(PERM_FOR[id]));
+      if (!visible.length) return '';
+      return `
       <div class="mc-navgroup">
         ${g ? `<p class="mc-navgroup-title">${esc(g)}</p>` : ''}
-        ${items.map(([id, label, ic]) => `
+        ${visible.map(([id, label, ic]) => `
           <a href="#/${id}" data-nav="${id}" class="mc-nav-link">
             ${icon(ic, 'mc-nav-i')}
             <span class="mc-nav-text">${esc(label)}</span>
           </a>
         `).join('')}
       </div>
-    `).join('')}
+    `;
+    }).join('')}
   </nav>
   <div class="mc-rail-foot">
     <a href="/" target="_blank" rel="noopener" class="mc-rail-ext" title="Open public chapter website in new tab">${icon('ext')}<span>View Public Site</span></a>
     <div class="mc-admin-profile">
       <div class="mc-admin-avatar" title="${esc(email)}">${esc(initial)}</div>
       <div class="mc-admin-info">
-        <b class="mc-admin-role">Organizer</b>
+        <b class="mc-admin-role">${adminAccess.isOwner ? 'Owner' : 'Organizer'}</b>
         <small class="mc-admin-email" title="${esc(email)}">${esc(email || 'organizer@sru.edu.in')}</small>
       </div>
       <button type="button" id="mc-signout" class="mc-signout-btn" title="Sign out of Mission Control" aria-label="Sign out">${icon('out')}</button>
@@ -789,6 +838,10 @@
     if (route.tab !== 'attendance' && route.tab !== 'certificates') { const b = $('#mc-eventbar'); if (b) b.remove(); }
     MC.rendering = true; drawer.close(true); MC.rendering = false;
     const label = TITLES[route.tab];
+    if (!can(PERM_FOR[route.tab])) {
+      setWorkspace('Access Restricted', `<div class="mc-card" style="max-width:540px;padding:24px"><h2 style="margin:0 0 8px">You don’t have access to ${esc(label)}</h2><p class="muted" style="margin:0 0 16px">Ask a Mission Control Owner to grant you the <b>${esc(label)}</b> permission checkbox in Access &amp; Roles.</p><a class="button-outline" href="#/overview">Back to Overview</a></div>`);
+      return;
+    }
     setWorkspace(label, '<div class="mc-loading" role="status"><i></i><i></i><i></i><span>Loading</span></div>');
     try {
       const mod = MODULE_FOR[route.tab];
@@ -1177,6 +1230,7 @@
           resetToBaseClient();
           return renderLogin(main, 'Access denied. This Auth0 account is not whitelisted for Mission Control.');
         }
+        setAdminAccess(chk, a0User);
         adminUser = a0User; MC.user = adminUser;
         await startApp(main);
         return;
@@ -1195,6 +1249,7 @@
       manualSignOut = false;
       return renderLogin(main, 'Access denied. This account is not whitelisted for Mission Control.');
     }
+    setAdminAccess(chk, session.user);
     adminUser = session.user; MC.user = adminUser;
     if (recovering) return renderPasswordUpdate(main);
     await startApp(main);
