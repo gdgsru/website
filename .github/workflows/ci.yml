@@ -1,0 +1,74 @@
+name: Site CI Checks
+
+on:
+  push:
+    branches: [main, reveal-wait-content]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: JS syntax check (site + worker)
+        run: |
+          set -e
+          find cloudflare-pages-site -type f -name '*.js' ! -path '*/vendor/*' -print0 | xargs -0 -n1 node --check
+          node --check worker.js
+
+      - name: Audit HTML links, security attrs, and asset version consistency
+        run: |
+          node - <<'EOF'
+          const fs = require('fs');
+          const path = require('path');
+          const root = path.resolve('cloudflare-pages-site');
+          const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
+            const p = path.join(d, e.name);
+            return e.isDirectory() ? walk(p) : [p];
+          });
+          const htmlFiles = walk(root).filter((f) => f.endsWith('.html'));
+          const errors = [];
+          const versions = {};
+
+          for (const f of htmlFiles) {
+            const rel = path.relative(root, f).replace(/\\/g, '/');
+            const txt = fs.readFileSync(f, 'utf8');
+
+            for (const m of txt.matchAll(/(?:href|src)\s*=\s*["'](\/[^"'#?]+)(?:\?([^"']*))?["']/g)) {
+              const ref = m[1];
+              const ver = m[2] || '(none)';
+              if (/^\/(assets\/css|assets\/js)\//.test(ref)) {
+                (versions[ref] ||= new Set()).add(ver);
+              }
+              if (ref.startsWith('/api/') || ref.startsWith('/u/') || (ref.startsWith('/blog/') && ref.length > 6) || (ref.startsWith('/events/') && !['/events/', '/events/register/'].includes(ref))) continue;
+              let t = path.join(root, ref.slice(1));
+              if (ref === '/') t = path.join(root, 'index.html');
+              else if (ref.endsWith('/')) t = path.join(root, ref.slice(1), 'index.html');
+              if (!fs.existsSync(t) && !fs.existsSync(t + '.html')) {
+                errors.push(`Missing local ref: ${rel} -> ${ref}`);
+              }
+            }
+
+            for (const m of txt.matchAll(/<a\b[^>]*target\s*=\s*["']_blank["'][^>]*>/gi)) {
+              if (!/rel\s*=\s*["'][^"']*noopener/i.test(m[0])) {
+                errors.push(`target="_blank" missing noopener: ${rel}: ${m[0].slice(0, 80)}`);
+              }
+            }
+          }
+
+          for (const [asset, vers] of Object.entries(versions)) {
+            if (vers.size > 1) errors.push(`Version mismatch for ${asset}: ${[...vers].join(' | ')}`);
+          }
+
+          if (errors.length) {
+            console.error(errors.join('\n'));
+            process.exit(1);
+          }
+          console.log(`Checked ${htmlFiles.length} HTML files: all checks passed.`);
+          EOF

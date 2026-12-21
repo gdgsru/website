@@ -1,5 +1,18 @@
 -- GDG SRU production schema (Supabase/PostgreSQL)
--- Run once in Supabase SQL Editor on a fresh project. Policies are intentionally created once, not a repeatable migration. Review before production use.
+-- Run once in Supabase SQL Editor on a FRESH project ONLY.
+-- Do NOT re-run on an existing database (older view definitions trigger ERROR 42P16).
+-- After running this base script on a fresh project, also apply these newer migrations in order:
+--   1. supabase/migrations/20261023130000_certificate_redesign.sql
+--   2. supabase/migrations/20261023130100_certificate_rls.sql
+--   3. supabase/migrations/20261025120000_easter_egg_hunt.sql
+--   4. supabase/migrations/20261025130000_easter_egg_wheel.sql
+--   5. supabase/migrations/20261025140000_easter_egg_console.sql
+--   6. supabase/migrations/20261027120000_member_profiles.sql
+--   7. supabase/migrations/20261028090000_member_profiles_admin.sql
+--   8. supabase/migrations/20261028210000_member_profiles_editor.sql
+--   9. supabase/migrations/20261028213000_resolve_linter_advisories.sql
+--  10. supabase/migrations/20261215120000_event_registrations.sql
+-- Policies are intentionally created once, not a repeatable migration. Review before production use.
 create extension if not exists pgcrypto with schema extensions;
 
 -- Private administrator allowlist. Never expose this table to anonymous visitors.

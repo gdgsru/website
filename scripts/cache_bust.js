@@ -1,12 +1,13 @@
-// Cache-bust all script and css tags in HTML pages
+// Cache-bust script and CSS asset tags consistently across all HTML pages.
+// Usage: node scripts/cache_bust.js [version-tag]
 const fs = require('fs');
 const path = require('path');
-const VER = '20261029-liveeggs3';
-const MESH_VER = '20261025-bento3';
 
+const now = new Date();
+const defaultTag = `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, '0')}${String(now.getUTCDate()).padStart(2, '0')}-1`;
+const VER = process.argv[2] || defaultTag;
 const root = path.join(__dirname, '..', 'cloudflare-pages-site');
 
-// Find all HTML files
 function findHtml(dir) {
   let results = [];
   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -21,31 +22,17 @@ function findHtml(dir) {
 }
 
 const files = findHtml(root);
-console.log(`Found ${files.length} HTML files`);
+const assetPattern = /((?:src|href)="\/(?:assets\/js|assets\/css)\/[^"?]+?)(\?[^"]*)?"/g;
 
-const scriptPattern = /src="(\/assets\/js\/[^"?]+?)(\?[^"]*)?"/g;
-const navCssPattern = /href="(\/assets\/css\/site-nav\.css)(\?[^"]*)?"/g;
-
+let updated = 0;
 for (const file of files) {
-  let content = fs.readFileSync(file, 'utf-8');
-  let changed = false;
-  
-  content = content.replace(scriptPattern, (match, scriptPath, existingQuery) => {
-    const ver = scriptPath.includes('config-loader') ? MESH_VER : VER;
-    const newSrc = `src="${scriptPath}?v=${ver}"`;
-    if (match !== newSrc) changed = true;
-    return newSrc;
-  });
-
-  content = content.replace(navCssPattern, (match, cssPath) => {
-    const newHref = `href="${cssPath}?v=${VER}"`;
-    if (match !== newHref) changed = true;
-    return newHref;
-  });
-  
-  if (changed) {
-    fs.writeFileSync(file, content);
+  const orig = fs.readFileSync(file, 'utf8');
+  const next = orig.replace(assetPattern, `$1?v=${VER}"`);
+  if (next !== orig) {
+    fs.writeFileSync(file, next, 'utf8');
     console.log(`Updated: ${path.relative(root, file)}`);
+    updated++;
   }
 }
-console.log('Done.');
+
+console.log(`Cache-busted ${updated} of ${files.length} HTML files with v=${VER}.`);

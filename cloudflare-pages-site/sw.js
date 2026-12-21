@@ -1,12 +1,13 @@
 /* GDG SRU · Campus Service Worker (Offline Resilience & PWA)
    Caches core shells and assets for seamless offline browsing on campus Wi-Fi.
 */
-const CACHE_NAME = 'gdg-sru-v73';
+const CACHE_NAME = 'gdg-sru-v74';
 const CORE_SHELLS = [
   '/',
   '/index.html',
   '/events/',
   '/events/register/',
+  '/event.html',
   '/team/',
   '/blog/',
   '/join/',
@@ -16,6 +17,8 @@ const CORE_SHELLS = [
   '/leaderboard/',
   '/resources/',
   '/privacy/',
+  '/easter-eggs/',
+  '/wheel/',
   '/favicon.svg',
   '/assets/brand/gdg-logo.svg',
   '/manifest.webmanifest',

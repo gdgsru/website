@@ -2,76 +2,82 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://gdgsru.pages.dev/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://gdgsru.pages.dev/events/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://gdgsru.pages.dev/events/register/</loc>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://gdgsru.pages.dev/team/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://gdgsru.pages.dev/blog/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://gdgsru.pages.dev/join/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://gdgsru.pages.dev/certificates/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://gdgsru.pages.dev/verify/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://gdgsru.pages.dev/leaderboard/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://gdgsru.pages.dev/resources/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://gdgsru.pages.dev/member-badge/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://gdgsru.pages.dev/privacy/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
     <loc>https://gdgsru.pages.dev/easter-eggs/</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-12-21</lastmod>
   </url>
   <url>
     <loc>https://gdgsru.pages.dev/wheel/</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-12-21</lastmod>
   </url>
 </urlset>
