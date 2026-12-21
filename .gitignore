@@ -20,8 +20,12 @@ sections_*.txt
 tmp_chrome/
 scratch/
 
-# Member pass pipeline: never commit raw sheet exports
+# Member pass pipeline: never commit raw sheet exports or generated SQL seeds
 verified_responses.csv
+build/
+
+# Supabase CLI local temp state
+supabase/.temp/
 
 # OS metadata
 .DS_Store
