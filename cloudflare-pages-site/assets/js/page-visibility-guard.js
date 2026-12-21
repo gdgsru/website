@@ -21,6 +21,9 @@
       if (!raw || typeof raw.pages !== 'object' || raw.pages[pageKey] !== false) return;
       const msg = (typeof raw.message === 'string' && raw.message.trim()) ||
         'This page is currently turned off by the chapter team. Check back soon or return home.';
+      let robots = document.querySelector('meta[name="robots"]');
+      if (!robots) { robots = document.createElement('meta'); robots.name = 'robots'; document.head.appendChild(robots); }
+      robots.setAttribute('content', 'noindex,nofollow');
       document.body.innerHTML = `<main style="min-height:100vh;display:grid;place-items:center;padding:24px;background:#f8fafc;font-family:Inter,system-ui,sans-serif">
         <section style="max-width:520px;width:100%;padding:36px 28px;border:1px solid #e2e8f0;border-radius:16px;background:#fff;color:#0f172a;text-align:center;box-shadow:0 8px 28px rgba(15,23,42,.06)">
           <div style="display:inline-block;padding:4px 12px;border-radius:999px;background:#fef7e0;color:#b06000;font-size:12px;font-weight:700;margin-bottom:14px">Temporarily Unavailable</div>

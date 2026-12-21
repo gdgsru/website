@@ -449,6 +449,14 @@
     const mount = $('main') || $('#app') || document.body;
     if (!mount) return true;
     document.body.dataset.pageHidden = key;
+    if (!document.querySelector('meta[name="robots"]')) {
+      const m = document.createElement('meta');
+      m.name = 'robots';
+      m.content = 'noindex,nofollow';
+      document.head.appendChild(m);
+    } else {
+      document.querySelector('meta[name="robots"]').setAttribute('content', 'noindex,nofollow');
+    }
     mount.innerHTML = `<section style="max-width:560px;margin:clamp(64px,12vh,120px) auto;padding:36px 28px;border:1px solid rgba(15,23,42,.12);border-radius:16px;background:var(--cd,#fff);color:var(--ink,#111827);text-align:center;box-shadow:0 8px 28px rgba(15,23,42,.06);font-family:inherit">
       <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:#fef7e0;color:#b06000;font-size:12px;font-weight:700;margin-bottom:14px">Temporarily Unavailable</div>
       <h1 style="margin:0 0 10px;font-size:26px;font-weight:700;letter-spacing:-0.02em;color:inherit">Page not currently public</h1>
@@ -465,7 +473,7 @@
       if (isPageVisible(key, currentSettings)) return;
       paths.forEach((p) => {
         $$(`a[href="${p}"], a[href^="${p}?"], [data-menu-page="${key}"]`).forEach((el) => {
-          if (el.closest('header, nav, #mo, .menu-overlay, footer')) el.style.display = 'none';
+          if (el.closest('header, nav, #mo, .menu-overlay, footer')) el.style.setProperty('display', 'none', 'important');
         });
       });
     });

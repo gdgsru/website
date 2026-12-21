@@ -932,6 +932,10 @@ body.mc-app .co-actions button.button:hover {
 }
 body.mc-app .button-outline,
 body.mc-app button.button-outline {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
   height: 36px !important;
   min-height: 36px !important;
   padding: 0 13px !important;
@@ -941,6 +945,7 @@ body.mc-app button.button-outline {
   color: var(--ink) !important;
   font-size: 13px !important;
   font-weight: 500 !important;
+  text-decoration: none !important;
   box-shadow: var(--sh-xs) !important;
   transform: none !important;
 }
