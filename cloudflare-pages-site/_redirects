@@ -7,15 +7,13 @@
 /certificates /certificates/ 301
 /verify /verify/ 301
 /leaderboard /leaderboard/ 301
-# Members page and public directory hidden until post-launch feature release
-/members/ / 302
-/members / 302
-/profiles / 302
-/directory / 302
-/u / 302
-/u/* / 302
-/profile / 302
-/profile.html / 302
+# Member Profiles & Directory (controlled live via Mission Control -> Page Visibility)
+/members /members/ 301
+/profiles /members/ 301
+/directory /members/ 301
+/u /members/ 302
+/u/:handle /profile.html?u=:handle 200
+/profile /profile.html 301
 /resources /resources/ 301
 /perks /resources/ 301
 /projects /projects/ 301
