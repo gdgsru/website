@@ -135,8 +135,8 @@
     if (!value) return { date: 'TBA', time: 'TBA' };
     try {
       const d = new Date(value);
-      const date = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: timezone }).format(d).toUpperCase();
-      const time = new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(d).toUpperCase() + ' IST';
+      const date = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: timezone }).format(d);
+      const time = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: timezone }).format(d) + ' IST';
       return { date, time };
     } catch {
       return { date: 'TBA', time: 'TBA' };
@@ -243,31 +243,31 @@
     ctx.strokeStyle = '#34a853'; ctx.beginPath(); ctx.moveTo(25, 5); ctx.lineTo(36, 13); ctx.stroke();
     ctx.restore();
 
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    ctx.font = '700 15px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillText('GDG ON CAMPUS · SR UNIVERSITY', tx + 96, ty + 58);
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.font = '600 17px "Google Sans Flex", "Google Sans", system-ui, sans-serif';
+    ctx.fillText('GDG on Campus · SR University', tx + 96, ty + 59);
 
-    // ADMIT ONE stamp pill
-    ctx.strokeStyle = 'rgba(134, 239, 172, 0.55)';
-    ctx.fillStyle = 'rgba(52, 168, 83, 0.16)';
+    // Admit one stamp pill
+    ctx.strokeStyle = 'rgba(134, 239, 172, 0.5)';
+    ctx.fillStyle = 'rgba(52, 168, 83, 0.18)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(seamX - 180, ty + 36, 142, 34, 6);
+    ctx.roundRect(seamX - 160, ty + 36, 122, 34, 17);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#86efac';
-    ctx.font = '800 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.font = '600 14px "Google Sans Flex", "Google Sans", system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('ADMIT ONE', seamX - 109, ty + 58);
+    ctx.fillText('Admit one', seamX - 99, ty + 58);
     ctx.textAlign = 'left';
 
     // Category tag + Title
     ctx.fillStyle = '#93c5fd';
-    ctx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillText(String(category || 'EVENT PASS').toUpperCase(), tx + 42, ty + 114);
+    ctx.font = '600 15px "Google Sans Flex", "Google Sans", system-ui, sans-serif';
+    ctx.fillText(String(category || 'Event pass'), tx + 42, ty + 114);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = '800 34px "Google Sans", system-ui, -apple-system, sans-serif';
+    ctx.font = '700 34px "Google Sans Flex", "Google Sans", system-ui, sans-serif';
     const titleLines = wrapLines(ctx, title, seamX - tx - 86, 2);
     titleLines.forEach((line, i) => ctx.fillText(line, tx + 42, ty + 158 + i * 44));
 
@@ -278,11 +278,11 @@
     ctx.beginPath(); ctx.moveTo(tx + 42, row1Y); ctx.lineTo(seamX - 38, row1Y); ctx.stroke();
 
     const drawStubField = (lbl, val, x, y, maxW) => {
-      ctx.fillStyle = 'rgba(148,163,184,0.88)';
-      ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillText(lbl.toUpperCase(), x, y);
+      ctx.fillStyle = 'rgba(203,213,225,0.76)';
+      ctx.font = '500 13px "Google Sans Flex", "Google Sans", system-ui, sans-serif';
+      ctx.fillText(lbl, x, y);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '700 19px "Google Sans", system-ui, -apple-system, sans-serif';
+      ctx.font = '600 19px "Google Sans Flex", "Google Sans", system-ui, sans-serif';
       let out = String(val || '—');
       while (ctx.measureText(out).width > maxW && out.length > 4) out = out.slice(0, -2) + '…';
       ctx.fillText(out, x, y + 26);
@@ -300,21 +300,21 @@
     drawStubField('Attendee', attendee, tx + 510, row2Y + 26, 250);
 
     const row3Y = row2Y + 78;
-    ctx.fillStyle = 'rgba(148,163,184,0.8)';
-    ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillText(rollNo ? `ROLL: ${rollNo}   ·   ${email}` : email, tx + 42, row3Y + 12);
+    ctx.fillStyle = 'rgba(203,213,225,0.82)';
+    ctx.font = '500 14px "Google Sans Flex", "Google Sans", system-ui, sans-serif';
+    ctx.fillText(rollNo ? `Roll ${rollNo}  ·  ${email}` : email, tx + 42, row3Y + 12);
     if (speaker) {
       ctx.textAlign = 'right';
-      ctx.fillText(String(speaker).toUpperCase(), seamX - 38, row3Y + 12);
+      ctx.fillText(String(speaker), seamX - 38, row3Y + 12);
       ctx.textAlign = 'left';
     }
 
     // Right Tear-Off Stub Content
     const stubCx = seamX + (tx + tw - seamX) / 2;
     ctx.fillStyle = '#64748b';
-    ctx.font = '800 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.font = '600 14px "Google Sans Flex", "Google Sans", system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('CHECK-IN STUB', stubCx, ty + 54);
+    ctx.fillText('Check-in stub', stubCx, ty + 54);
 
     // QR frame
     const qrSize = 200;
@@ -352,7 +352,7 @@
     ctx.roundRect(stubCx - 108, ty + 308, 216, 36, 8);
     ctx.fill();
     ctx.fillStyle = '#1a73e8';
-    ctx.font = '800 17px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.font = '600 16.5px "Google Sans Code", ui-monospace, monospace';
     ctx.fillText(code, stubCx, ty + 332);
 
     // Decorative barcode
@@ -365,8 +365,8 @@
     });
 
     ctx.fillStyle = '#64748b';
-    ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillText('SCAN AT ENTRY DESK', stubCx, ty + 422);
+    ctx.font = '500 12.5px "Google Sans Flex", "Google Sans", system-ui, sans-serif';
+    ctx.fillText('Scan at entry desk', stubCx, ty + 422);
     ctx.textAlign = 'left';
 
     ctx.restore();
@@ -558,8 +558,8 @@
               <div class="reg-bp-grid-bg" aria-hidden="true"></div>
               <div class="reg-bp-content">
                 <div class="reg-bp-topbar">
-                  <div class="reg-bp-brand">${gdgMark}<span>GDG ON CAMPUS · SR UNIVERSITY</span></div>
-                  <span class="reg-bp-admit">${passData.already_registered ? 'PASS ACTIVE' : 'ADMIT ONE'}</span>
+                  <div class="reg-bp-brand">${gdgMark}<span>GDG on Campus · SR University</span></div>
+                  <span class="reg-bp-admit">${passData.already_registered ? 'Pass active' : 'Admit one'}</span>
                 </div>
 
                 <div class="reg-bp-headline">
@@ -588,11 +588,11 @@
             <div class="reg-bp-perf" aria-hidden="true"></div>
 
             <aside class="reg-bp-stub">
-              <span class="reg-bp-stub-label">CHECK-IN STUB</span>
+              <span class="reg-bp-stub-label">Check-in stub</span>
               ${qrHtml ? `<div class="reg-bp-qr" title="Scan at check-in desk">${qrHtml}</div>` : ''}
               <strong class="reg-bp-code">${esc(code)}</strong>
               <div class="reg-bp-barcode" aria-hidden="true"></div>
-              <span class="reg-bp-scan">SCAN AT ENTRY DESK</span>
+              <span class="reg-bp-scan">Scan at entry desk</span>
             </aside>
           </article>
         </div>
@@ -984,7 +984,7 @@
       const heading = root.querySelector('[data-reg-h1], .page-intro h1');
       const lead = root.querySelector('[data-reg-lead], .page-intro .lead');
       const switchSlot = root.querySelector('[data-reg-header-switch]');
-      if (eyebrow) eyebrow.textContent = `${String(ev.category || 'EVENT').toUpperCase()} · ${passMode ? 'DIGITAL PASS' : 'REGISTRATION'}`;
+      if (eyebrow) eyebrow.textContent = `${ev.category || 'Event'} · ${passMode ? 'Digital pass' : 'Registration'}`;
       if (heading) heading.innerHTML = passMode ? `You&#39;re <em>in.</em>` : `Reserve your <em>seat.</em>`;
       if (lead) {
         lead.textContent = passMode

@@ -242,7 +242,7 @@
     if (_regScriptPromise) return _regScriptPromise;
     _regScriptPromise = new Promise((resolve) => {
       const s = document.createElement('script');
-      s.src = '/assets/js/event-register.js?v=20261221-tkt1';
+      s.src = '/assets/js/event-register.js?v=20261221-font1';
       s.async = true;
       s.onload = () => resolve(!!window.GDGEventRegister);
       s.onerror = () => resolve(false);
