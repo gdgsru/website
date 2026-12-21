@@ -147,45 +147,69 @@
 .reg-btn-link{background:transparent;color:var(--mut);padding:8px 6px;font-size:13.5px}
 .reg-btn-link:hover{color:var(--ink);text-decoration:underline}
 
-/* Centered Collectible Boarding-Pass QR Ticket */
-.reg-pass-stage{max-width:780px;margin:0 auto}
-.reg-ticket{position:relative;overflow:hidden}
-.reg-ticket-stripe{height:5px;background:linear-gradient(90deg,#4285f4 25%,#ea4335 25% 50%,#fbbc04 50% 75%,#34a853 75%)}
-.reg-ticket-top.is-obsidian{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;padding:28px 30px 26px;background:linear-gradient(135deg,#0f172a 0%,#172554 68%,#111827 100%);color:#fff;overflow:hidden}
-.reg-ticket-top-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:26px 26px;pointer-events:none}
-.reg-ticket-hero,.reg-ticket-qr-wrap{position:relative;z-index:1}
-@media(max-width:640px){.reg-ticket-top.is-obsidian{grid-template-columns:1fr;text-align:center;padding:22px 20px}}
-.reg-ticket-pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-@media(max-width:640px){.reg-ticket-pills{justify-content:center}}
-.reg-ticket-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:rgba(52,168,83,.22);border:1px solid rgba(134,239,172,.3);color:#86efac;font:700 11px/1 var(--f-mono,monospace);letter-spacing:.06em;text-transform:uppercase}
-.reg-ticket-cat{display:inline-flex;align-items:center;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.9);font:700 11px/1 var(--f-mono,monospace);text-transform:uppercase;letter-spacing:.05em}
-.reg-ticket-top.is-obsidian .reg-ticket-hero h3{margin:0 0 8px;font-size:clamp(22px,2.8vw,30px);line-height:1.15;letter-spacing:-.025em;color:#fff!important}
-.reg-ticket-top.is-obsidian .reg-ticket-when{margin:0;color:rgba(255,255,255,.82)!important;font-size:14.5px;font-weight:500}
+/* Centered Two-Part Event Ticket / Boarding Pass */
+.reg-pass-stage{max-width:940px;margin:0 auto}
+.reg-pass-wrap-outer{display:grid;gap:18px}
+.reg-ticket-shadow{filter:drop-shadow(0 20px 36px rgba(15,23,42,.18))}
+.reg-boarding-pass{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 0 264px;border-radius:22px;overflow:hidden;
+  --seam-x:calc(100% - 264px);
+  -webkit-mask-image:radial-gradient(circle 15px at var(--seam-x) 0,transparent 14.5px,#000 15px),radial-gradient(circle 15px at var(--seam-x) 100%,transparent 14.5px,#000 15px);
+  -webkit-mask-composite:destination-in;
+  mask-image:radial-gradient(circle 15px at var(--seam-x) 0,transparent 14.5px,#000 15px),radial-gradient(circle 15px at var(--seam-x) 100%,transparent 14.5px,#000 15px);
+  mask-composite:intersect}
 
-.reg-ticket-qr-wrap{display:flex;flex-direction:column;align-items:center;gap:7px}
-.reg-ticket-qr{width:136px;height:136px;padding:9px;border-radius:16px;background:#fff;box-shadow:0 12px 28px rgba(0,0,0,.35)}
-.reg-ticket-qr svg{width:100%;height:100%;display:block}
-.reg-ticket-qr-wrap span{font:700 10px/1 var(--f-mono,monospace);letter-spacing:.12em;color:rgba(255,255,255,.72)}
+.reg-bp-main{position:relative;background:linear-gradient(145deg,#0c1220 0%,#132145 64%,#0d1424 100%);color:#fff;overflow:hidden}
+.reg-bp-stripe{position:absolute;inset:0 auto 0 0;width:7px;background:linear-gradient(180deg,#4285f4 25%,#ea4335 25% 50%,#fbbc04 50% 75%,#34a853 75%);z-index:2}
+.reg-bp-grid-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:24px 24px;pointer-events:none}
+.reg-bp-content{position:relative;z-index:1;padding:24px 28px 22px 34px;display:flex;flex-direction:column;gap:16px}
 
-.reg-ticket-seam{position:relative;height:24px;display:flex;align-items:center}
-.reg-ticket-seam span{display:block;width:100%;border-top:2px dashed var(--ln);margin:0 24px}
-.reg-ticket-seam:before,.reg-ticket-seam:after{content:"";position:absolute;top:50%;width:12px;height:20px;border-radius:0 999px 999px 0;background:color-mix(in srgb,var(--ink) 7%,transparent);border:1px solid var(--ln);border-left:0;transform:translateY(-50%);z-index:2}
-.reg-ticket-seam:before{left:0}
-.reg-ticket-seam:after{right:0;border-radius:999px 0 0 999px;border-left:1px solid var(--ln);border-right:0}
+.reg-bp-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.reg-bp-brand{display:inline-flex;align-items:center;gap:10px;font:700 11px/1 var(--f-mono,monospace);letter-spacing:.12em;color:rgba(255,255,255,.88)}
+.reg-bp-brand svg{flex:none}
+.reg-bp-admit{display:inline-flex;align-items:center;padding:5px 11px;border-radius:6px;border:1.5px solid rgba(134,239,172,.55);background:rgba(52,168,83,.16);color:#86efac;font:800 10.5px/1 var(--f-mono,monospace);letter-spacing:.12em;white-space:nowrap}
 
-.reg-ticket-body{padding:10px 28px 26px}
-@media(max-width:640px){.reg-ticket-body{padding:10px 20px 22px}}
-.reg-ticket-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px;margin-bottom:22px}
-@media(max-width:560px){.reg-ticket-grid{grid-template-columns:1fr;gap:14px}}
-.reg-ticket-cell small{display:block;font:600 11px/1.2 var(--f-mono,monospace);text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-bottom:5px}
-.reg-ticket-cell strong{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:15.5px;line-height:1.35;font-weight:700;color:var(--ink)}
-.reg-ticket-code{display:inline-flex!important;width:fit-content;padding:4px 10px;border-radius:8px;background:color-mix(in srgb,var(--b) 12%,transparent);color:var(--b)!important;font-family:var(--f-mono,monospace);letter-spacing:.06em;font-size:14.5px!important}
-.reg-ticket-roll{display:inline-block;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--ink) 8%,transparent);font:600 12px/1.3 var(--f-mono,monospace);color:var(--mut)}
-.reg-ticket-email{overflow-wrap:anywhere;word-break:normal}
+.reg-bp-headline{margin-top:2px}
+.reg-bp-cat{display:inline-block;font:700 11px/1 var(--f-mono,monospace);letter-spacing:.12em;text-transform:uppercase;color:#93c5fd;margin-bottom:6px}
+.reg-bp-headline h3{margin:0;font-size:clamp(22px,2.7vw,29px);line-height:1.15;letter-spacing:-.025em;font-weight:800;color:#fff!important}
 
-.reg-ticket-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:18px;border-top:1px solid var(--ln)}
-.reg-ticket-actions-main{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.reg-ticket-actions .reg-btn{padding:9px 14px;font-size:13.5px}
-@media(max-width:600px){.reg-ticket-actions-main{width:100%}.reg-ticket-actions-main .reg-btn-primary{width:100%}.reg-ticket-actions .reg-btn-link{margin-inline:auto}}
+.reg-bp-row{display:grid;gap:14px 18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.14)}
+.reg-bp-row-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.reg-bp-row-2{grid-template-columns:2fr 1fr}
+.reg-bp-row small{display:block;font:700 10px/1.2 var(--f-mono,monospace);letter-spacing:.12em;text-transform:uppercase;color:rgba(148,163,184,.88);margin-bottom:4px}
+.reg-bp-row strong{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:15px;line-height:1.28;font-weight:700;color:#fff!important}
+.reg-bp-roll{display:inline-block;padding:2px 7px;border-radius:5px;background:rgba(255,255,255,.14);color:rgba(255,255,255,.92);font:700 11px/1.2 var(--f-mono,monospace)}
 
-@media print{.reg-hero-bar,.reg-switcher-bar,.reg-ticket-actions{display:none!important}.reg-ticket{box-shadow:none!important;border:1px solid #ccc!important}.reg-ticket-seam:before,.reg-ticket-seam:after{display:none!important}}
+.reg-bp-foot{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;padding-top:12px;border-top:1px solid rgba(255,255,255,.1);font:600 11.5px/1.3 var(--f-mono,monospace);color:rgba(148,163,184,.88)}
+.reg-bp-email{overflow-wrap:anywhere;word-break:normal}
+.reg-bp-host{text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.72)}
+
+.reg-bp-perf{position:relative;width:0;z-index:3}
+.reg-bp-perf:before{content:"";position:absolute;top:22px;bottom:22px;left:-1px;border-left:2px dashed rgba(148,163,184,.65)}
+
+.reg-bp-stub{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:22px 20px;background:#fcfcfd;color:#111827;text-align:center}
+.reg-bp-stub-label{font:800 11px/1 var(--f-mono,monospace);letter-spacing:.14em;color:#64748b}
+.reg-bp-qr{width:148px;height:148px;padding:9px;border-radius:14px;background:#fff;border:1.5px solid #e2e8f0;box-shadow:0 6px 18px rgba(15,23,42,.08)}
+.reg-bp-qr svg{width:100%;height:100%;display:block}
+.reg-bp-code{display:inline-flex;padding:5px 11px;border-radius:7px;background:#e8f0fe;color:#1a73e8;font:800 13.5px/1.1 var(--f-mono,monospace);letter-spacing:.06em}
+.reg-bp-barcode{width:166px;height:28px;border-radius:2px;background:repeating-linear-gradient(90deg,#0f172a 0 3px,transparent 3px 5px,#0f172a 5px 6px,transparent 6px 10px,#0f172a 10px 14px,transparent 14px 16px,#0f172a 16px 18px,transparent 18px 22px,#0f172a 22px 23px,transparent 23px 26px,#0f172a 26px 30px,transparent 30px 33px);opacity:.88}
+.reg-bp-scan{font:700 9.5px/1 var(--f-mono,monospace);letter-spacing:.14em;color:#64748b}
+
+.reg-pass-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:16px;background:var(--cd);border:1px solid var(--ln)}
+.reg-pass-toolbar-main{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.reg-pass-toolbar .reg-btn{padding:9px 14px;font-size:13.5px}
+
+@media(max-width:780px){
+  .reg-boarding-pass{grid-template-columns:1fr;mask-image:none;-webkit-mask-image:none}
+  .reg-bp-content{padding:22px 20px 20px 26px}
+  .reg-bp-row-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .reg-bp-row-3>div:last-child{grid-column:1/-1}
+  .reg-bp-row-2{grid-template-columns:1fr}
+  .reg-bp-perf{width:100%;height:0}
+  .reg-bp-perf:before{top:-1px;bottom:auto;left:18px;right:18px;border-left:0;border-top:2px dashed #cbd5e1}
+  .reg-bp-stub{padding:20px 18px 22px}
+  .reg-pass-toolbar-main{width:100%}
+  .reg-pass-toolbar-main .reg-btn-primary{width:100%}
+  .reg-pass-toolbar .reg-btn-link{margin-inline:auto}
+}
+
+@media print{.reg-hero-bar,.reg-switcher-bar,.reg-pass-toolbar{display:none!important}.reg-ticket-shadow{filter:none!important}.reg-boarding-pass{box-shadow:none!important;border:1px solid #cbd5e1!important;mask-image:none!important;-webkit-mask-image:none!important}}

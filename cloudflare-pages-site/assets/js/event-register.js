@@ -131,86 +131,202 @@
     return lines;
   }
 
-  async function downloadTicketPng({ code, title, when, venue, attendee, rollNo, email, modeName, qrSvg }) {
+  const dateParts = (value, timezone = 'Asia/Kolkata') => {
+    if (!value) return { date: 'TBA', time: 'TBA' };
+    try {
+      const d = new Date(value);
+      const date = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: timezone }).format(d).toUpperCase();
+      const time = new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(d).toUpperCase() + ' IST';
+      return { date, time };
+    } catch {
+      return { date: 'TBA', time: 'TBA' };
+    }
+  };
+
+  async function downloadTicketPng({ code, title, dateLabel, timeLabel, venue, attendee, rollNo, email, modeName, category, speaker, qrSvg }) {
+    const W = 1280, H = 520;
+    const tx = 40, ty = 36, tw = 1200, th = 448;
+    const seamX = tx + 836;
+
     const canvas = document.createElement('canvas');
-    canvas.width = 1200;
-    canvas.height = 660;
+    canvas.width = W;
+    canvas.height = H;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const roundRect = (x, y, w, h, r) => {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.arcTo(x + w, y, x + w, y + h, r);
-      ctx.arcTo(x + w, y + h, x, y + h, r);
-      ctx.arcTo(x, y + h, x, y, r);
-      ctx.arcTo(x, y, x + w, y, r);
-      ctx.closePath();
+    const drawTicketShape = (c) => {
+      const r = 24;
+      const nr = 18;
+      c.beginPath();
+      c.moveTo(tx + r, ty);
+      c.lineTo(seamX - nr, ty);
+      c.arc(seamX, ty, nr, Math.PI, 0, true);
+      c.lineTo(tx + tw - r, ty);
+      c.quadraticCurveTo(tx + tw, ty, tx + tw, ty + r);
+      c.lineTo(tx + tw, ty + th - r);
+      c.quadraticCurveTo(tx + tw, ty + th, tx + tw - r, ty + th);
+      c.lineTo(seamX + nr, ty + th);
+      c.arc(seamX, ty + th, nr, 0, Math.PI, true);
+      c.lineTo(tx + r, ty + th);
+      c.quadraticCurveTo(tx, ty + th, tx, ty + th - r);
+      c.lineTo(tx, ty + r);
+      c.quadraticCurveTo(tx, ty, tx + r, ty);
+      c.closePath();
     };
 
-    // Canvas backdrop
+    // Light backdrop
     ctx.fillStyle = '#eef2f9';
-    ctx.fillRect(0, 0, 1200, 660);
+    ctx.fillRect(0, 0, W, H);
 
-    // Outer Ticket Shadow + Card
+    // Shadow behind ticket silhouette
     ctx.save();
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.14)';
-    ctx.shadowBlur = 32;
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.18)';
+    ctx.shadowBlur = 30;
     ctx.shadowOffsetY = 12;
-    roundRect(44, 38, 1112, 584, 28);
+    drawTicketShape(ctx);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
     ctx.restore();
 
-    // Clip whole ticket
+    // Clip to ticket silhouette (with true punched notches)
     ctx.save();
-    roundRect(44, 38, 1112, 584, 28);
+    drawTicketShape(ctx);
     ctx.clip();
 
-    // Dark obsidian upper stub
-    const grad = ctx.createLinearGradient(44, 38, 1156, 360);
-    grad.addColorStop(0, '#0f172a');
-    grad.addColorStop(0.65, '#172554');
-    grad.addColorStop(1, '#111827');
+    // Left main stub (dark obsidian)
+    const grad = ctx.createLinearGradient(tx, ty, seamX, ty + th);
+    grad.addColorStop(0, '#0c1220');
+    grad.addColorStop(0.65, '#132145');
+    grad.addColorStop(1, '#0d1424');
     ctx.fillStyle = grad;
-    ctx.fillRect(44, 38, 1112, 326);
+    ctx.fillRect(tx, ty, seamX - tx, th);
 
-    // Top 4-color Google stripe
-    const colors = ['#4285f4', '#ea4335', '#fbbc04', '#34a853'];
-    colors.forEach((c, idx) => {
+    // Subtle grid lines on left stub
+    ctx.strokeStyle = 'rgba(255,255,255,0.045)';
+    ctx.lineWidth = 1;
+    for (let gx = tx + 28; gx < seamX; gx += 28) {
+      ctx.beginPath(); ctx.moveTo(gx, ty); ctx.lineTo(gx, ty + th); ctx.stroke();
+    }
+    for (let gy = ty + 28; gy < ty + th; gy += 28) {
+      ctx.beginPath(); ctx.moveTo(tx, gy); ctx.lineTo(seamX, gy); ctx.stroke();
+    }
+
+    // Left edge 4-color Google vertical strip
+    const stripeColors = ['#4285f4', '#ea4335', '#fbbc04', '#34a853'];
+    stripeColors.forEach((c, idx) => {
       ctx.fillStyle = c;
-      ctx.fillRect(44 + idx * 278, 38, 279, 8);
+      ctx.fillRect(tx, ty + idx * (th / 4), 9, th / 4 + 1);
     });
 
-    // Confirmed pill
-    roundRect(88, 78, 232, 34, 17);
-    ctx.fillStyle = 'rgba(52, 168, 83, 0.22)';
+    // Right tear-off stub paper
+    ctx.fillStyle = '#fcfcfd';
+    ctx.fillRect(seamX, ty, tx + tw - seamX, th);
+
+    // Vertical perforated line
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 7]);
+    ctx.beginPath();
+    ctx.moveTo(seamX, ty + 26);
+    ctx.lineTo(seamX, ty + th - 26);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // GDG Chevron mark (vector lines)
+    ctx.save();
+    ctx.translate(tx + 42, ty + 40);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 6.5;
+    ctx.strokeStyle = '#ea4335'; ctx.beginPath(); ctx.moveTo(2, 13); ctx.lineTo(13, 5); ctx.stroke();
+    ctx.strokeStyle = '#4285f4'; ctx.beginPath(); ctx.moveTo(2, 13); ctx.lineTo(13, 21); ctx.stroke();
+    ctx.strokeStyle = '#fbbc04'; ctx.beginPath(); ctx.moveTo(25, 21); ctx.lineTo(36, 13); ctx.stroke();
+    ctx.strokeStyle = '#34a853'; ctx.beginPath(); ctx.moveTo(25, 5); ctx.lineTo(36, 13); ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.font = '700 15px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText('GDG ON CAMPUS · SR UNIVERSITY', tx + 96, ty + 58);
+
+    // ADMIT ONE stamp pill
+    ctx.strokeStyle = 'rgba(134, 239, 172, 0.55)';
+    ctx.fillStyle = 'rgba(52, 168, 83, 0.16)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(seamX - 180, ty + 36, 142, 34, 6);
     ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = '#86efac';
+    ctx.font = '800 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('ADMIT ONE', seamX - 109, ty + 58);
+    ctx.textAlign = 'left';
+
+    // Category tag + Title
+    ctx.fillStyle = '#93c5fd';
     ctx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillText('✓  CONFIRMED ENTRY PASS', 108, 100);
+    ctx.fillText(String(category || 'EVENT PASS').toUpperCase(), tx + 42, ty + 114);
 
-    // Org label
-    ctx.fillStyle = 'rgba(255,255,255,0.68)';
-    ctx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillText('GDG ON CAMPUS · SR UNIVERSITY', 88, 148);
-
-    // Event Title
     ctx.fillStyle = '#ffffff';
-    ctx.font = '800 38px "Google Sans", system-ui, -apple-system, sans-serif';
-    const titleLines = wrapLines(ctx, title, 720, 2);
-    titleLines.forEach((line, i) => ctx.fillText(line, 88, 198 + i * 48));
+    ctx.font = '800 34px "Google Sans", system-ui, -apple-system, sans-serif';
+    const titleLines = wrapLines(ctx, title, seamX - tx - 86, 2);
+    titleLines.forEach((line, i) => ctx.fillText(line, tx + 42, ty + 158 + i * 44));
 
-    // Date & Venue
-    const infoY = titleLines.length > 1 ? 302 : 262;
-    ctx.fillStyle = 'rgba(255,255,255,0.82)';
-    ctx.font = '500 20px "Google Sans", system-ui, -apple-system, sans-serif';
-    ctx.fillText(`${when}  ·  ${venue}`, 88, infoY);
+    // Hairline divider
+    const row1Y = ty + 242;
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(tx + 42, row1Y); ctx.lineTo(seamX - 38, row1Y); ctx.stroke();
 
-    // White QR tile on right
-    roundRect(884, 84, 224, 242, 20);
+    const drawStubField = (lbl, val, x, y, maxW) => {
+      ctx.fillStyle = 'rgba(148,163,184,0.88)';
+      ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(lbl.toUpperCase(), x, y);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 19px "Google Sans", system-ui, -apple-system, sans-serif';
+      let out = String(val || '—');
+      while (ctx.measureText(out).width > maxW && out.length > 4) out = out.slice(0, -2) + '…';
+      ctx.fillText(out, x, y + 26);
+    };
+
+    drawStubField('Date', dateLabel, tx + 42, row1Y + 26, 210);
+    drawStubField('Time', timeLabel, tx + 278, row1Y + 26, 200);
+    drawStubField('Access', modeName, tx + 510, row1Y + 26, 250);
+
+    const row2Y = row1Y + 78;
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.beginPath(); ctx.moveTo(tx + 42, row2Y); ctx.lineTo(seamX - 38, row2Y); ctx.stroke();
+
+    drawStubField('Venue', venue, tx + 42, row2Y + 26, 420);
+    drawStubField('Attendee', attendee, tx + 510, row2Y + 26, 250);
+
+    const row3Y = row2Y + 78;
+    ctx.fillStyle = 'rgba(148,163,184,0.8)';
+    ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText(rollNo ? `ROLL: ${rollNo}   ·   ${email}` : email, tx + 42, row3Y + 12);
+    if (speaker) {
+      ctx.textAlign = 'right';
+      ctx.fillText(String(speaker).toUpperCase(), seamX - 38, row3Y + 12);
+      ctx.textAlign = 'left';
+    }
+
+    // Right Tear-Off Stub Content
+    const stubCx = seamX + (tx + tw - seamX) / 2;
+    ctx.fillStyle = '#64748b';
+    ctx.font = '800 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('CHECK-IN STUB', stubCx, ty + 54);
+
+    // QR frame
+    const qrSize = 200;
+    const qrX = stubCx - qrSize / 2;
+    const qrY = ty + 78;
     ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20, 16);
     ctx.fill();
+    ctx.stroke();
 
     if (qrSvg) {
       const svgBlob = new Blob([qrSvg], { type: 'image/svg+xml;charset=utf-8' });
@@ -219,7 +335,7 @@
         await new Promise((resolve) => {
           const img = new Image();
           img.onload = () => {
-            ctx.drawImage(img, 902, 100, 188, 188);
+            ctx.drawImage(img, qrX, qrY, qrSize, qrSize);
             resolve();
           };
           img.onerror = resolve;
@@ -229,45 +345,29 @@
         URL.revokeObjectURL(svgUrl);
       }
     }
-    ctx.fillStyle = '#5f6368';
-    ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('SCAN AT CHECK-IN', 996, 310);
-    ctx.textAlign = 'left';
 
-    // Perforated seam
-    ctx.strokeStyle = '#d1d5db';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([8, 8]);
+    // Serial code pill
+    ctx.fillStyle = '#e8f0fe';
     ctx.beginPath();
-    ctx.moveTo(64, 364);
-    ctx.lineTo(1136, 364);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.roundRect(stubCx - 108, ty + 308, 216, 36, 8);
+    ctx.fill();
+    ctx.fillStyle = '#1a73e8';
+    ctx.font = '800 17px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText(code, stubCx, ty + 332);
 
-    // Lower stub details
-    const drawCell = (label, value, x, y, isCode = false) => {
-      ctx.fillStyle = '#6b7280';
-      ctx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillText(label.toUpperCase(), x, y);
-      if (isCode) {
-        roundRect(x, y + 12, 240, 42, 10);
-        ctx.fillStyle = '#e8f0fe';
-        ctx.fill();
-        ctx.fillStyle = '#1a73e8';
-        ctx.font = '800 20px ui-monospace, SFMono-Regular, Menlo, monospace';
-        ctx.fillText(value, x + 14, y + 40);
-      } else {
-        ctx.fillStyle = '#111827';
-        ctx.font = '700 22px "Google Sans", system-ui, -apple-system, sans-serif';
-        ctx.fillText(value, x, y + 36);
-      }
-    };
+    // Decorative barcode
+    const bcPattern = [2, 1, 3, 2, 1, 4, 2, 1, 2, 3, 1, 2, 4, 1, 2, 2, 1, 3, 1, 2, 2, 4, 1, 2, 1, 3, 2, 1];
+    let bx = stubCx - 100;
+    ctx.fillStyle = '#1e293b';
+    bcPattern.forEach((w, i) => {
+      if (i % 2 === 0) ctx.fillRect(bx, ty + 366, w * 3.1, 34);
+      bx += w * 3.1;
+    });
 
-    drawCell('Pass Code', code, 88, 412, true);
-    drawCell('Attendee', rollNo ? `${attendee}  (${rollNo})` : attendee, 600, 412);
-    drawCell('Registered Email', email, 88, 514);
-    drawCell('Entry Format', modeName, 600, 514);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText('SCAN AT ENTRY DESK', stubCx, ty + 422);
+    ctx.textAlign = 'left';
 
     ctx.restore();
 
@@ -276,7 +376,7 @@
       const a = document.createElement('a');
       const url = URL.createObjectURL(blob);
       a.href = url;
-      a.download = `GDG-SRU-Pass-${code}.png`;
+      a.download = `GDG-SRU-Ticket-${code}.png`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -437,91 +537,102 @@
     const title = event?.title || passData?.event?.title || 'GDG SRU Event';
     const startAt = event?.start_at || passData?.event?.start_at;
     const venue = event?.venue || passData?.event?.venue || (event?.event_mode === 'virtual' ? 'Online Session' : 'SR University');
-    const modeName = event?.event_mode === 'virtual' ? 'Online Session' : (event?.event_mode === 'hybrid' ? 'Hybrid Session' : 'In-Person · Campus');
-    const whenStr = whenText(startAt, tz);
+    const modeName = event?.event_mode === 'virtual' ? 'Online' : (event?.event_mode === 'hybrid' ? 'Hybrid' : 'In-Person');
+    const speaker = event?.speakers || event?.speaker || '';
+    const category = event?.category || 'Event Pass';
+    const { date: dateLabel, time: timeLabel } = dateParts(startAt, tz);
     const joinLink = safeUrl(event?.join_link || event?.online_url || passData?.event?.join_link);
     const calUrl = makeCalUrl(event || passData?.event);
     const code = passData.ticket_code || 'GDGREG-PASS';
     const qrHtml = window.GDGQR?.svg
       ? window.GDGQR.svg(code, { dark: '#111827', light: '#ffffff', border: 2 })
       : '';
+    const gdgMark = '<svg viewBox="185 345 710 390" width="32" height="18" aria-hidden="true"><line x1="279" y1="540" x2="432" y2="430" stroke="#ea4335" stroke-width="128" stroke-linecap="round"/><line x1="279" y1="540" x2="432" y2="650" stroke="#4285f4" stroke-width="128" stroke-linecap="round"/><line x1="648" y1="650" x2="801" y2="540" stroke="#fbbc04" stroke-width="128" stroke-linecap="round"/><line x1="648" y1="430" x2="801" y2="540" stroke="#34a853" stroke-width="128" stroke-linecap="round"/></svg>';
 
     container.innerHTML = `
-      <article class="reg-ticket" role="region" aria-label="Event Registration Pass">
-        <div class="reg-ticket-stripe" aria-hidden="true"></div>
-        <div class="reg-ticket-top is-obsidian">
-          <div class="reg-ticket-top-grid" aria-hidden="true"></div>
-          <div class="reg-ticket-hero">
-            <div class="reg-ticket-pills">
-              <span class="reg-ticket-badge">${ICONS.check} ${passData.already_registered ? 'Pass Retrieved' : 'Registration Confirmed'}</span>
-              ${event?.category ? `<span class="reg-ticket-cat">${esc(event.category)}</span>` : ''}
+      <div class="reg-pass-wrap-outer">
+        <div class="reg-ticket-shadow">
+          <article class="reg-boarding-pass" role="region" aria-label="Event Entry Ticket">
+            <div class="reg-bp-main">
+              <div class="reg-bp-stripe" aria-hidden="true"></div>
+              <div class="reg-bp-grid-bg" aria-hidden="true"></div>
+              <div class="reg-bp-content">
+                <div class="reg-bp-topbar">
+                  <div class="reg-bp-brand">${gdgMark}<span>GDG ON CAMPUS · SR UNIVERSITY</span></div>
+                  <span class="reg-bp-admit">${passData.already_registered ? 'PASS ACTIVE' : 'ADMIT ONE'}</span>
+                </div>
+
+                <div class="reg-bp-headline">
+                  <span class="reg-bp-cat">${esc(category)}</span>
+                  <h3>${esc(title)}</h3>
+                </div>
+
+                <div class="reg-bp-row reg-bp-row-3">
+                  <div><small>Date</small><strong>${esc(dateLabel)}</strong></div>
+                  <div><small>Time</small><strong>${esc(timeLabel)}</strong></div>
+                  <div><small>Access</small><strong>${esc(modeName)}</strong></div>
+                </div>
+
+                <div class="reg-bp-row reg-bp-row-2">
+                  <div><small>Venue</small><strong>${esc(venue)}</strong></div>
+                  <div><small>Attendee</small><strong>${esc(passData.attendee_name)}${passData.roll_no ? ` <span class="reg-bp-roll">${esc(passData.roll_no)}</span>` : ''}</strong></div>
+                </div>
+
+                <div class="reg-bp-foot">
+                  <span class="reg-bp-email">${esc(passData.attendee_email)}</span>
+                  ${speaker ? `<span class="reg-bp-host">${esc(speaker)}</span>` : ''}
+                </div>
+              </div>
             </div>
-            <h3>${esc(title)}</h3>
-            <p class="reg-ticket-when">${esc(whenStr)} · ${esc(venue)}</p>
-          </div>
-          ${qrHtml ? `
-          <div class="reg-ticket-qr-wrap">
-            <div class="reg-ticket-qr" title="Scan at door check-in">${qrHtml}</div>
-            <span>SCAN AT CHECK-IN</span>
-          </div>` : ''}
+
+            <div class="reg-bp-perf" aria-hidden="true"></div>
+
+            <aside class="reg-bp-stub">
+              <span class="reg-bp-stub-label">CHECK-IN STUB</span>
+              ${qrHtml ? `<div class="reg-bp-qr" title="Scan at check-in desk">${qrHtml}</div>` : ''}
+              <strong class="reg-bp-code">${esc(code)}</strong>
+              <div class="reg-bp-barcode" aria-hidden="true"></div>
+              <span class="reg-bp-scan">SCAN AT ENTRY DESK</span>
+            </aside>
+          </article>
         </div>
 
-        <div class="reg-ticket-seam" aria-hidden="true"><span></span></div>
-
-        <div class="reg-ticket-body">
-          <div class="reg-ticket-grid">
-            <div class="reg-ticket-cell">
-              <small>Pass Code</small>
-              <strong class="reg-ticket-code">${esc(code)}</strong>
-            </div>
-            <div class="reg-ticket-cell">
-              <small>Attendee</small>
-              <strong>${esc(passData.attendee_name)}${passData.roll_no ? ` <span class="reg-ticket-roll">${esc(passData.roll_no)}</span>` : ''}</strong>
-            </div>
-            <div class="reg-ticket-cell reg-ticket-email-cell">
-              <small>Registered Email</small>
-              <strong class="reg-ticket-email">${esc(passData.attendee_email)}</strong>
-            </div>
-            <div class="reg-ticket-cell">
-              <small>Entry Format</small>
-              <strong>${esc(modeName)}</strong>
-            </div>
+        <div class="reg-pass-toolbar">
+          <div class="reg-pass-toolbar-main">
+            <button type="button" class="reg-btn reg-btn-primary" data-reg-download>${ICONS.download} <span>Download PNG Ticket</span></button>
+            <button type="button" class="reg-btn reg-btn-outline" data-reg-copy>${ICONS.copy} <span>Copy Code</span></button>
+            ${calUrl ? `<a class="reg-btn reg-btn-outline" href="${esc(calUrl)}" target="_blank" rel="noopener noreferrer">+ Calendar</a>` : ''}
+            <button type="button" class="reg-btn reg-btn-outline" data-reg-print>${ICONS.print} <span>Print</span></button>
+            ${joinLink ? `<a class="reg-btn reg-btn-outline" href="${esc(joinLink)}" target="_blank" rel="noopener noreferrer">Join Online ↗</a>` : ''}
           </div>
-
-          <div class="reg-ticket-actions">
-            <div class="reg-ticket-actions-main">
-              <button type="button" class="reg-btn reg-btn-primary" data-reg-download>${ICONS.download} <span>Download PNG Pass</span></button>
-              <button type="button" class="reg-btn reg-btn-outline" data-reg-copy>${ICONS.copy} <span>Copy Code</span></button>
-              ${calUrl ? `<a class="reg-btn reg-btn-outline" href="${esc(calUrl)}" target="_blank" rel="noopener noreferrer">+ Calendar</a>` : ''}
-              <button type="button" class="reg-btn reg-btn-outline" data-reg-print>${ICONS.print} <span>Print</span></button>
-              ${joinLink ? `<a class="reg-btn reg-btn-outline" href="${esc(joinLink)}" target="_blank" rel="noopener noreferrer">Join Online ↗</a>` : ''}
-            </div>
-            <button type="button" class="reg-btn reg-btn-link" data-reg-another>Register another person</button>
-          </div>
+          <button type="button" class="reg-btn reg-btn-link" data-reg-another>Register another person</button>
         </div>
-      </article>`;
+      </div>`;
 
     container.querySelector('[data-reg-download]')?.addEventListener('click', async (ev) => {
       const btn = ev.currentTarget;
       const span = btn.querySelector('span');
       btn.disabled = true;
-      if (span) span.textContent = 'Saving PNG…';
+      if (span) span.textContent = 'Generating…';
       try {
         await downloadTicketPng({
           code,
           title,
-          when: whenStr,
+          dateLabel,
+          timeLabel,
           venue,
           attendee: passData.attendee_name,
           rollNo: passData.roll_no,
           email: passData.attendee_email,
           modeName,
+          category,
+          speaker,
           qrSvg: qrHtml
         });
-        if (span) span.textContent = 'Pass Downloaded!';
+        if (span) span.textContent = 'Ticket Saved!';
       } finally {
         btn.disabled = false;
-        setTimeout(() => { if (span) span.textContent = 'Download PNG Pass'; }, 2200);
+        setTimeout(() => { if (span) span.textContent = 'Download PNG Ticket'; }, 2200);
       }
     });
 
