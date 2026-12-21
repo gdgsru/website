@@ -405,12 +405,31 @@
     wheel: ['/wheel/', '/wheel'],
     privacy: ['/privacy/', '/privacy']
   };
+  const PAGE_META = {
+    events: { href: '/events/', label: 'Events', icon: '▦', desc: 'Workshops, meetups, and what’s coming up', defNav: true, defMenu: true },
+    events_register: { href: '/events/register/', label: 'Register', icon: '↗', desc: 'RSVP for upcoming sessions & get your QR pass', defNav: false, defMenu: false },
+    blog: { href: '/blog/', label: 'Blog', icon: '✳', desc: 'Ideas, stories, and things worth sharing', defNav: true, defMenu: true },
+    projects: { href: '/projects/', label: 'Projects', icon: '◈', desc: 'Student-built apps, demos, and open-source tools', defNav: false, defMenu: false },
+    resources: { href: '/resources/', label: 'Resources', icon: '✦', desc: 'Curated learning links, files, and developer perks', defNav: false, defMenu: true },
+    team: { href: '/team/', label: 'Team', icon: '♧', desc: 'Meet the students building the community', defNav: true, defMenu: true },
+    join: { href: '/join/', label: 'Join', icon: '↗', desc: 'Find your people and get involved', defNav: false, defMenu: true },
+    certificates: { href: '/certificates/', label: 'Certificates', icon: '✓', desc: 'Your certificates and learning milestones', defNav: true, defMenu: true },
+    verify: { href: '/verify/', label: 'Verify', icon: '✓', desc: 'Verify an official GDG SRU certificate ID', defNav: false, defMenu: false },
+    leaderboard: { href: '/leaderboard/', label: 'Leaderboard', icon: '✦', desc: 'Celebrate contributions and community impact', defNav: false, defMenu: true },
+    member_badge: { href: '/member-badge/', label: 'Member Pass', icon: '◉', desc: 'Design your official chapter member pass', defNav: false, defMenu: false },
+    members: { href: '/members/', label: 'Members', icon: '☺', desc: 'Explore verified member profiles & passes', defNav: false, defMenu: false },
+    easter_eggs: { href: '/easter-eggs/', label: 'Easter Eggs', icon: '★', desc: 'Launch-day hunt rules and live updates', defNav: false, defMenu: false },
+    wheel: { href: '/wheel/', label: 'Prize Wheel', icon: '◎', desc: 'Live spin wheel draw for hunt winners', defNav: false, defMenu: false },
+    privacy: { href: '/privacy/', label: 'Privacy', icon: '§', desc: 'Chapter privacy notice and data practices', defNav: false, defMenu: false }
+  };
   function parsePageVisibility(settings) {
     let raw = getSetting(settings, 'page_visibility');
     if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch { raw = null; } }
     const pages = (raw && typeof raw.pages === 'object' && raw.pages) ? raw.pages : {};
+    const nav = (raw && typeof raw.nav === 'object' && raw.nav) ? raw.nav : {};
+    const menu = (raw && typeof raw.menu === 'object' && raw.menu) ? raw.menu : {};
     const message = (raw && typeof raw.message === 'string') ? raw.message.trim() : '';
-    return { pages, message };
+    return { pages, nav, menu, message };
   }
   function isPageVisible(key, settings) {
     const { pages } = parsePageVisibility(settings);
@@ -420,6 +439,14 @@
       if (lbEnabled === false || (lbEnabled === undefined && siteDefaults().leaderboardEnabled === false)) return false;
     }
     return true;
+  }
+  function isShownIn(key, slot, settings) {
+    if (!isPageVisible(key, settings)) return false;
+    const { nav, menu } = parsePageVisibility(settings);
+    const map = slot === 'nav' ? nav : menu;
+    const meta = PAGE_META[key];
+    if (typeof map[key] === 'boolean') return map[key];
+    return meta ? (slot === 'nav' ? !!meta.defNav : !!meta.defMenu) : true;
   }
   function detectVisibilityKey() {
     const p = (location.pathname || '/').replace(/\/+$/, '') || '/';
@@ -468,15 +495,81 @@
   function rewriteNavigation() {
     // Retire the old public Lead Console link; Mission Control is opened by URL only.
     $$('a[href="/admin.html"], a[href="/admin"], a[href="/portal"], a[href="/portal.html"]').forEach(a => a.remove());
-    // Apply Mission Control Page Visibility toggles across header, drawer & footer links
+
+    const curPath = (location.pathname || '/').replace(/\/+$/, '') || '/';
+    const headerNav = $('header#hd nav#lk') || $('header nav.lk');
+    const menuNav = $('#mg') || $('.menu-links');
+
+    // 1. Apply Public visibility across all header, drawer & footer links
     Object.entries(PAGE_VISIBILITY_ROUTES).forEach(([key, paths]) => {
-      if (isPageVisible(key, currentSettings)) return;
-      paths.forEach((p) => {
-        $$(`a[href="${p}"], a[href^="${p}?"], [data-menu-page="${key}"]`).forEach((el) => {
-          if (el.closest('header, nav, #mo, .menu-overlay, footer')) el.style.setProperty('display', 'none', 'important');
+      const pubOn = isPageVisible(key, currentSettings);
+      if (!pubOn) {
+        paths.forEach((p) => {
+          $$(`a[href="${p}"], a[href^="${p}?"], [data-menu-page="${key}"]`).forEach((el) => {
+            if (el.closest('header, nav, #mo, .menu-overlay, footer')) el.style.setProperty('display', 'none', 'important');
+          });
         });
-      });
+      }
     });
+
+    // 2. Apply independent Nav Bar & Menu Drawer toggles (show, hide, or dynamically inject)
+    Object.entries(PAGE_META).forEach(([key, meta]) => {
+      const paths = PAGE_VISIBILITY_ROUTES[key] || [meta.href];
+      const matchSel = paths.map((p) => `a[href="${p}"], a[href^="${p}?"]`).join(', ');
+      const showNav = isShownIn(key, 'nav', currentSettings);
+      const showMenu = isShownIn(key, 'menu', currentSettings);
+
+      if (headerNav) {
+        let link = headerNav.querySelector(matchSel);
+        if (showNav) {
+          if (!link) {
+            link = document.createElement('a');
+            link.href = meta.href;
+            link.textContent = meta.label;
+            link.dataset.pvKey = key;
+            if (curPath === meta.href.replace(/\/+$/, '')) link.classList.add('on');
+            headerNav.appendChild(link);
+          } else {
+            link.style.removeProperty('display');
+          }
+        } else if (link) {
+          link.style.setProperty('display', 'none', 'important');
+        }
+      }
+
+      if (menuNav) {
+        let mLink = menuNav.querySelector(matchSel);
+        if (showMenu) {
+          if (!mLink) {
+            mLink = document.createElement('a');
+            mLink.href = meta.href;
+            mLink.dataset.menuPage = key;
+            mLink.dataset.pvKey = key;
+            mLink.setAttribute('onclick', 'if(typeof mo==="function")mo(0)');
+            if (curPath === meta.href.replace(/\/+$/, '')) mLink.setAttribute('aria-current', 'page');
+            mLink.innerHTML = `<span class="menu-num">00</span><span class="menu-label"><span class="menu-page-icon" aria-hidden="true">${esc(meta.icon)}</span>${esc(meta.label)}</span><span class="menu-desc">${esc(meta.desc)}</span><span class="menu-arrow" aria-hidden="true">↗</span>`;
+            menuNav.appendChild(mLink);
+          } else {
+            mLink.style.removeProperty('display');
+          }
+        } else if (mLink) {
+          mLink.style.setProperty('display', 'none', 'important');
+        }
+      }
+    });
+
+    // Renumber visible Menu drawer items cleanly (01, 02, 03...)
+    if (menuNav) {
+      let idx = 1;
+      $$('a', menuNav).forEach((a) => {
+        if (a.style.display === 'none') return;
+        const num = a.querySelector('.menu-num');
+        if (num) num.textContent = String(idx).padStart(2, '0');
+        a.style.setProperty('--i', String(idx - 1));
+        idx++;
+      });
+    }
+
     const joinButton = $('header .rg');
     if (joinButton) joinButton.setAttribute('href', isMultiPage() ? '/join/' : '#join');
     // Retired destinations inside existing cards/CTAs must not open removed mini-sites.

@@ -880,28 +880,29 @@
     drawAudit();
   }
 
-  /* ---------- Public Page Visibility Manager (#/pages) ---------- */
+  /* ---------- Public Page, Nav Bar & Menu Visibility Manager (#/pages) ---------- */
+  // Tuple: [key, label, path, description, defaultNav, defaultMenu]
   const PUBLIC_PAGES = [
     ['Main Pages', [
-      ['events', 'Events', '/events/', 'Event list, calendar & outcomes'],
-      ['events_register', 'Event Registration', '/events/register/', 'Public RSVP form & QR ticket pass'],
-      ['blog', 'Blog', '/blog/', 'Articles & build-in-public series'],
-      ['projects', 'Projects Showcase', '/projects/', 'Student-built projects directory'],
-      ['resources', 'Resource Hub', '/resources/', 'Learning links, files & perks'],
-      ['team', 'Team Directory', '/team/', 'Organizers & department roster'],
-      ['join', 'Join / Contact', '/join/', 'Membership & chapter contact page']
+      ['events', 'Events', '/events/', 'Event list, calendar & outcomes', true, true],
+      ['events_register', 'Event Registration', '/events/register/', 'Public RSVP form & QR ticket pass', false, false],
+      ['blog', 'Blog', '/blog/', 'Articles & build-in-public series', true, true],
+      ['projects', 'Projects Showcase', '/projects/', 'Student-built projects directory', false, false],
+      ['resources', 'Resource Hub', '/resources/', 'Learning links, files & perks', false, true],
+      ['team', 'Team Directory', '/team/', 'Organizers & department roster', true, true],
+      ['join', 'Join / Contact', '/join/', 'Membership & chapter contact page', false, true]
     ]],
     ['Credentials & Community', [
-      ['certificates', 'Certificates', '/certificates/', 'Certificate lookup & download'],
-      ['verify', 'Verify Certificate', '/verify/', 'Public credential verification'],
-      ['leaderboard', 'Leaderboard', '/leaderboard/', 'Season standings & point boards'],
-      ['member_badge', 'Member Passes', '/member-badge/', 'Passcode-gated member pass studio'],
-      ['members', 'Member Profiles', '/members/', 'Public member profile cards']
+      ['certificates', 'Certificates', '/certificates/', 'Certificate lookup & download', true, true],
+      ['verify', 'Verify Certificate', '/verify/', 'Public credential verification', false, false],
+      ['leaderboard', 'Leaderboard', '/leaderboard/', 'Season standings & point boards', false, true],
+      ['member_badge', 'Member Passes', '/member-badge/', 'Passcode-gated member pass studio', false, false],
+      ['members', 'Member Profiles', '/members/', 'Public member directory & /u/:handle', false, false]
     ]],
     ['Events & Extras', [
-      ['easter_eggs', 'Easter Egg Hunt', '/easter-eggs/', 'Launch-day hunt portal & rules'],
-      ['wheel', 'Prize Wheel', '/wheel/', 'Live spin wheel display page'],
-      ['privacy', 'Privacy Policy', '/privacy/', 'Chapter privacy notice']
+      ['easter_eggs', 'Easter Egg Hunt', '/easter-eggs/', 'Launch-day hunt portal & rules', false, false],
+      ['wheel', 'Prize Wheel', '/wheel/', 'Live spin wheel display page', false, false],
+      ['privacy', 'Privacy Policy', '/privacy/', 'Chapter privacy notice', false, false]
     ]]
   ];
 
@@ -915,33 +916,42 @@
     let raw = pvRes?.data?.value || {};
     if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch { raw = {}; } }
     const savedPages = (raw && typeof raw.pages === 'object' && raw.pages) ? raw.pages : {};
+    const savedNav = (raw && typeof raw.nav === 'object' && raw.nav) ? raw.nav : {};
+    const savedMenu = (raw && typeof raw.menu === 'object' && raw.menu) ? raw.menu : {};
     const state = {};
+    const navState = {};
+    const menuState = {};
     const allItems = PUBLIC_PAGES.flatMap(([, items]) => items);
-    allItems.forEach(([key]) => {
+    allItems.forEach(([key, , , , defNav, defMenu]) => {
       if (typeof savedPages[key] === 'boolean') state[key] = savedPages[key];
       else if (key === 'leaderboard' && lbRes?.data?.value === false) state[key] = false;
       else state[key] = true;
+      navState[key] = typeof savedNav[key] === 'boolean' ? savedNav[key] : !!defNav;
+      menuState[key] = typeof savedMenu[key] === 'boolean' ? savedMenu[key] : !!defMenu;
     });
     let hiddenMsg = typeof raw.message === 'string' ? raw.message : '';
     let dirty = false;
 
     const draw = () => {
       const liveCount = allItems.filter(([k]) => state[k]).length;
-      const offCount = allItems.length - liveCount;
+      const navCount = allItems.filter(([k]) => state[k] && navState[k]).length;
+      const menuCount = allItems.filter(([k]) => state[k] && menuState[k]).length;
       setWorkspace('Page Visibility', `
         <div class="pv-head">
           <div>
-            <h2 class="co-title">Public Page Visibility</h2>
-            <p>Turn individual pages on or off for the public website. Hidden pages are removed from the navigation menu and show a clean "Temporarily Unavailable" notice if visited directly. Home (<code>/</code>) and Mission Control (<code>/admin/</code>) always stay accessible.</p>
+            <h2 class="co-title">Pages, Nav Bar &amp; Menu Visibility</h2>
+            <p>Control three things separately for each page: <b>Public</b> (accessible by URL), <b>Nav Bar</b> (shown in the top header bar), and <b>Menu</b> (shown in the full-screen Menu drawer). Changes auto-save live. Home (<code>/</code>) and Mission Control (<code>/admin/</code>) always stay accessible.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="button-outline" id="pv-all-on">Turn all ON</button>
-            <button type="button" class="button-outline" id="pv-all-off">Turn all OFF</button>
+            <button type="button" class="button-outline" id="pv-all-on">All Public ON</button>
+            <button type="button" class="button-outline" id="pv-all-off">All Public OFF</button>
           </div>
         </div>
         <div class="pv-summary">
           <span class="pv-pill is-live">● ${liveCount} Public</span>
-          <span class="pv-pill is-off">● ${offCount} Hidden</span>
+          <span class="pv-pill is-off">● ${allItems.length - liveCount} Hidden</span>
+          <span class="pv-pill">${navCount} in Nav Bar</span>
+          <span class="pv-pill">${menuCount} in Menu</span>
         </div>
         ${PUBLIC_PAGES.map(([group, items]) => `
           <div class="pv-group">
@@ -949,6 +959,8 @@
             <div class="pv-grid">
               ${items.map(([key, label, path, desc]) => {
                 const on = !!state[key];
+                const inNav = !!navState[key];
+                const inMenu = !!menuState[key];
                 return `
                   <div class="pv-card ${on ? '' : 'is-hidden'}" data-pv-card="${esc(key)}">
                     <div class="pv-info">
@@ -962,10 +974,20 @@
                         <a href="${esc(path)}" target="_blank" rel="noopener">Open ↗</a>
                       </div>
                     </div>
-                    <label class="pv-switch" title="Toggle ${esc(label)} visibility">
-                      <input type="checkbox" data-pv-toggle="${esc(key)}" aria-label="Show ${esc(label)} publicly" ${on ? 'checked' : ''}>
-                      <span class="pv-slider"></span>
-                    </label>
+                    <div class="pv-controls">
+                      <label class="pv-ctl" data-kind="public" title="Allow public access to ${esc(label)}">
+                        <span class="pv-switch"><input type="checkbox" data-pv-toggle="${esc(key)}" aria-label="${esc(label)} public" ${on ? 'checked' : ''}><span class="pv-slider"></span></span>
+                        <span>Public</span>
+                      </label>
+                      <label class="pv-ctl ${on ? '' : 'is-disabled'}" data-kind="nav" data-pv-nav-wrap="${esc(key)}" title="Show ${esc(label)} in top header Nav Bar">
+                        <span class="pv-switch"><input type="checkbox" data-pv-nav="${esc(key)}" aria-label="${esc(label)} in Nav Bar" ${inNav ? 'checked' : ''} ${on ? '' : 'disabled'}><span class="pv-slider"></span></span>
+                        <span>Nav Bar</span>
+                      </label>
+                      <label class="pv-ctl ${on ? '' : 'is-disabled'}" data-kind="menu" data-pv-menu-wrap="${esc(key)}" title="Show ${esc(label)} in Menu drawer">
+                        <span class="pv-switch"><input type="checkbox" data-pv-menu="${esc(key)}" aria-label="${esc(label)} in Menu drawer" ${inMenu ? 'checked' : ''} ${on ? '' : 'disabled'}><span class="pv-slider"></span></span>
+                        <span>Menu</span>
+                      </label>
+                    </div>
                   </div>`;
               }).join('')}
             </div>
@@ -976,7 +998,7 @@
           <input type="text" id="pv-hidden-msg" maxlength="200" value="${esc(hiddenMsg)}" placeholder="e.g. This page is being updated and will be back soon.">
         </div>
         <div class="pv-save-bar">
-          <span id="pv-dirty-note" class="muted small">${dirty ? 'You have unsaved visibility changes.' : 'Changes go live immediately on the public website once saved.'}</span>
+          <span id="pv-dirty-note" class="muted small">${dirty ? 'Unsaved changes.' : 'Changes auto-save immediately to the live website.'}</span>
           <div style="display:flex;gap:8px">
             <button type="button" class="button" id="pv-save-btn">Save visibility settings</button>
           </div>
@@ -986,10 +1008,12 @@
       const ws = $('#admin-workspace');
       const syncUi = () => {
         const liveNow = allItems.filter(([k]) => state[k]).length;
+        const navNow = allItems.filter(([k]) => state[k] && navState[k]).length;
+        const menuNow = allItems.filter(([k]) => state[k] && menuState[k]).length;
         const sumEl = $('.pv-summary', ws);
-        if (sumEl) sumEl.innerHTML = `<span class="pv-pill is-live">● ${liveNow} Public</span><span class="pv-pill is-off">● ${allItems.length - liveNow} Hidden</span>`;
+        if (sumEl) sumEl.innerHTML = `<span class="pv-pill is-live">● ${liveNow} Public</span><span class="pv-pill is-off">● ${allItems.length - liveNow} Hidden</span><span class="pv-pill">${navNow} in Nav Bar</span><span class="pv-pill">${menuNow} in Menu</span>`;
         const note = $('#pv-dirty-note', ws);
-        if (note) note.textContent = dirty ? 'You have unsaved visibility changes.' : 'All changes saved.';
+        if (note && dirty) note.textContent = 'Saving changes…';
       };
 
       const saveNow = async (silentBtn = false) => {
@@ -998,7 +1022,13 @@
         if (note) note.textContent = 'Saving changes to Supabase…';
         if (btn && !silentBtn) { btn.disabled = true; btn.textContent = 'Saving…'; }
         try {
-          const payload = { pages: { ...state }, message: hiddenMsg.trim(), updated_at: new Date().toISOString() };
+          const payload = {
+            pages: { ...state },
+            nav: { ...navState },
+            menu: { ...menuState },
+            message: hiddenMsg.trim(),
+            updated_at: new Date().toISOString()
+          };
           const [r1, r2] = await Promise.all([
             upsertSetting('page_visibility', payload),
             upsertSetting('leaderboard_enabled', !!state.leaderboard)
@@ -1008,7 +1038,7 @@
           await audit('update', 'site_settings', 'page_visibility');
           dirty = false;
           if (note) note.textContent = '✓ Saved — live on the public website.';
-          adminMessage('Page visibility updated live on the main website.', true);
+          adminMessage('Page, Nav Bar & Menu visibility updated live.', true);
         } catch (err) {
           dirty = true;
           const m = authErrorText(err) || 'Could not save page visibility.';
@@ -1026,17 +1056,40 @@
           dirty = true;
           const card = $(`[data-pv-card="${key}"]`, ws);
           const badge = $(`[data-pv-state="${key}"]`, ws);
+          const navWrap = $(`[data-pv-nav-wrap="${key}"]`, ws);
+          const menuWrap = $(`[data-pv-menu-wrap="${key}"]`, ws);
+          const navChk = $(`[data-pv-nav="${key}"]`, ws);
+          const menuChk = $(`[data-pv-menu="${key}"]`, ws);
           if (card) card.classList.toggle('is-hidden', !chk.checked);
           if (badge) badge.textContent = chk.checked ? 'Public' : 'Hidden';
+          if (navWrap) navWrap.classList.toggle('is-disabled', !chk.checked);
+          if (menuWrap) menuWrap.classList.toggle('is-disabled', !chk.checked);
+          if (navChk) navChk.disabled = !chk.checked;
+          if (menuChk) menuChk.disabled = !chk.checked;
           syncUi();
           saveNow(true);
+        });
+      });
+
+      $$('[data-pv-nav]', ws).forEach((chk) => {
+        chk.addEventListener('change', () => {
+          navState[chk.dataset.pvNav] = chk.checked;
+          dirty = true; syncUi(); saveNow(true);
+        });
+      });
+
+      $$('[data-pv-menu]', ws).forEach((chk) => {
+        chk.addEventListener('change', () => {
+          menuState[chk.dataset.pvMenu] = chk.checked;
+          dirty = true; syncUi(); saveNow(true);
         });
       });
 
       $('#pv-hidden-msg', ws)?.addEventListener('input', (e) => {
         hiddenMsg = e.target.value;
         dirty = true;
-        syncUi();
+        const note = $('#pv-dirty-note', ws);
+        if (note) note.textContent = 'Unsaved message change — click Save visibility settings.';
       });
 
       $('#pv-all-on', ws)?.addEventListener('click', () => {
