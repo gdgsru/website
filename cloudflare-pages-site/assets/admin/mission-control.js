@@ -409,7 +409,7 @@
     try { await fn(); } catch (e) { console.error(e); toast(authErrorText(e) || 'Could not save. Please try again.'); }
     finally { if (btn?.isConnected) { btn.disabled = false; btn.textContent = label; } }
   }
-  const MC_BUILD = '20261221-console8';
+  const MC_BUILD = '20261221-console9';
   const loadScriptOnce = (src) => new Promise((resolve, reject) => { const versioned = src + '?v=' + MC_BUILD; if ([...document.scripts].some((x) => x.src.includes(src.split('/').pop().split('?')[0]) && x.src.includes(MC_BUILD))) return resolve(); const el = document.createElement('script'); el.src = versioned; el.onload = resolve; el.onerror = () => reject(new Error('Could not load ' + versioned)); document.head.appendChild(el); });
 
   async function verifyAdminAccess(user) {
@@ -647,8 +647,7 @@
     ]],
     ['Website content', [
       ['announcement', 'Announcement bar', 'spark'],
-      ['blog-series', 'Blog Series', 'doc'],
-      ['blog', '↳ Blog Posts', 'doc'],
+      ['blog', 'Blog', 'doc'],
       ['projects', 'Projects', 'spark'],
       ['resources', 'Resources', 'library'],
       ['team', 'Team', 'users'],
@@ -683,6 +682,7 @@
   };
   const TITLES = Object.fromEntries(NAV.flatMap(([, items]) => items.map(([id, label]) => [id, label])));
   TITLES.announcement = 'Announcement bar';
+  TITLES['blog-series'] = 'Blog';
   const MODULE_FOR = {
     overview: 'mc-overview.js',
     events: 'mc-content.js',
@@ -1030,7 +1030,8 @@
       location.replace('#/settings/announcements');
       return;
     }
-    $$('.mc-rail a[data-nav]').forEach((a) => a.setAttribute('aria-current', a.dataset.nav === route.tab ? 'page' : 'false'));
+    const navKey = route.tab === 'blog-series' ? 'blog' : route.tab;
+    $$('.mc-rail a[data-nav]').forEach((a) => a.setAttribute('aria-current', a.dataset.nav === navKey ? 'page' : 'false'));
     if (route.tab !== 'attendance' && route.tab !== 'certificates') { const b = $('#mc-eventbar'); if (b) b.remove(); }
     MC.rendering = true; drawer.close(true); MC.rendering = false;
     const label = TITLES[route.tab];

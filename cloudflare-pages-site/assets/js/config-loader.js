@@ -197,7 +197,7 @@
           .order('featured', { ascending: false })
           .order('sort_order')
           .order('created_at', { ascending: false });
-        if (!r.error && (r.data || []).length > 0) return r;
+        if (!r.error && Array.isArray(r.data)) return r;
       } catch (e) {}
       try {
         const r2 = await client.from('blog_entries')
@@ -206,7 +206,7 @@
           .order('featured', { ascending: false })
           .order('sort_order')
           .order('created_at', { ascending: false });
-        if (!r2.error && (r2.data || []).length > 0) return r2;
+        if (!r2.error && Array.isArray(r2.data)) return r2;
       } catch (e) {}
       return { data: SEED_BLOG_ENTRIES, error: null };
     });
@@ -257,14 +257,14 @@
         const r = await client.from('public_blog_series')
           .select('id,title,description,color,slug,sort_order')
           .order('sort_order');
-        if (!r.error && (r.data || []).length > 0) return r;
+        if (!r.error && Array.isArray(r.data)) return r;
       } catch (e) {}
       try {
         const r2 = await client.from('blog_series')
           .select('id,title,description,color,slug,sort_order')
           .eq('status', 'published')
           .order('sort_order');
-        if (!r2.error && (r2.data || []).length > 0) return r2;
+        if (!r2.error && Array.isArray(r2.data)) return r2;
       } catch (e) {}
       return { data: DEFAULT_BLOG_SERIES, error: null };
     });
@@ -1729,10 +1729,9 @@
         fetchBlogSeries(client),
         fetchBlogs(client)
       ]);
-      if (seriesRes?.data?.length) seriesList = seriesRes.data;
-      if (blogsRes?.data?.length) {
-        const valid = blogsRes.data.filter(b => safeUrl(b.external_url));
-        if (valid.length) allBlogs = valid;
+      if (seriesRes && !seriesRes.error && Array.isArray(seriesRes.data)) seriesList = seriesRes.data;
+      if (blogsRes && !blogsRes.error && Array.isArray(blogsRes.data)) {
+        allBlogs = blogsRes.data.filter(b => safeUrl(b.external_url));
       }
     } catch (e) {
       console.warn('Error fetching blogs/series:', e);

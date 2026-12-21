@@ -609,11 +609,8 @@
     let isServingDefaults = false;
     try {
       const { data, error } = await sb().from(cfg.table).select('*').order(cfg.order.col, { ascending: cfg.order.asc ?? true });
-      if (!error && data && data.length > 0) {
+      if (!error && Array.isArray(data)) {
         rows = data;
-      } else if (cfg.defaults && cfg.defaults.length > 0) {
-        rows = cfg.defaults.map((x) => ({ ...x }));
-        isServingDefaults = true;
       } else if (error) {
         console.warn(`[MC] Query error for ${cfg.table}:`, error);
         if (cfg.defaults && cfg.defaults.length > 0) {
@@ -643,8 +640,12 @@
       return renderStudio(row, cfg, extra, rows);
     }
 
-    let q = '', status = 'all';
-    const list = () => rows.filter((r) => (status === 'all' || r.status === status) && (!q || `${r[cfg.titleKey]} ${r.category || ''} ${r.author || ''}`.toLowerCase().includes(q)));
+    let q = '', status = 'all', seriesFilter = route?.params?.series || 'all';
+    const list = () => rows.filter((r) =>
+      (status === 'all' || r.status === status) &&
+      (cfg.key !== 'blog' || seriesFilter === 'all' || (seriesFilter === '__none__' ? !r.series_id : r.series_id === seriesFilter)) &&
+      (!q || `${r[cfg.titleKey]} ${r.category || ''} ${r.author || ''} ${r.slug || ''}`.toLowerCase().includes(q))
+    );
     const drawList = () => {
       const l = list();
       $('#mc-list').innerHTML = l.length ? l.map((r) => cfg.row(r, extra)).join('') : `<li class="mc-empty"><b>${rows.length ? 'Nothing matches those filters.' : cfg.empty}</b>${rows.length ? '' : `<button type="button" data-new>${icon('plus')}${esc(cfg.newLabel)}</button>`}</li>`;
@@ -652,6 +653,13 @@
     };
     const counts = (s) => s === 'all' ? rows.length : rows.filter((r) => r.status === s).length;
     const summaryHTML = `<div class="mc-summary-bar"><div class="mc-sum-item"><span class="mc-sum-val">${rows.length}</span><span class="mc-sum-label">Total</span></div><div class="mc-sum-item ok"><span class="mc-sum-dot green"></span><span class="mc-sum-val">${counts('published')}</span><span class="mc-sum-label">Published</span></div><div class="mc-sum-item warn"><span class="mc-sum-dot yellow"></span><span class="mc-sum-val">${counts('draft')}</span><span class="mc-sum-label">Drafts</span></div>${cfg.statuses.includes('archived') ? `<div class="mc-sum-item"><span class="mc-sum-dot gray"></span><span class="mc-sum-val">${counts('archived')}</span><span class="mc-sum-label">Archived</span></div>` : ''}</div>`;
+    const isBlogTab = cfg.key === 'blog' || cfg.key === 'blog-series';
+    const blogSubtabsHTML = isBlogTab
+      ? `<nav class="mc-subtabs" aria-label="Blog sections"><a href="#/blog"${cfg.key === 'blog' ? ' aria-current="page"' : ''}>Posts</a><a href="#/blog-series"${cfg.key === 'blog-series' ? ' aria-current="page"' : ''}>Series</a></nav>`
+      : '';
+    const blogSeriesFilterHTML = cfg.key === 'blog'
+      ? `<select id="mc-series-filter" aria-label="Filter by series" style="width:auto;min-width:150px;height:36px"><option value="all">All series</option>${blogSeries.map((s) => `<option value="${esc(s.id)}"${seriesFilter === s.id ? ' selected' : ''}>${esc(s.title)}</option>`).join('')}<option value="__none__"${seriesFilter === '__none__' ? ' selected' : ''}>Standalone</option></select>`
+      : '';
     const syncBannerHTML = isServingDefaults ? `
       <div class="mc-sync-banner" style="background:var(--card-bg,#16171d);border:1px solid rgba(66,133,244,0.35);border-radius:12px;padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
         <div style="display:flex;align-items:center;gap:12px;flex:1 1 300px">
@@ -665,11 +673,14 @@
     const extraTopBtn = cfg.key === 'events'
       ? `<button type="button" class="button-outline" id="mc-sample-event-btn" title="Create an upcoming sample event with custom registration questions">Add sample event</button>`
       : '';
-    MC.setWorkspace(cfg.title, `<p class="mc-lead">${esc(cfg.lead)}</p>${syncBannerHTML}${summaryHTML}<div class="mc-toolbar"><div class="mc-find">${icon('search')}<input type="search" id="mc-q" placeholder="Search ${esc(cfg.title.toLowerCase())}…" aria-label="Search ${esc(cfg.title)}"><button type="button" class="mc-find-clear" id="mc-q-clear" aria-label="Clear search" hidden>×</button></div><div class="mc-chips" role="group" aria-label="Filter by status">${['all', ...cfg.statuses].map((s) => `<button type="button" data-status="${s}" aria-pressed="${s === 'all'}" class="mc-chip-btn ${s}">${s === 'all' ? 'All' : s[0].toUpperCase() + s.slice(1)} <span class="mc-chip-count">${counts(s)}</span></button>`).join('')}</div><span class="muted small" id="mc-total"></span></div><ul class="mc-list" id="mc-list"></ul>`,
+    const pageTitle = isBlogTab ? 'Blog' : cfg.title;
+    MC.setWorkspace(pageTitle, `${blogSubtabsHTML}<p class="mc-lead">${esc(cfg.lead)}</p>${syncBannerHTML}${summaryHTML}<div class="mc-toolbar"><div class="mc-find">${icon('search')}<input type="search" id="mc-q" placeholder="Search ${esc(cfg.title.toLowerCase())}…" aria-label="Search ${esc(cfg.title)}"><button type="button" class="mc-find-clear" id="mc-q-clear" aria-label="Clear search" hidden>×</button></div>${blogSeriesFilterHTML}<div class="mc-chips" role="group" aria-label="Filter by status">${['all', ...cfg.statuses].map((s) => `<button type="button" data-status="${s}" aria-pressed="${s === 'all'}" class="mc-chip-btn ${s}">${s === 'all' ? 'All' : s[0].toUpperCase() + s.slice(1)} <span class="mc-chip-count">${counts(s)}</span></button>`).join('')}</div><span class="muted small" id="mc-total"></span></div><ul class="mc-list" id="mc-list"></ul>`,
       `${extraTopBtn}<button type="button" data-new>${icon('plus')}${esc(cfg.newLabel)}</button>`);
     drawList();
 
     const ws = $('#admin-workspace'), top = $('#mc-page-actions');
+    const sf = $('#mc-series-filter', ws);
+    if (sf) sf.addEventListener('change', () => { seriesFilter = sf.value; drawList(); });
     const qIn = $('#mc-q'), qClear = $('#mc-q-clear');
     const debouncedSearch = (MC.debounce || ((fn) => fn))(() => {
       q = qIn.value.trim().toLowerCase();
@@ -1109,12 +1120,22 @@
   async function loadBlogSeries() {
     try {
       const r = await sb().from('blog_series').select('id,title,status,color,slug').order('sort_order');
-      if (!r.error && r.data && r.data.length > 0) {
+      if (!r.error && Array.isArray(r.data)) {
         blogSeries = r.data;
         return;
       }
     } catch (e) {}
     blogSeries = DEFAULT_SERIES.map((s) => ({ ...s }));
+  }
+  async function loadSeriesPostCounts() {
+    const counts = {};
+    try {
+      const r = await sb().from('blog_entries').select('series_id');
+      if (!r.error && Array.isArray(r.data)) {
+        r.data.forEach((p) => { const k = p.series_id || '__none__'; counts[k] = (counts[k] || 0) + 1; });
+      }
+    } catch {}
+    return counts;
   }
   const seriesOptions = (current) => [{ value: '', label: 'No series' }].concat(
     blogSeries.filter((x) => x.status === 'published' || x.id === current)
@@ -1122,11 +1143,13 @@
 
   const seriesCfg = {
     key: 'blog-series', title: 'Blog Series', table: 'blog_series', defaults: DEFAULT_SERIES, titleKey: 'title', order: { col: 'sort_order' }, statuses: ['published', 'draft', 'archived'],
-    lead: 'Series act as parent containers for stories on the site. Create, rename, reorder or retire series here. Child articles are nested directly under their parent series.',
+    lead: 'Series group articles into collections on /blog/. Create, rename, reorder or retire series here — posts stay synced automatically.',
     newLabel: 'New series', empty: 'No series yet. Create the first one.',
-    row: (r) => {
+    load: async () => ({ postCounts: await loadSeriesPostCounts() }),
+    row: (r, extra) => {
       const tone = { b: 'blue', g: 'green', y: 'yellow', r: 'red' }[r.color] || 'blue';
-      return `<li class="mc-item"><div class="mc-item-main"><b>${esc(r.title)}</b><small>${esc(r.description || 'No description')}</small><span class="mc-tags"><span class="tag ${tone}">Parent: ${esc(r.slug || '')}</span><span class="status s-${esc(r.status)}">${esc(r.status)}</span></span></div><div class="mc-item-actions"><button type="button" class="button-outline" data-edit="${esc(r.id)}">${icon('edit')}Edit</button></div></li>`;
+      const n = (extra && extra.postCounts && extra.postCounts[r.id]) || 0;
+      return `<li class="mc-item"><div class="mc-item-main"><b>${esc(r.title)}</b><small>${esc(r.description || 'No description')}</small><span class="mc-tags"><span class="tag ${tone}">${n} ${n === 1 ? 'post' : 'posts'}</span><span class="tag">/${esc(r.slug || '')}</span><span class="status s-${esc(r.status)}">${esc(r.status)}</span></span></div><div class="mc-item-actions"><a class="button-outline" href="#/blog?series=${encodeURIComponent(r.id)}">View posts</a><button type="button" class="button-outline" data-edit="${esc(r.id)}">${icon('edit')}Edit</button></div></li>`;
     },
     fields: [
       { key: 'title', label: 'Series name', required: true, full: true },
