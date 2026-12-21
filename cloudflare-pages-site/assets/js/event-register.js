@@ -22,16 +22,21 @@
     pin: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
     mic: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>',
     copy: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    download: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
     print: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
-    check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>'
+    check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>'
   };
 
   const whenText = (value, timezone = 'Asia/Kolkata') => {
     if (!value) return 'Date to be announced';
     try {
       return new Intl.DateTimeFormat('en-IN', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
         timeZone: timezone
       }).format(new Date(value));
     } catch {
@@ -108,6 +113,177 @@
     } catch (_) {}
   };
 
+  function wrapLines(ctx, text, maxWidth, maxLines = 2) {
+    const words = String(text || '').split(/\s+/).filter(Boolean);
+    const lines = [];
+    let current = '';
+    for (const w of words) {
+      const next = current ? `${current} ${w}` : w;
+      if (ctx.measureText(next).width <= maxWidth) {
+        current = next;
+      } else {
+        if (current) lines.push(current);
+        current = w;
+        if (lines.length === maxLines - 1) break;
+      }
+    }
+    if (current && lines.length < maxLines) lines.push(current);
+    return lines;
+  }
+
+  async function downloadTicketPng({ code, title, when, venue, attendee, rollNo, email, modeName, qrSvg }) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 660;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const roundRect = (x, y, w, h, r) => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    };
+
+    // Canvas backdrop
+    ctx.fillStyle = '#eef2f9';
+    ctx.fillRect(0, 0, 1200, 660);
+
+    // Outer Ticket Shadow + Card
+    ctx.save();
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.14)';
+    ctx.shadowBlur = 32;
+    ctx.shadowOffsetY = 12;
+    roundRect(44, 38, 1112, 584, 28);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+
+    // Clip whole ticket
+    ctx.save();
+    roundRect(44, 38, 1112, 584, 28);
+    ctx.clip();
+
+    // Dark obsidian upper stub
+    const grad = ctx.createLinearGradient(44, 38, 1156, 360);
+    grad.addColorStop(0, '#0f172a');
+    grad.addColorStop(0.65, '#172554');
+    grad.addColorStop(1, '#111827');
+    ctx.fillStyle = grad;
+    ctx.fillRect(44, 38, 1112, 326);
+
+    // Top 4-color Google stripe
+    const colors = ['#4285f4', '#ea4335', '#fbbc04', '#34a853'];
+    colors.forEach((c, idx) => {
+      ctx.fillStyle = c;
+      ctx.fillRect(44 + idx * 278, 38, 279, 8);
+    });
+
+    // Confirmed pill
+    roundRect(88, 78, 232, 34, 17);
+    ctx.fillStyle = 'rgba(52, 168, 83, 0.22)';
+    ctx.fill();
+    ctx.fillStyle = '#86efac';
+    ctx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText('✓  CONFIRMED ENTRY PASS', 108, 100);
+
+    // Org label
+    ctx.fillStyle = 'rgba(255,255,255,0.68)';
+    ctx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText('GDG ON CAMPUS · SR UNIVERSITY', 88, 148);
+
+    // Event Title
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 38px "Google Sans", system-ui, -apple-system, sans-serif';
+    const titleLines = wrapLines(ctx, title, 720, 2);
+    titleLines.forEach((line, i) => ctx.fillText(line, 88, 198 + i * 48));
+
+    // Date & Venue
+    const infoY = titleLines.length > 1 ? 302 : 262;
+    ctx.fillStyle = 'rgba(255,255,255,0.82)';
+    ctx.font = '500 20px "Google Sans", system-ui, -apple-system, sans-serif';
+    ctx.fillText(`${when}  ·  ${venue}`, 88, infoY);
+
+    // White QR tile on right
+    roundRect(884, 84, 224, 242, 20);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+
+    if (qrSvg) {
+      const svgBlob = new Blob([qrSvg], { type: 'image/svg+xml;charset=utf-8' });
+      const svgUrl = URL.createObjectURL(svgBlob);
+      try {
+        await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            ctx.drawImage(img, 902, 100, 188, 188);
+            resolve();
+          };
+          img.onerror = resolve;
+          img.src = svgUrl;
+        });
+      } finally {
+        URL.revokeObjectURL(svgUrl);
+      }
+    }
+    ctx.fillStyle = '#5f6368';
+    ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('SCAN AT CHECK-IN', 996, 310);
+    ctx.textAlign = 'left';
+
+    // Perforated seam
+    ctx.strokeStyle = '#d1d5db';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(64, 364);
+    ctx.lineTo(1136, 364);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Lower stub details
+    const drawCell = (label, value, x, y, isCode = false) => {
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(label.toUpperCase(), x, y);
+      if (isCode) {
+        roundRect(x, y + 12, 240, 42, 10);
+        ctx.fillStyle = '#e8f0fe';
+        ctx.fill();
+        ctx.fillStyle = '#1a73e8';
+        ctx.font = '800 20px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText(value, x + 14, y + 40);
+      } else {
+        ctx.fillStyle = '#111827';
+        ctx.font = '700 22px "Google Sans", system-ui, -apple-system, sans-serif';
+        ctx.fillText(value, x, y + 36);
+      }
+    };
+
+    drawCell('Pass Code', code, 88, 412, true);
+    drawCell('Attendee', rollNo ? `${attendee}  (${rollNo})` : attendee, 600, 412);
+    drawCell('Registered Email', email, 88, 514);
+    drawCell('Entry Format', modeName, 600, 514);
+
+    ctx.restore();
+
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const a = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = `GDG-SRU-Pass-${code}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }, 'image/png');
+  }
+
   function normalizeQuestions(raw) {
     if (!Array.isArray(raw)) return [];
     return raw
@@ -180,7 +356,7 @@
     const cap = Number(event.max_capacity) > 0 ? Number(event.max_capacity) : null;
     const taken = Math.max(0, Number(regCount || 0));
     const left = cap != null ? Math.max(0, cap - taken) : null;
-    const pct = cap ? Math.min(100, Math.max(taken > 0 ? 3 : 0, Math.round((taken / cap) * 100))) : 0;
+    const pct = cap ? Math.min(100, Math.max(taken > 0 ? 4 : 0, Math.round((taken / cap) * 100))) : 0;
     const extRsvp = safeUrl(event.rsvp_url || event.registration_url);
 
     const coverHtml = banner
@@ -198,8 +374,8 @@
         </div>`
       : `
         <div class="reg-poster-cover is-art" data-accent="${esc(accent)}">
-          <div class="reg-poster-mesh" aria-hidden="true"></div>
-          <div class="reg-poster-orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="reg-poster-grid" aria-hidden="true"></div>
+          <div class="reg-poster-rings" aria-hidden="true"><i></i><i></i></div>
           <div class="reg-poster-top">
             <div class="reg-badges">
               <span class="reg-pill reg-pill-glass">${esc(event.category || 'Workshop')}</span>
@@ -208,7 +384,7 @@
             <div class="reg-date-stamp" aria-hidden="true"><span>${esc(badge.month)}</span><strong>${esc(badge.day)}</strong></div>
           </div>
           <div class="reg-poster-title-wrap">
-            <span class="reg-poster-org">GDG ON CAMPUS · SRU</span>
+            <span class="reg-poster-org">GDG ON CAMPUS · SR UNIVERSITY</span>
             <h2 class="reg-poster-title">${esc(event.title)}</h2>
           </div>
         </div>`;
@@ -222,7 +398,7 @@
           <ul class="reg-spec-list">
             <li>
               <span class="reg-spec-icon">${ICONS.calendar}</span>
-              <div><small>Date &amp; Time (IST)</small><b>${esc(dateStr)}</b></div>
+              <div><small>Date &amp; Time</small><b>${esc(dateStr)}</b></div>
             </li>
             <li>
               <span class="reg-spec-icon">${ICONS.pin}</span>
@@ -231,20 +407,24 @@
             ${speakerName ? `
             <li>
               <span class="reg-spec-icon">${ICONS.mic}</span>
-              <div><small>Speaker</small><b>${esc(speakerName)}</b></div>
+              <div><small>Host / Speaker</small><b>${esc(speakerName)}</b></div>
             </li>` : ''}
           </ul>
           ${cap ? `
             <div class="reg-seat-card" aria-label="${left} of ${cap} seats open">
               <div class="reg-seat-head">
                 <span>Seat Availability</span>
-                <strong>${left === 0 ? 'Full' : `${left} / ${cap} open`}</strong>
+                <strong>${left === 0 ? 'Capacity Full' : `${left} of ${cap} left`}</strong>
               </div>
               <div class="reg-seat-track"><div class="reg-seat-fill" style="width:${pct}%"></div></div>
             </div>` : (taken > 0 ? `<div class="reg-seat-card"><div class="reg-seat-head"><span>Registered Attendees</span><strong>${taken} confirmed</strong></div></div>` : '')}
+          <ul class="reg-perks-list" aria-label="Included with registration">
+            <li>${ICONS.check}<span>Instant digital QR check-in pass</span></li>
+            <li>${ICONS.check}<span>Eligible for verified certificate</span></li>
+          </ul>
           ${event.slug || extRsvp ? `
           <div class="reg-summary-links">
-            ${event.slug ? `<a class="reg-btn reg-btn-ghost" href="/event.html?slug=${encodeURIComponent(event.slug)}">Full Event Details →</a>` : ''}
+            ${event.slug ? `<a class="reg-btn reg-btn-ghost" href="/event.html?slug=${encodeURIComponent(event.slug)}">View Full Event Page →</a>` : ''}
             ${extRsvp ? `<a class="reg-btn reg-btn-ghost" href="${esc(extRsvp)}" target="_blank" rel="noopener noreferrer">Official GDG Portal ↗</a>` : ''}
           </div>` : ''}
         </div>
@@ -258,24 +438,26 @@
     const startAt = event?.start_at || passData?.event?.start_at;
     const venue = event?.venue || passData?.event?.venue || (event?.event_mode === 'virtual' ? 'Online Session' : 'SR University');
     const modeName = event?.event_mode === 'virtual' ? 'Online Session' : (event?.event_mode === 'hybrid' ? 'Hybrid Session' : 'In-Person · Campus');
+    const whenStr = whenText(startAt, tz);
     const joinLink = safeUrl(event?.join_link || event?.online_url || passData?.event?.join_link);
     const calUrl = makeCalUrl(event || passData?.event);
     const code = passData.ticket_code || 'GDGREG-PASS';
     const qrHtml = window.GDGQR?.svg
-      ? window.GDGQR.svg(code, { dark: '#18181b', light: '#ffffff', border: 2 })
+      ? window.GDGQR.svg(code, { dark: '#111827', light: '#ffffff', border: 2 })
       : '';
 
     container.innerHTML = `
       <article class="reg-ticket" role="region" aria-label="Event Registration Pass">
         <div class="reg-ticket-stripe" aria-hidden="true"></div>
-        <div class="reg-ticket-top">
+        <div class="reg-ticket-top is-obsidian">
+          <div class="reg-ticket-top-grid" aria-hidden="true"></div>
           <div class="reg-ticket-hero">
             <div class="reg-ticket-pills">
               <span class="reg-ticket-badge">${ICONS.check} ${passData.already_registered ? 'Pass Retrieved' : 'Registration Confirmed'}</span>
               ${event?.category ? `<span class="reg-ticket-cat">${esc(event.category)}</span>` : ''}
             </div>
             <h3>${esc(title)}</h3>
-            <p class="reg-ticket-when">${esc(whenText(startAt, tz))} · ${esc(venue)}</p>
+            <p class="reg-ticket-when">${esc(whenStr)} · ${esc(venue)}</p>
           </div>
           ${qrHtml ? `
           <div class="reg-ticket-qr-wrap">
@@ -308,9 +490,10 @@
 
           <div class="reg-ticket-actions">
             <div class="reg-ticket-actions-main">
-              <button type="button" class="reg-btn reg-btn-primary" data-reg-copy>${ICONS.copy} <span>Copy Pass Code</span></button>
-              ${calUrl ? `<a class="reg-btn reg-btn-outline" href="${esc(calUrl)}" target="_blank" rel="noopener noreferrer">+ Google Calendar</a>` : ''}
-              <button type="button" class="reg-btn reg-btn-outline" data-reg-print>${ICONS.print} <span>Print / Save</span></button>
+              <button type="button" class="reg-btn reg-btn-primary" data-reg-download>${ICONS.download} <span>Download PNG Pass</span></button>
+              <button type="button" class="reg-btn reg-btn-outline" data-reg-copy>${ICONS.copy} <span>Copy Code</span></button>
+              ${calUrl ? `<a class="reg-btn reg-btn-outline" href="${esc(calUrl)}" target="_blank" rel="noopener noreferrer">+ Calendar</a>` : ''}
+              <button type="button" class="reg-btn reg-btn-outline" data-reg-print>${ICONS.print} <span>Print</span></button>
               ${joinLink ? `<a class="reg-btn reg-btn-outline" href="${esc(joinLink)}" target="_blank" rel="noopener noreferrer">Join Online ↗</a>` : ''}
             </div>
             <button type="button" class="reg-btn reg-btn-link" data-reg-another>Register another person</button>
@@ -318,13 +501,37 @@
         </div>
       </article>`;
 
+    container.querySelector('[data-reg-download]')?.addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
+      const span = btn.querySelector('span');
+      btn.disabled = true;
+      if (span) span.textContent = 'Saving PNG…';
+      try {
+        await downloadTicketPng({
+          code,
+          title,
+          when: whenStr,
+          venue,
+          attendee: passData.attendee_name,
+          rollNo: passData.roll_no,
+          email: passData.attendee_email,
+          modeName,
+          qrSvg: qrHtml
+        });
+        if (span) span.textContent = 'Pass Downloaded!';
+      } finally {
+        btn.disabled = false;
+        setTimeout(() => { if (span) span.textContent = 'Download PNG Pass'; }, 2200);
+      }
+    });
+
     container.querySelector('[data-reg-copy]')?.addEventListener('click', async (ev) => {
       const btn = ev.currentTarget;
       const span = btn.querySelector('span');
       try {
         await navigator.clipboard.writeText(code);
         if (span) span.textContent = 'Copied!';
-        setTimeout(() => { if (span) span.textContent = 'Copy Pass Code'; }, 2000);
+        setTimeout(() => { if (span) span.textContent = 'Copy Code'; }, 2000);
       } catch (_) {}
     });
 
@@ -458,7 +665,7 @@
         <div class="reg-form-head">
           <div class="reg-form-head-copy">
             <h3>${esc(heading)}</h3>
-            <p class="reg-muted">Enter your details to reserve your seat and generate your QR check-in pass.</p>
+            <p class="reg-muted">Takes under 20 seconds · Instant QR entry pass</p>
           </div>
           ${cap ? `<span class="reg-live-pill"><i aria-hidden="true"></i>${cap - taken} seats left</span>` : ''}
         </div>
@@ -478,7 +685,7 @@
         <div class="reg-field">
           <label for="reg-email">Email Address <span class="reg-req" aria-hidden="true">*</span></label>
           <input id="reg-email" name="attendee_email" type="email" required maxlength="160" autocomplete="email" placeholder="e.g. asha@sru.edu.in">
-          <span class="reg-field-hint">Used for your QR entry pass and post-event certificate lookup.</span>
+          <span class="reg-field-hint">Used for your QR check-in pass and post-event certificate lookup.</span>
         </div>
 
         ${questions.length ? `
@@ -493,7 +700,6 @@
           <button type="submit" class="reg-btn reg-btn-primary reg-btn-full" id="reg-submit-btn">Reserve Seat &amp; Get QR Pass →</button>
           ${extRsvp ? `<a class="reg-btn reg-btn-outline" href="${esc(extRsvp)}" target="_blank" rel="noopener noreferrer">Official GDG Portal ↗</a>` : ''}
         </div>
-        <p class="reg-form-foot">Instant QR check-in pass · Free for SR University students</p>
       </form>`;
 
     mountEl.querySelector('#reg-event-select')?.addEventListener('change', (ev) => onEventChange?.(ev.target.value));
@@ -595,40 +801,39 @@
     });
   }
 
-  function renderSwitcherBar(events, selected, now) {
+  function renderTopRightSwitcher(events, selected, now) {
     if (!events || events.length <= 1) return '';
+    return `
+      <label class="reg-top-switch">
+        <span class="reg-top-switch-lbl">Session</span>
+        <select id="reg-top-event-select" aria-label="Switch event session">
+          ${events.map((ev) => {
+            const evEnd = ev.end_at ? new Date(ev.end_at).getTime() : (ev.start_at ? new Date(ev.start_at).getTime() : NaN);
+            const evPast = !isNaN(evEnd) && evEnd < now;
+            return `<option value="${esc(ev.slug)}" ${ev.id === selected.id ? 'selected' : ''}>${esc(ev.title)}${evPast ? ' · Completed' : ''}</option>`;
+          }).join('')}
+        </select>
+      </label>`;
+  }
+
+  function renderUpcomingPills(events, selected, now) {
     const openUpcoming = events.filter((ev) => {
       const endTs = ev.end_at ? new Date(ev.end_at).getTime() : (ev.start_at ? new Date(ev.start_at).getTime() : NaN);
       return (isNaN(endTs) || endTs >= now) && ev.registration_enabled !== false;
     });
-    const showPills = openUpcoming.length > 1;
-    const pillEvents = showPills ? openUpcoming.slice(0, 3) : [];
-    const showDropdown = events.length > pillEvents.length;
-
+    if (openUpcoming.length < 2) return '';
     return `
-      <div class="reg-switcher-bar" role="region" aria-label="Switch event">
-        ${showPills ? `
-          <div class="reg-switcher-pills">
-            ${pillEvents.map((ev) => {
-              const b = dateBadgeParts(ev.start_at, ev.timezone || 'Asia/Kolkata');
-              const active = ev.id === selected.id;
-              return `<button type="button" class="reg-switch-pill${active ? ' is-active' : ''}" data-reg-switch="${esc(ev.slug)}" aria-pressed="${active}">
-                <span class="reg-switch-date">${esc(b.month)} ${esc(b.day)}</span>
-                <span class="reg-switch-name">${esc(ev.title)}</span>
-              </button>`;
-            }).join('')}
-          </div>` : ''}
-        ${showDropdown ? `
-          <label class="reg-switch-select-wrap">
-            <span>${showPills ? 'All sessions' : 'Switch session'}</span>
-            <select id="reg-top-event-select" aria-label="Select another event">
-              ${events.map((ev) => {
-                const evEnd = ev.end_at ? new Date(ev.end_at).getTime() : (ev.start_at ? new Date(ev.start_at).getTime() : NaN);
-                const evPast = !isNaN(evEnd) && evEnd < now;
-                return `<option value="${esc(ev.slug)}" ${ev.id === selected.id ? 'selected' : ''}>${esc(ev.title)}${evPast ? ' · Completed' : ''}</option>`;
-              }).join('')}
-            </select>
-          </label>` : ''}
+      <div class="reg-switcher-bar" role="region" aria-label="Upcoming events">
+        <div class="reg-switcher-pills">
+          ${openUpcoming.slice(0, 4).map((ev) => {
+            const b = dateBadgeParts(ev.start_at, ev.timezone || 'Asia/Kolkata');
+            const active = ev.id === selected.id;
+            return `<button type="button" class="reg-switch-pill${active ? ' is-active' : ''}" data-reg-switch="${esc(ev.slug)}" aria-pressed="${active}">
+              <span class="reg-switch-date">${esc(b.month)} ${esc(b.day)}</span>
+              <span class="reg-switch-name">${esc(ev.title)}</span>
+            </button>`;
+          }).join('')}
+        </div>
       </div>`;
   }
 
@@ -667,27 +872,31 @@
       const eyebrow = root.querySelector('[data-reg-kicker], .page-intro .eyebrow, .page-intro .cap');
       const heading = root.querySelector('[data-reg-h1], .page-intro h1');
       const lead = root.querySelector('[data-reg-lead], .page-intro .lead');
+      const switchSlot = root.querySelector('[data-reg-header-switch]');
       if (eyebrow) eyebrow.textContent = `${String(ev.category || 'EVENT').toUpperCase()} · ${passMode ? 'DIGITAL PASS' : 'REGISTRATION'}`;
       if (heading) heading.innerHTML = passMode ? `You&#39;re <em>in.</em>` : `Reserve your <em>seat.</em>`;
       if (lead) {
         lead.textContent = passMode
-          ? `Your digital pass for ${ev.title} is ready for check-in.`
-          : `Save your spot for ${ev.title} and get an instant QR entry pass.`;
+          ? `Save your PNG pass or scan this QR code at the event check-in desk.`
+          : `Fill in your details below to lock your spot and receive an instant QR check-in pass.`;
+      }
+      if (switchSlot) {
+        switchSlot.innerHTML = renderTopRightSwitcher(sortedEvents, ev, now);
+        switchSlot.querySelector('#reg-top-event-select')?.addEventListener('change', (e) => selectSlug(e.target.value));
       }
     };
 
-    const bindSwitcher = () => {
+    const bindPills = () => {
       mount.querySelectorAll('[data-reg-switch]').forEach((btn) => {
         btn.addEventListener('click', () => selectSlug(btn.getAttribute('data-reg-switch')));
       });
-      mount.querySelector('#reg-top-event-select')?.addEventListener('change', (ev) => selectSlug(ev.target.value));
     };
 
     const showCenteredPass = async (passData, shouldScroll = false) => {
       setHeaderCopy(selected, true);
-      const switcherHtml = renderSwitcherBar(sortedEvents, selected, now);
-      mount.innerHTML = `${switcherHtml}<div class="reg-pass-stage" data-pass-stage></div>`;
-      bindSwitcher();
+      const pillsHtml = renderUpcomingPills(sortedEvents, selected, now);
+      mount.innerHTML = `${pillsHtml}<div class="reg-pass-stage" data-pass-stage></div>`;
+      bindPills();
       await renderConfirmationPass(
         mount.querySelector('[data-pass-stage]'),
         passData,
@@ -716,16 +925,16 @@
       }
 
       setHeaderCopy(selected, false);
-      const switcherHtml = renderSwitcherBar(sortedEvents, selected, now);
+      const pillsHtml = renderUpcomingPills(sortedEvents, selected, now);
       mount.innerHTML = `
-        ${switcherHtml}
+        ${pillsHtml}
         <div class="reg-grid">
           <div class="reg-summary-col" data-reg-summary-slot>
             ${renderSummaryCard(selected, regCounts[selected.id] || 0)}
           </div>
           <div class="reg-form-col" data-reg-form-slot></div>
         </div>`;
-      bindSwitcher();
+      bindPills();
 
       const formSlot = mount.querySelector('[data-reg-form-slot]');
       await mountRegistrationWidget(formSlot, {
