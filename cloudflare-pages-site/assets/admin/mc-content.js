@@ -195,7 +195,29 @@
   };
   const STATUS = [{ value: 'draft', label: 'Draft (hidden)' }, { value: 'published', label: 'Published' }, { value: 'archived', label: 'Archived' }];
 
+  function ensureStudioPreviewCss(cfgKey) {
+    const map = {
+      events: '/assets/css/page-events.css?v=20261221-p2',
+      projects: '/assets/css/page-events.css?v=20261221-p2',
+      blog: '/assets/css/page-blogs.css?v=20261221-p2',
+      'blog-series': '/assets/css/page-blogs.css?v=20261221-p2',
+      resources: '/assets/css/page-perks.css?v=20261221-p2'
+    };
+    const href = map[cfgKey];
+    if (!href) return;
+    const base = href.split('?')[0];
+    if ([...document.styleSheets].some((s) => (s.href || '').includes(base))) return;
+    if ([...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => (l.getAttribute('href') || '').includes(base))) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    const anchor = document.querySelector('link[href*="mission-control.css"], link[href*="mc-console-design.css"]');
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(link, anchor);
+    else document.head.appendChild(link);
+  }
+
   function renderStudio(row, cfg, extra, rows) {
+    ensureStudioPreviewCss(cfg.key);
     const isNew = !row;
     const PILL_KEYS = new Set(['category', 'status', 'event_mode', 'series_id', 'kind', 'access_type', 'color', 'start_at', 'end_at']);
     const ADVANCED_KEYS = new Set([
