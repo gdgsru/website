@@ -38,8 +38,44 @@
   const until = (v) => { const ms = new Date(v).getTime() - Date.now(); if (!Number.isFinite(ms)) return ''; const d = Math.floor(Math.abs(ms) / 864e5), h = Math.floor(Math.abs(ms) % 864e5 / 36e5); if (ms >= 0) return d > 1 ? `in ${d} days` : d === 1 ? 'tomorrow' : h >= 1 ? `in ${h} h` : 'starting soon'; return d > 1 ? `${d} days ago` : d === 1 ? 'yesterday' : 'earlier today'; };
 
   const missingConfig = !window.SUPABASE_URL || !window.SUPABASE_ANON_KEY || /YOUR-PROJECT|YOUR-ANON-KEY|placeholder/i.test(`${window.SUPABASE_URL || ''} ${window.SUPABASE_ANON_KEY || ''}`);
+  let sbBase = null;
   let sb = null;
-  try { if (!missingConfig && window.supabase?.createClient) sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }); } catch (e) { console.warn('Supabase configuration is invalid.', e); }
+  let authProvider = 'supabase';
+  try {
+    if (!missingConfig && window.supabase?.createClient) {
+      sbBase = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+      sb = sbBase;
+    }
+  } catch (e) { console.warn('Supabase configuration is invalid.', e); }
+
+  function activateAuth0Client() {
+    if (!window.supabase?.createClient || !window.MCAuth0) return null;
+    authProvider = 'auth0';
+    sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, {
+      accessToken: async () => window.MCAuth0.getToken()
+    });
+    return sb;
+  }
+  function resetToBaseClient() {
+    authProvider = 'supabase';
+    sb = sbBase;
+  }
+  async function performSignOut(main, reason = '') {
+    manualSignOut = true;
+    const wasAuth0 = authProvider === 'auth0';
+    adminUser = null; MC.user = null;
+    if (wasAuth0 && window.MCAuth0) {
+      resetToBaseClient();
+      manualSignOut = false;
+      window.MCAuth0.logout({ federated: !reason });
+      if (reason && main) renderLogin(main, reason);
+      return;
+    }
+    try { await sbBase?.auth?.signOut(); } catch {}
+    resetToBaseClient();
+    manualSignOut = false;
+    if (main) renderLogin(main, reason);
+  }
 
   const defaultSocials = (window.GDG_SITE_DEFAULTS || {}).socials || [];
 
@@ -357,37 +393,194 @@
   const MC_BUILD = '20261028-5';
   const loadScriptOnce = (src) => new Promise((resolve, reject) => { const versioned = src + '?v=' + MC_BUILD; if ([...document.scripts].some((x) => x.src.includes(src.split('/').pop().split('?')[0]) && x.src.includes(MC_BUILD))) return resolve(); const el = document.createElement('script'); el.src = versioned; el.onload = resolve; el.onerror = () => reject(new Error('Could not load ' + versioned)); document.head.appendChild(el); });
 
+  async function verifyAdminAccess(user) {
+    if (!user || !sb) return { allowed: false, reason: 'UNAUTHENTICATED' };
+    try {
+      const rpcRes = await sb.rpc('verify_and_link_admin');
+      if (!rpcRes.error && rpcRes.data && typeof rpcRes.data.allowed === 'boolean') {
+        return rpcRes.data;
+      }
+    } catch (_) {}
+    // Fallback if migration 20261221130000 hasn't been run yet
+    const { data, error } = await sb.from('admin_users').select('user_id,email').eq('user_id', user.id).maybeSingle();
+    if (!error && data) return { allowed: true, email: data.email || user.email };
+    return { allowed: false, reason: 'NOT_WHITELISTED' };
+  }
+
   function watchSession(main) {
-    if (authWatched || !sb) return; authWatched = true;
-    sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT' && adminUser && !manualSignOut) { adminUser = null; MC.user = null; renderLogin(main, 'Your session ended. Sign in again.'); } });
+    if (authWatched || !sbBase) return; authWatched = true;
+    sbBase.auth.onAuthStateChange(async (event, session) => {
+      if (authProvider === 'auth0') return;
+      if (event === 'PASSWORD_RECOVERY' && session?.user) {
+        const chk = await verifyAdminAccess(session.user);
+        if (!chk.allowed) {
+          await sbBase.auth.signOut();
+          renderLogin(main, 'This account is not whitelisted for Mission Control.');
+          return;
+        }
+        adminUser = session.user; MC.user = adminUser;
+        renderPasswordUpdate(main);
+        return;
+      }
+      if (event === 'SIGNED_IN' && session?.user && !adminUser) {
+        const chk = await verifyAdminAccess(session.user);
+        if (!chk.allowed) {
+          manualSignOut = true;
+          await sbBase.auth.signOut();
+          manualSignOut = false;
+          renderLogin(main, 'Access denied. Only whitelisted GDG SRU organizer accounts can sign in.');
+          return;
+        }
+        if (location.hash.includes('access_token=')) {
+          history.replaceState({}, '', `${location.pathname}#/overview`);
+        }
+        adminUser = session.user; MC.user = adminUser;
+        startApp(main);
+        return;
+      }
+      if (event === 'SIGNED_OUT' && adminUser && !manualSignOut) {
+        adminUser = null; MC.user = null;
+        renderLogin(main, 'Your session ended. Sign in again.');
+      }
+    });
   }
   function armIdleLogout(main) {
     if (idleArmed) return; idleArmed = true;
-    const bump = () => { clearTimeout(idleTimer); idleTimer = setTimeout(async () => { if (!adminUser) return; manualSignOut = true; await sb.auth.signOut(); manualSignOut = false; adminUser = null; MC.user = null; renderLogin(main, 'You were signed out after 60 minutes of inactivity.'); }, IDLE_MS); };
+    const bump = () => { clearTimeout(idleTimer); idleTimer = setTimeout(() => { if (!adminUser) return; performSignOut(main, 'You were signed out after 60 minutes of inactivity.'); }, IDLE_MS); };
     ['pointerdown', 'keydown', 'scroll'].forEach((ev) => document.addEventListener(ev, bump, { passive: true })); bump();
   }
 
   /* ---------- sign-in screens ---------- */
   const gdgLogoSvg = '<svg class="mc-brand-logo" viewBox="185 345 710 390" fill="none" aria-hidden="true"><line x1="279" y1="540" x2="432" y2="430" stroke="#EA4335" stroke-width="128" stroke-linecap="round"/><line x1="279" y1="540" x2="432" y2="650" stroke="#4285F4" stroke-width="128" stroke-linecap="round"/><line x1="648" y1="650" x2="801" y2="540" stroke="#FBBC04" stroke-width="128" stroke-linecap="round"/><line x1="648" y1="430" x2="801" y2="540" stroke="#34A853" stroke-width="128" stroke-linecap="round"/></svg>';
-  const loginFrame = (inner) => `<div class="mc-login"><div class="mc-login-card"><div class="mc-login-header">${gdgLogoSvg}<span class="mc-login-eyebrow">Google Developer Groups on Campus</span><h1>Mission Control</h1><p class="mc-login-subtitle">SR University Chapter Administrator Sign-in</p></div>${inner}<div class="mc-login-footer">Access restricted to verified GDG on Campus SR University organizers.</div></div></div>`;
+  const auth0MarkSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19.8 2H4.2L2 8.8l10 13.2L22 8.8 19.8 2z" fill="#EB5424" fill-opacity="0.16" stroke="#EB5424" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 22V8.8M2 8.8h20" stroke="#EB5424" stroke-width="1.6"/></svg>';
+  const loginFrame = (inner) => `<div class="mc-login"><div class="mc-login-card"><div class="mc-login-header">${gdgLogoSvg}<span class="mc-login-eyebrow">Google Developer Groups on Campus</span><h1>Mission Control</h1><p class="mc-login-subtitle">SR University Chapter Administrator Sign-in</p></div>${inner}<div class="mc-login-footer">Whitelist-only access. Verified GDG on Campus SR University organizers can sign in.</div></div></div>`;
   function renderLogin(main, errorText = '') {
     document.body.classList.remove('mc-app');
-    main.innerHTML = loginFrame(`${errorText ? msg(errorText) : ''}<form id="admin-login" class="mc-stack"><label>Admin Email<input type="email" name="email" autocomplete="username" placeholder="organizer@sru.edu.in" required></label><label>Password<input type="password" name="password" autocomplete="current-password" placeholder="Enter password" required></label><button type="submit">Sign in to Mission Control</button><button type="button" class="button-outline" id="admin-reset-request">Forgot password?</button><div id="login-result" aria-live="polite"></div></form>`);
-    $('#admin-login', main).addEventListener('submit', async (e) => {
-      e.preventDefault(); const v = Object.fromEntries(new FormData(e.target));
-      const r = await sb.auth.signInWithPassword({ email: normalizeEmail(v.email), password: v.password });
-      if (r.error) { $('#login-result', main).innerHTML = msg('Sign-in failed. Check your details and try again.'); return; }
-      const { data, error } = await sb.from('admin_users').select('user_id').eq('user_id', r.data.user.id).maybeSingle();
-      if (error || !data) { await sb.auth.signOut(); $('#login-result', main).innerHTML = msg('This account is not authorised for Mission Control.'); return; }
-      adminUser = r.data.user; MC.user = adminUser; startApp(main);
+    const redirectUrl = `${location.origin}/admin/`;
+    const auth0Ready = !!window.MCAuth0?.isConfigured?.();
+    main.innerHTML = loginFrame(`
+      <p class="mc-whitelist-note" style="margin-bottom:16px"><strong>Whitelisted organizers only.</strong> Public sign-up is disabled; your verified email must be approved in <code>admin_whitelist_emails</code> or <code>admin_users</code>.</p>
+      ${errorText ? `<div style="margin-bottom:12px">${msg(errorText)}</div>` : ''}
+      <button type="button" class="mc-oauth-btn" id="admin-auth0-btn">${auth0MarkSvg}<span>Continue with Auth0</span></button>
+      ${!auth0Ready ? '<p class="muted small" style="margin:8px 0 0;text-align:center">Auth0 Tenant &amp; Client ID not set in <code>config.js</code> yet (see <code>docs/AUTH0_SETUP.md</code>).</p>' : ''}
+      <div class="mc-login-divider">or fallback organizer sign-in</div>
+      <div class="mc-auth-tabs" role="group" aria-label="Fallback sign-in method">
+        <button type="button" class="mc-auth-tab" data-auth-mode="password" aria-pressed="true">Password</button>
+        <button type="button" class="mc-auth-tab" data-auth-mode="magic" aria-pressed="false">Magic link</button>
+      </div>
+      <form id="admin-login" class="mc-stack">
+        <label>Organizer Email<input type="email" name="email" autocomplete="username" placeholder="organizer@sru.edu.in" required></label>
+        <div id="mc-pw-group">
+          <label>Password
+            <div class="mc-pw-wrap">
+              <input type="password" name="password" id="mc-login-pw" autocomplete="current-password" placeholder="Enter password" required>
+              <button type="button" class="mc-pw-toggle" id="mc-pw-toggle" aria-label="Show password">${icon('eye')}</button>
+            </div>
+          </label>
+        </div>
+        <button type="submit" id="mc-login-submit">Sign in to Mission Control</button>
+        <div class="mc-login-links" id="mc-login-links">
+          <span class="muted small">Sessions expire after 60 min idle</span>
+          <button type="button" class="mc-link-btn" id="admin-reset-request">Forgot password?</button>
+        </div>
+        <div id="login-result" aria-live="polite"></div>
+      </form>
+    `);
+
+    let mode = 'password';
+    const pwGroup = $('#mc-pw-group', main);
+    const pwInput = $('#mc-login-pw', main);
+    const submitBtn = $('#mc-login-submit', main);
+    const resultEl = $('#login-result', main);
+    const resetBtn = $('#admin-reset-request', main);
+
+    $$('[data-auth-mode]', main).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.authMode;
+        $$('[data-auth-mode]', main).forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        const isPw = mode === 'password';
+        pwGroup.hidden = !isPw;
+        pwInput.required = isPw;
+        resetBtn.hidden = !isPw;
+        submitBtn.textContent = isPw ? 'Sign in to Mission Control' : 'Send sign-in link';
+        resultEl.innerHTML = '';
+      });
     });
-    $('#admin-reset-request', main).addEventListener('click', async () => {
+
+    $('#mc-pw-toggle', main)?.addEventListener('click', (e) => {
+      const show = pwInput.type === 'password';
+      pwInput.type = show ? 'text' : 'password';
+      e.currentTarget.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+
+    // Primary Auth0 OAuth 2.0 + PKCE login (whitelist enforced by Auth0 Action + Supabase RLS)
+    $('#admin-auth0-btn', main)?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      resultEl.innerHTML = '';
+      if (!window.MCAuth0?.isConfigured?.()) {
+        resultEl.innerHTML = msg('Set window.AUTH0_DOMAIN and window.AUTH0_CLIENT_ID in cloudflare-pages-site/config.js first (steps in docs/AUTH0_SETUP.md).');
+        return;
+      }
+      btn.disabled = true;
+      try {
+        await window.MCAuth0.login();
+      } catch (err) {
+        btn.disabled = false;
+        resultEl.innerHTML = msg(err?.message || 'Could not start Auth0 sign-in.');
+      }
+    });
+
+    // Fallback Supabase Auth (Password / Magic Link with shouldCreateUser: false)
+    $('#admin-login', main).addEventListener('submit', async (e) => {
+      e.preventDefault();
+      resetToBaseClient();
+      const v = Object.fromEntries(new FormData(e.target));
+      const email = normalizeEmail(v.email);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        resultEl.innerHTML = msg('Enter a valid organizer email address.');
+        return;
+      }
+      submitBtn.disabled = true;
+      resultEl.innerHTML = '';
+
+      if (mode === 'magic') {
+        const { error } = await sbBase.auth.signInWithOtp({
+          email,
+          options: { shouldCreateUser: false, emailRedirectTo: redirectUrl }
+        });
+        submitBtn.disabled = false;
+        resultEl.innerHTML = error
+          ? msg('Could not send a sign-in link. Only existing whitelisted organizer accounts can request one.')
+          : '<div class="msg ok" role="status">If that email is whitelisted, a one-time sign-in link is on its way. Check your inbox.</div>';
+        return;
+      }
+
+      const r = await sbBase.auth.signInWithPassword({ email, password: v.password });
+      if (r.error) {
+        submitBtn.disabled = false;
+        resultEl.innerHTML = msg('Sign-in failed. Check your email and password.');
+        return;
+      }
+      const chk = await verifyAdminAccess(r.data.user);
+      if (!chk.allowed) {
+        manualSignOut = true;
+        await sbBase.auth.signOut();
+        manualSignOut = false;
+        submitBtn.disabled = false;
+        resultEl.innerHTML = msg('Access denied. This account is not whitelisted for Mission Control.');
+        return;
+      }
+      adminUser = r.data.user; MC.user = adminUser;
+      startApp(main);
+    });
+
+    resetBtn?.addEventListener('click', async () => {
       const email = normalizeEmail($('#admin-login [name="email"]', main).value);
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('#login-result', main).innerHTML = msg('Enter your administrator email first.'); return; }
-      const b = $('#admin-reset-request', main); b.disabled = true;
-      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}${location.pathname}?reset-password=1` });
-      b.disabled = false;
-      $('#login-result', main).innerHTML = error ? msg('Could not send a reset email right now. Please try again later.') : '<div class="msg ok" role="status">If an account exists for that address, a password-reset link will be sent. Check your inbox.</div>';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { resultEl.innerHTML = msg('Enter your administrator email first.'); return; }
+      resetBtn.disabled = true;
+      const { error } = await sbBase.auth.resetPasswordForEmail(email, { redirectTo: `${redirectUrl}?reset-password=1` });
+      resetBtn.disabled = false;
+      resultEl.innerHTML = error ? msg('Could not send a reset email right now. Please try again later.') : '<div class="msg ok" role="status">If an account exists for that address, a password-reset link will be sent. Check your inbox.</div>';
     });
   }
   function renderPasswordUpdate(main) {
@@ -519,7 +712,7 @@
     <div id="admin-workspace"></div>
   </main>
 </div></div>`;
-    $('#mc-signout', main).addEventListener('click', async () => { manualSignOut = true; await sb.auth.signOut(); manualSignOut = false; adminUser = null; MC.user = null; renderLogin(main); });
+    $('#mc-signout', main).addEventListener('click', () => performSignOut(main));
     const rail = $('#mc-rail', main), openRail = (v) => { rail.classList.toggle('open', v); $('#mc-rail-scrim', main).classList.toggle('open', v); };
     $('#mc-menu', main).addEventListener('click', () => openRail(true));
     $('#mc-rail-scrim', main).addEventListener('click', () => openRail(false));
@@ -965,13 +1158,43 @@
   }
   async function boot() {
     const main = $('main');
-    if (!sb) { document.body.classList.remove('mc-app'); main.innerHTML = loginFrame(`<h1>Mission Control</h1>${msg('Website content connection is not configured. Add your Supabase URL and public key to site/config.js, then reload.')}`); return; }
+    if (!sbBase) { document.body.classList.remove('mc-app'); main.innerHTML = loginFrame(`<h1>Mission Control</h1>${msg('Website content connection is not configured. Add your Supabase URL and public key to site/config.js, then reload.')}`); return; }
     watchSession(main);
-    const { data: { session } } = await sb.auth.getSession();
+
+    // 1. Handle Auth0 OAuth 2.0 PKCE callback (?code=...&state=...)
+    if (window.MCAuth0) {
+      const cb = await window.MCAuth0.handleCallback();
+      if (cb?.error) {
+        return renderLogin(main, cb.error);
+      }
+      const a0Session = cb?.session || window.MCAuth0.getSession();
+      if (a0Session) {
+        const a0User = window.MCAuth0.getUser();
+        activateAuth0Client();
+        const chk = await verifyAdminAccess(a0User);
+        if (!chk.allowed) {
+          window.MCAuth0.clearSession();
+          resetToBaseClient();
+          return renderLogin(main, 'Access denied. This Auth0 account is not whitelisted for Mission Control.');
+        }
+        adminUser = a0User; MC.user = adminUser;
+        await startApp(main);
+        return;
+      }
+    }
+
+    // 2. Fallback: existing Supabase Auth session
+    resetToBaseClient();
+    const { data: { session } } = await sbBase.auth.getSession();
     const recovering = new URLSearchParams(location.search).get('reset-password') === '1';
     if (!session) return renderLogin(main, recovering ? 'The reset link is expired or invalid. Request a new one.' : '');
-    const { data: row, error } = await sb.from('admin_users').select('user_id,email').eq('user_id', session.user.id).maybeSingle();
-    if (error || !row) { await sb.auth.signOut(); return renderLogin(main, 'This account is not authorised for Mission Control.'); }
+    const chk = await verifyAdminAccess(session.user);
+    if (!chk.allowed) {
+      manualSignOut = true;
+      await sbBase.auth.signOut();
+      manualSignOut = false;
+      return renderLogin(main, 'Access denied. This account is not whitelisted for Mission Control.');
+    }
     adminUser = session.user; MC.user = adminUser;
     if (recovering) return renderPasswordUpdate(main);
     await startApp(main);

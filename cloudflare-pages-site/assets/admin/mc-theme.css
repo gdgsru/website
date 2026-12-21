@@ -164,6 +164,118 @@ tbody tr:last-child td { border-bottom: 0; }
 .mc-login { background: var(--ground); }
 .mc-login-card { border-radius: var(--r-l); box-shadow: var(--shadow-md); border: 1px solid var(--line); background: var(--surface); }
 .mc-login-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.mc-oauth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 14px/1.2 inherit;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.mc-oauth-btn:hover:not(:disabled) {
+  border-color: #4285f4;
+  background: color-mix(in srgb, #4285f4 5%, var(--surface));
+  box-shadow: 0 2px 8px rgba(66, 133, 244, .12);
+}
+.mc-oauth-btn:disabled { opacity: .65; cursor: progress; }
+.mc-login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 500;
+}
+.mc-login-divider::before,
+.mc-login-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.mc-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: var(--surface-2, rgba(128, 128, 128, .08));
+  border: 1px solid var(--line);
+}
+.mc-auth-tab {
+  min-height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 600 13px/1 inherit;
+  cursor: pointer;
+  transition: background .14s ease, color .14s ease, box-shadow .14s ease;
+}
+.mc-auth-tab[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
+}
+.mc-pw-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.mc-pw-wrap input {
+  width: 100%;
+  padding-right: 44px !important;
+}
+.mc-pw-toggle {
+  position: absolute;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-3);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.mc-pw-toggle:hover { color: var(--ink); background: rgba(128, 128, 128, .12); }
+.mc-whitelist-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #4285f4 7%, var(--surface));
+  border: 1px solid color-mix(in srgb, #4285f4 20%, var(--line));
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.mc-login-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mc-link-btn {
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  color: var(--blue, #1a73e8);
+  font: 600 13px/1.2 inherit;
+  cursor: pointer;
+}
+.mc-link-btn:hover { text-decoration: underline; }
 
 /* Mobile */
 @media (max-width: 860px) {

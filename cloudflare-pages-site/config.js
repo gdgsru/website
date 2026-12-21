@@ -3,6 +3,12 @@
 window.SUPABASE_URL = "https://isfhqbytrbilceqddnll.supabase.co";
 window.SUPABASE_ANON_KEY = "sb_publishable_PcPHXjghyj7QuRkvMkLKCQ_drxZXhyb";
 
+// Optional Auth0 Third-Party Auth configuration for Mission Control (/admin/).
+// Fill these public SPA values after creating your Auth0 Application (see docs/AUTH0_SETUP.md).
+window.AUTH0_DOMAIN = "";     // e.g. "gdgsru.us.auth0.com"
+window.AUTH0_CLIENT_ID = "";  // e.g. "AbCdEfGhIjKlMnOpQrStUvWxYz123456"
+window.AUTH0_AUDIENCE = "";   // optional: leave blank to use Auth0 ID token with Supabase Third-Party Auth
+
 // Shared defaults. Read by the public site (config-loader.js) and Mission Control.
 // Anything saved in the admin (site_settings) overrides these.
 window.GDG_SITE_DEFAULTS = {
