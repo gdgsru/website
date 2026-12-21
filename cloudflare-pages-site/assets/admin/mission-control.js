@@ -409,7 +409,7 @@
     try { await fn(); } catch (e) { console.error(e); toast(authErrorText(e) || 'Could not save. Please try again.'); }
     finally { if (btn?.isConnected) { btn.disabled = false; btn.textContent = label; } }
   }
-  const MC_BUILD = '20261221-console4';
+  const MC_BUILD = '20261221-console5';
   const loadScriptOnce = (src) => new Promise((resolve, reject) => { const versioned = src + '?v=' + MC_BUILD; if ([...document.scripts].some((x) => x.src.includes(src.split('/').pop().split('?')[0]) && x.src.includes(MC_BUILD))) return resolve(); const el = document.createElement('script'); el.src = versioned; el.onload = resolve; el.onerror = () => reject(new Error('Could not load ' + versioned)); document.head.appendChild(el); });
 
   async function verifyAdminAccess(user) {
@@ -473,38 +473,42 @@
   /* ---------- sign-in screens ---------- */
   const gdgLogoSvg = '<svg class="mc-brand-logo" viewBox="185 345 710 390" fill="none" aria-hidden="true"><line x1="279" y1="540" x2="432" y2="430" stroke="#EA4335" stroke-width="128" stroke-linecap="round"/><line x1="279" y1="540" x2="432" y2="650" stroke="#4285F4" stroke-width="128" stroke-linecap="round"/><line x1="648" y1="650" x2="801" y2="540" stroke="#FBBC04" stroke-width="128" stroke-linecap="round"/><line x1="648" y1="430" x2="801" y2="540" stroke="#34A853" stroke-width="128" stroke-linecap="round"/></svg>';
   const auth0MarkSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19.8 2H4.2L2 8.8l10 13.2L22 8.8 19.8 2z" fill="#EB5424" fill-opacity="0.16" stroke="#EB5424" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 22V8.8M2 8.8h20" stroke="#EB5424" stroke-width="1.6"/></svg>';
-  const loginFrame = (inner) => `<div class="mc-login"><div class="mc-login-card"><div class="mc-login-header">${gdgLogoSvg}<span class="mc-login-eyebrow">Google Developer Groups on Campus</span><h1>Mission Control</h1><p class="mc-login-subtitle">SR University Chapter Administrator Sign-in</p></div>${inner}<div class="mc-login-footer">Whitelist-only access. Verified GDG on Campus SR University organizers can sign in.</div></div></div>`;
+  const loginFrame = (inner) => `<div class="mc-login"><div class="mc-login-card"><div class="mc-login-header">${gdgLogoSvg}<span class="mc-login-eyebrow">GDG on Campus · SR University</span><h1>Mission Control</h1><p class="mc-login-subtitle">For chapter organizers and team members</p></div>${inner}<div class="mc-login-footer">Invite-only access for approved chapter accounts.</div></div></div>`;
   function renderLogin(main, errorText = '') {
     document.body.classList.remove('mc-app');
     const redirectUrl = `${location.origin}/admin/`;
     const auth0Ready = !!window.MCAuth0?.isConfigured?.();
     main.innerHTML = loginFrame(`
-      <p class="mc-whitelist-note" style="margin-bottom:16px"><strong>Whitelisted organizers only.</strong> Public sign-up is disabled; your verified email must be approved in <code>admin_whitelist_emails</code> or <code>admin_users</code>.</p>
-      ${errorText ? `<div style="margin-bottom:12px">${msg(errorText)}</div>` : ''}
-      <button type="button" class="mc-oauth-btn" id="admin-auth0-btn">${auth0MarkSvg}<span>Continue with Auth0</span></button>
-      ${!auth0Ready ? '<p class="muted small" style="margin:8px 0 0;text-align:center">Auth0 Tenant &amp; Client ID not set in <code>config.js</code> yet (see <code>docs/AUTH0_SETUP.md</code>).</p>' : ''}
-      <div class="mc-login-divider">or fallback organizer sign-in</div>
-      <div class="mc-auth-tabs" role="group" aria-label="Fallback sign-in method">
-        <button type="button" class="mc-auth-tab" data-auth-mode="password" aria-pressed="true">Password</button>
-        <button type="button" class="mc-auth-tab" data-auth-mode="magic" aria-pressed="false">Magic link</button>
-      </div>
-      <form id="admin-login" class="mc-stack">
-        <label>Organizer Email<input type="email" name="email" autocomplete="username" placeholder="organizer@sru.edu.in" required></label>
-        <div id="mc-pw-group">
-          <label>Password
-            <div class="mc-pw-wrap">
-              <input type="password" name="password" id="mc-login-pw" autocomplete="current-password" placeholder="Enter password" required>
-              <button type="button" class="mc-pw-toggle" id="mc-pw-toggle" aria-label="Show password">${icon('eye')}</button>
+      ${errorText ? `<div style="margin-bottom:14px">${msg(errorText)}</div>` : ''}
+      <button type="button" class="mc-oauth-primary" id="admin-auth0-btn">${auth0MarkSvg}<span>Continue with Auth0</span></button>
+      ${!auth0Ready ? '<p class="muted small" style="margin:10px 0 0;text-align:center">Auth0 is not configured in <code>config.js</code> yet.</p>' : ''}
+      <details class="mc-alt-signin" id="mc-alt-signin">
+        <summary>Sign in with email instead</summary>
+        <div class="mc-alt-body">
+          <div class="mc-auth-tabs" role="group" aria-label="Email sign-in method">
+            <button type="button" class="mc-auth-tab" data-auth-mode="password" aria-pressed="true">Password</button>
+            <button type="button" class="mc-auth-tab" data-auth-mode="magic" aria-pressed="false">Magic link</button>
+          </div>
+          <form id="admin-login" class="mc-stack">
+            <label>Email<input type="email" name="email" autocomplete="username" placeholder="you@sru.edu.in" required></label>
+            <div id="mc-pw-group">
+              <label>Password
+                <div class="mc-pw-wrap">
+                  <input type="password" name="password" id="mc-login-pw" autocomplete="current-password" placeholder="Enter your password" required>
+                  <button type="button" class="mc-pw-toggle" id="mc-pw-toggle" aria-label="Show password">${icon('eye')}</button>
+                </div>
+              </label>
             </div>
-          </label>
+            <button type="submit" class="mc-email-submit" id="mc-login-submit">Sign in</button>
+            <div class="mc-login-links" id="mc-login-links">
+              <span class="muted small">60 min idle timeout</span>
+              <button type="button" class="mc-link-btn" id="admin-reset-request">Forgot password?</button>
+            </div>
+            <div id="login-result" aria-live="polite"></div>
+          </form>
         </div>
-        <button type="submit" id="mc-login-submit">Sign in to Mission Control</button>
-        <div class="mc-login-links" id="mc-login-links">
-          <span class="muted small">Sessions expire after 60 min idle</span>
-          <button type="button" class="mc-link-btn" id="admin-reset-request">Forgot password?</button>
-        </div>
-        <div id="login-result" aria-live="polite"></div>
-      </form>
+      </details>
+      <div id="auth0-result" aria-live="polite"></div>
     `);
 
     let mode = 'password';
@@ -512,6 +516,7 @@
     const pwInput = $('#mc-login-pw', main);
     const submitBtn = $('#mc-login-submit', main);
     const resultEl = $('#login-result', main);
+    const auth0ResultEl = $('#auth0-result', main);
     const resetBtn = $('#admin-reset-request', main);
 
     $$('[data-auth-mode]', main).forEach((btn) => {
@@ -522,7 +527,7 @@
         pwGroup.hidden = !isPw;
         pwInput.required = isPw;
         resetBtn.hidden = !isPw;
-        submitBtn.textContent = isPw ? 'Sign in to Mission Control' : 'Send sign-in link';
+        submitBtn.textContent = isPw ? 'Sign in' : 'Send sign-in link';
         resultEl.innerHTML = '';
       });
     });
@@ -536,9 +541,10 @@
     // Primary Auth0 OAuth 2.0 + PKCE login (whitelist enforced by Auth0 Action + Supabase RLS)
     $('#admin-auth0-btn', main)?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
+      auth0ResultEl.innerHTML = '';
       resultEl.innerHTML = '';
       if (!window.MCAuth0?.isConfigured?.()) {
-        resultEl.innerHTML = msg('Set window.AUTH0_DOMAIN and window.AUTH0_CLIENT_ID in cloudflare-pages-site/config.js first (steps in docs/AUTH0_SETUP.md).');
+        auth0ResultEl.innerHTML = msg('Set window.AUTH0_DOMAIN and window.AUTH0_CLIENT_ID in config.js first.');
         return;
       }
       btn.disabled = true;
@@ -546,7 +552,7 @@
         await window.MCAuth0.login();
       } catch (err) {
         btn.disabled = false;
-        resultEl.innerHTML = msg(err?.message || 'Could not start Auth0 sign-in.');
+        auth0ResultEl.innerHTML = msg(err?.message || 'Could not start sign-in. Please try again.');
       }
     });
 
@@ -557,7 +563,7 @@
       const v = Object.fromEntries(new FormData(e.target));
       const email = normalizeEmail(v.email);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        resultEl.innerHTML = msg('Enter a valid organizer email address.');
+        resultEl.innerHTML = msg('Enter a valid email address.');
         return;
       }
       submitBtn.disabled = true;
@@ -570,8 +576,8 @@
         });
         submitBtn.disabled = false;
         resultEl.innerHTML = error
-          ? msg('Could not send a sign-in link. Only existing whitelisted organizer accounts can request one.')
-          : '<div class="msg ok" role="status">If that email is whitelisted, a one-time sign-in link is on its way. Check your inbox.</div>';
+          ? msg('Could not send a sign-in link. Only approved chapter accounts can request one.')
+          : '<div class="msg ok" role="status">If that email is approved, a one-time sign-in link is on its way.</div>';
         return;
       }
 
@@ -587,7 +593,7 @@
         await sbBase.auth.signOut();
         manualSignOut = false;
         submitBtn.disabled = false;
-        resultEl.innerHTML = msg('Access denied. This account is not whitelisted for Mission Control.');
+        resultEl.innerHTML = msg('This account does not have access to Mission Control.');
         return;
       }
       setAdminAccess(chk, r.data.user);
@@ -597,11 +603,11 @@
 
     resetBtn?.addEventListener('click', async () => {
       const email = normalizeEmail($('#admin-login [name="email"]', main).value);
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { resultEl.innerHTML = msg('Enter your administrator email first.'); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { resultEl.innerHTML = msg('Enter your email address first.'); return; }
       resetBtn.disabled = true;
       const { error } = await sbBase.auth.resetPasswordForEmail(email, { redirectTo: `${redirectUrl}?reset-password=1` });
       resetBtn.disabled = false;
-      resultEl.innerHTML = error ? msg('Could not send a reset email right now. Please try again later.') : '<div class="msg ok" role="status">If an account exists for that address, a password-reset link will be sent. Check your inbox.</div>';
+      resultEl.innerHTML = error ? msg('Could not send a reset email right now. Please try again later.') : '<div class="msg ok" role="status">If an account exists for that address, a reset link will be sent.</div>';
     });
   }
   function renderPasswordUpdate(main) {
