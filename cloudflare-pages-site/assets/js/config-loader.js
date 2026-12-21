@@ -272,26 +272,45 @@
   function fetchResources(client) {
     if (!client) return Promise.resolve({ data: DEFAULT_RESOURCES, error: null });
     return fetchCached('resources', async () => {
+      const richCols = 'id,title,description,category,resource_type,kind,destination_url,image_url,access_type,eligibility,limitations,featured,sort_order,last_verified_at,review_status,updated_at';
+      const baseCols = 'id,title,description,category,resource_type,kind,destination_url,image_url,access_type,eligibility,limitations,featured,sort_order';
+      for (const tbl of ['public_resource_list', 'resources']) {
+        for (const cols of [richCols, baseCols]) {
+          try {
+            let q = client.from(tbl).select(cols);
+            if (tbl === 'resources') q = q.eq('status', 'published');
+            const r = await q.order('featured', { ascending: false }).order('sort_order').order('created_at', { ascending: false });
+            if (!r.error && (r.data || []).length > 0) return r;
+          } catch (e) {}
+        }
+      }
+      return { data: DEFAULT_RESOURCES, error: null };
+    });
+  }
+  function fetchProjects(client) {
+    if (!client) return Promise.resolve({ data: [], error: null });
+    return fetchCached('projects', async () => {
       try {
-        const r = await client.from('public_resource_list')
-          .select('id,title,description,category,resource_type,kind,destination_url,image_url,access_type,eligibility,limitations,featured,sort_order')
+        const r = await client.from('public_projects')
+          .select('id,title,slug,summary,description,tech_stack,team_names,event_id,event_title,event_slug,repo_url,demo_url,cover_url,accent_color,featured,sort_order,created_at,updated_at')
           .order('featured', { ascending: false })
           .order('sort_order')
           .order('created_at', { ascending: false });
-        if (!r.error && (r.data || []).length > 0) return r;
+        if (!r.error) return r;
       } catch (e) {}
       try {
-        const r2 = await client.from('resources')
-          .select('id,title,description,category,resource_type,kind,destination_url,image_url,access_type,eligibility,limitations,featured,sort_order')
+        const r2 = await client.from('projects')
+          .select('id,title,slug,summary,description,tech_stack,team_names,event_id,repo_url,demo_url,cover_url,accent_color,featured,sort_order,created_at,updated_at')
           .eq('status', 'published')
           .order('featured', { ascending: false })
           .order('sort_order')
           .order('created_at', { ascending: false });
-        if (!r2.error && (r2.data || []).length > 0) return r2;
+        if (!r2.error) return r2;
       } catch (e) {}
-      return { data: DEFAULT_RESOURCES, error: null };
+      return { data: [], error: null };
     });
   }
+  window.GDGFetchProjects = () => fetchProjects(currentClient || window.supabaseClient || null);
   function fetchLeaderboard(client) {
     return fetchCached('leaderboard', () =>
       Promise.all([
@@ -1007,14 +1026,38 @@
         const liveBadge = isLiveNow ? '<span class="status s-published" style="background:#ea4335;color:#fff;display:inline-flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:50%;background:#fff;display:inline-block"></span> LIVE NOW</span>' : (past ? '<span class="status s-archived">Completed</span>' : '<span class="status s-published">Upcoming</span>');
 
         let actionsHtml = '';
+        let outcomeHtml = '';
         if (past) {
           if (event.certificates_ready) {
             actionsHtml += '<a class="btn" href="/certificates/" style="background:#34a853;color:#fff">Claim Certificate ↗</a>';
           }
-          if (event.resource_url) {
-            actionsHtml += `<a class="btn o" href="${esc(safeUrl(event.resource_url))}" target="_blank" rel="noopener noreferrer">Slides &amp; Code ↗</a>`;
+          if (event.slides_url && safeUrl(event.slides_url)) {
+            actionsHtml += `<a class="btn o" href="${esc(safeUrl(event.slides_url))}" target="_blank" rel="noopener noreferrer">Slides &amp; Deck ↗</a>`;
           }
-          actionsHtml += '<span class="muted" style="margin-left:8px;font-size:13px">This event has completed.</span>';
+          if (event.recording_url && safeUrl(event.recording_url)) {
+            actionsHtml += `<a class="btn o" href="${esc(safeUrl(event.recording_url))}" target="_blank" rel="noopener noreferrer">Watch Recording ↗</a>`;
+          }
+          if (event.repo_url && safeUrl(event.repo_url)) {
+            actionsHtml += `<a class="btn o" href="${esc(safeUrl(event.repo_url))}" target="_blank" rel="noopener noreferrer">Code &amp; Repo ↗</a>`;
+          }
+          if (event.resource_url && safeUrl(event.resource_url) && event.resource_url !== event.slides_url && event.resource_url !== event.repo_url) {
+            actionsHtml += `<a class="btn o" href="${esc(safeUrl(event.resource_url))}" target="_blank" rel="noopener noreferrer">Session Resources ↗</a>`;
+          }
+          const recCount = Number(regCounts[event.id] || 0);
+          const attendeeStat = Number(event.attendee_count) > 0 ? Number(event.attendee_count) : (recCount > 0 ? recCount : null);
+          const takeaways = Array.isArray(event.takeaways) ? event.takeaways.filter(Boolean) : [];
+          const gallery = Array.isArray(event.gallery_urls) ? event.gallery_urls.map(safeUrl).filter(Boolean) : [];
+          outcomeHtml = `<section class="ev-outcome-card" id="ev-outcome-section" aria-label="Event outcome and recap">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <span class="ev-outcome-banner">✓ Event Completed · Outcome Archive</span>
+              <a href="/projects/" class="btn o sm" style="margin:0">Browse Project Showcase →</a>
+            </div>
+            ${event.recap_summary ? `<p style="margin:0;font-size:15.5px;line-height:1.65;color:var(--ink)">${esc(event.recap_summary)}</p>` : `<p class="muted" style="margin:0;font-size:14.5px;line-height:1.55">This session has concluded. Slides, recordings, certificates, and student projects from this event are archived here permanently.</p>`}
+            ${attendeeStat ? `<div class="ev-outcome-stats"><div class="ev-outcome-stat"><small>Attendees / Registered</small><b>${attendeeStat}</b></div><div class="ev-outcome-stat"><small>Format</small><b style="font-size:17px">${esc(modeName)}</b></div>${event.certificates_ready ? `<div class="ev-outcome-stat"><small>Certificates</small><b style="font-size:17px;color:#137333">Available</b></div>` : ''}</div>` : ''}
+            ${takeaways.length ? `<div><h3>Key Takeaways</h3><ul class="ev-takeaways" style="margin-top:10px">${takeaways.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
+            ${gallery.length ? `<div><h3>Event Moments</h3><div class="ev-gallery-grid" style="margin-top:10px">${gallery.map((u, idx) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(u)}" alt="${esc(event.title)} photo ${idx + 1}" loading="lazy"></a>`).join('')}</div></div>` : ''}
+            <div id="ev-linked-projects"></div>
+          </section>`;
         } else {
           if (regEnabled) {
             actionsHtml += `<a class="btn" href="#gdg-inline-register">${isLiveNow ? 'Register / Check-in ↓' : 'Register Now ↓'}</a>`;
@@ -1057,6 +1100,7 @@
             <div><small style="display:block;color:var(--mut);font-size:12px">Platform</small><b>${esc(regEnabled ? 'GDG SRU Direct Pass' : 'Official Google Community')}</b></div>
           </div>
           ${event.description ? `<div class="prose" style="font-size:16px;line-height:1.65;margin-bottom:24px">${esc(event.description).replace(/\n/g, '<br>')}</div>` : `<p style="font-size:16px;line-height:1.6;margin-bottom:24px">${esc(event.summary || 'Details for this session will be announced shortly.')}</p>`}
+          ${outcomeHtml}
           ${milestonesHtml}
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:28px 0 16px">
             ${actionsHtml}
@@ -1068,6 +1112,17 @@
         `;
         const singleIcsBtn = $('[data-ics-single]', detail);
         if (singleIcsBtn) singleIcsBtn.addEventListener('click', () => downloadEventsIcs([event], `${event.slug || 'gdg-sru-event'}.ics`));
+        if (past && client) {
+          fetchProjects(client).then((pr) => {
+            const linked = (pr?.data || []).filter((p) => p.event_id === event.id || (event.slug && p.event_slug === event.slug));
+            const slot = $('#ev-linked-projects', detail);
+            if (!slot || !linked.length) return;
+            slot.innerHTML = `<h3 style="margin:6px 0 10px">Projects Built at This Event</h3><div class="ev-proj-grid">${linked.map((p) => {
+              const stack = Array.isArray(p.tech_stack) ? p.tech_stack : [];
+              return `<div class="ev-proj-mini"><b>${esc(p.title)}</b>${p.team_names ? `<small class="muted">By ${esc(p.team_names)}</small>` : ''}${p.summary ? `<p>${esc(p.summary)}</p>` : ''}${stack.length ? `<div class="ev-proj-tags">${stack.slice(0, 5).map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">${p.demo_url && safeUrl(p.demo_url) ? `<a class="btn sm" style="margin:0" href="${esc(safeUrl(p.demo_url))}" target="_blank" rel="noopener noreferrer">Demo ↗</a>` : ''}${p.repo_url && safeUrl(p.repo_url) ? `<a class="btn o sm" style="margin:0" href="${esc(safeUrl(p.repo_url))}" target="_blank" rel="noopener noreferrer">Code ↗</a>` : ''}</div></div>`;
+            }).join('')}</div>`;
+          }).catch(() => {});
+        }
       }
       [...root.children].forEach(child => { if (child !== intro && child !== detail) { child.hidden = true; child.style.setProperty('display', 'none', 'important'); } });
       if (!detail.isConnected) root.appendChild(detail);
@@ -1808,25 +1863,56 @@
       view = { data: DEFAULT_RESOURCES, error: null };
     }
     const rows = (view && view.data && view.data.length) ? view.data : DEFAULT_RESOURCES;
-    const external=rows.filter(r=>r.kind==='external'), gdg=rows.filter(r=>r.kind==='gdg');
+    const fmtMonthYear = (iso) => {
+      if (!iso) return '';
+      try { return new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(iso)); }
+      catch { return ''; }
+    };
+    const freshnessMeta = (r) => {
+      const st = ['verified', 'needs_review', 'outdated'].includes(r.review_status) ? r.review_status : 'verified';
+      const dateStr = fmtMonthYear(r.last_verified_at || r.updated_at);
+      if (st === 'outdated') return { status: 'outdated', label: dateStr ? `Outdated · ${dateStr}` : 'Outdated' };
+      if (st === 'needs_review') return { status: 'needs_review', label: dateStr ? `Needs review · ${dateStr}` : 'Needs review' };
+      if (r.last_verified_at) return { status: 'verified', label: `Verified ${dateStr}` };
+      if (r.updated_at) return { status: 'verified', label: `Updated ${dateStr}` };
+      return { status: 'verified', label: 'Curated link' };
+    };
     const makeCards=(items, section)=>items.length?items.map((r,i)=>{
       const image=safeUrl(r.image_url), url=safeUrl(r.destination_url), access=accessLabel(r.access_type);
+      const fm = freshnessMeta(r);
       const steps=[`Access: ${access}.`];
       if(r.eligibility)steps.push(`Eligibility: ${r.eligibility}`);
       if(r.limitations)steps.push(`Limitations: ${r.limitations}`);
+      steps.push(`Status: ${fm.label}.`);
       steps.push(url?(section==='gdg'?'Open the material with the button above.':'Visit the resource with the button above.'):'The resource link will be added shortly.');
-      return GDG16.perk({kind:r.category||r.resource_type||'Resource',title:r.title,text:r.description||'Explore this resource.',tags:[access,r.resource_type&&r.resource_type!==r.category?r.resource_type:''],chip:section==='external'?'Student resource':'GDG SRU library',live:access,url:url,cta:section==='gdg'?'Open material':'Visit resource',steps:steps,image:image||'',note:''},i);
-    }).join(''):'<div class="event-vault-empty"><b>No published resources yet.</b><p>The chapter team will add resources here as they become available.</p></div>';
-    host.outerHTML=`<section class="resource-hub-runtime"><div class="resource-hub-tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-resource-tab="external">Free Resources <span>${external.length}</span></button><button type="button" role="tab" aria-selected="false" data-resource-tab="gdg">GDG SRU Library <span>${gdg.length}</span></button></div><section class="resource-section-runtime" data-resource-panel="external"><div class="resource-section-head"><h2 class="resource-section-title">Free Resources</h2><p>Tools, courses, creative resources, career help, and more.</p></div><div class="resource-runtime-grid g16-row g16-perks">${makeCards(external,'external')}</div></section><section class="resource-section-runtime" data-resource-panel="gdg" hidden><div class="resource-section-head"><h2 class="resource-section-title">GDG SRU Library</h2><p>Presentations, videos, notes, and materials shared from our events.</p></div><div class="resource-runtime-grid g16-row g16-perks">${makeCards(gdg,'gdg')}</div></section></section>`;
+      const card = GDG16.perk({kind:r.category||r.resource_type||'Resource',title:r.title,text:r.description||'Explore this resource.',tags:[access,r.resource_type&&r.resource_type!==r.category?r.resource_type:''],chip:section==='external'?'Student resource':'GDG SRU library',live:access,url:url,cta:section==='gdg'?'Open material':'Visit resource',steps:steps,image:image||'',note:''},i);
+      return `<div class="res-card-wrap">${card}<span class="res-fresh-pill is-${fm.status}" title="Resource freshness status"><i aria-hidden="true"></i>${esc(fm.label)}</span></div>`;
+    }).join(''):'<div class="event-vault-empty"><b>No matching resources found.</b><p>Try clearing the freshness filter or check back as the team adds new links.</p></div>';
+    const external=rows.filter(r=>r.kind==='external'), gdg=rows.filter(r=>r.kind==='gdg');
+    host.outerHTML=`<section class="resource-hub-runtime"><div class="res-fresh-toolbar"><div class="resource-hub-tabs" role="tablist" style="margin:0"><button type="button" role="tab" aria-selected="true" data-resource-tab="external">Free Resources <span>${external.length}</span></button><button type="button" role="tab" aria-selected="false" data-resource-tab="gdg">GDG SRU Library <span>${gdg.length}</span></button></div><label class="res-fresh-filter">Freshness <select data-resource-fresh><option value="all">All statuses</option><option value="verified">Verified</option><option value="needs_review">Needs review</option><option value="outdated">Outdated</option></select></label></div><section class="resource-section-runtime" data-resource-panel="external"><div class="resource-section-head"><h2 class="resource-section-title">Free Resources</h2><p>Tools, courses, creative resources, career help, and more.</p></div><div class="resource-runtime-grid g16-row g16-perks" data-res-grid="external">${makeCards(external,'external')}</div></section><section class="resource-section-runtime" data-resource-panel="gdg" hidden><div class="resource-section-head"><h2 class="resource-section-title">GDG SRU Library</h2><p>Presentations, videos, notes, and materials shared from our events.</p></div><div class="resource-runtime-grid g16-row g16-perks" data-res-grid="gdg">${makeCards(gdg,'gdg')}</div></section></section>`;
     const hub=$('.resource-hub-runtime',root);
+    const applyFreshFilter = () => {
+      const val = $('[data-resource-fresh]', hub)?.value || 'all';
+      const byStatus = (list) => val === 'all' ? list : list.filter(r => freshnessMeta(r).status === val);
+      const exList = byStatus(external), gList = byStatus(gdg);
+      const eg = $('[data-res-grid="external"]', hub), gg = $('[data-res-grid="gdg"]', hub);
+      if (eg) eg.innerHTML = makeCards(exList, 'external');
+      if (gg) gg.innerHTML = makeCards(gList, 'gdg');
+      const exTabSpan = $('[data-resource-tab="external"] span', hub), gTabSpan = $('[data-resource-tab="gdg"] span', hub);
+      if (exTabSpan) exTabSpan.textContent = String(exList.length);
+      if (gTabSpan) gTabSpan.textContent = String(gList.length);
+    };
+    $('[data-resource-fresh]', hub)?.addEventListener('change', applyFreshFilter);
     $$('[data-resource-tab]',hub).forEach(button=>button.addEventListener('click',()=>{
       const tab=button.dataset.resourceTab; $$('[data-resource-tab]',hub).forEach(b=>b.setAttribute('aria-selected',String(b===button)));
       $$('[data-resource-panel]',hub).forEach(panel=>panel.hidden=panel.dataset.resourcePanel!==tab);
     }));
-    $$('[data-resource-flip]',hub).forEach(button=>button.addEventListener('click',()=>{
+    hub.addEventListener('click', (e) => {
+      const button = e.target.closest('[data-resource-flip]');
+      if (!button) return;
       const card=button.closest('.resource-runtime-card'), on=!card.classList.contains('is-flipped');card.classList.toggle('is-flipped',on);
       const front=$('.resource-card-front',card), back=$('.resource-card-back',card);front.inert=on;front.setAttribute('aria-hidden',String(on));back.inert=!on;back.setAttribute('aria-hidden',String(!on));
-    }));
+    });
   }
   function decoratePrivacy(root, email) {
     const card=$('.card.pp',root); if(!card)return;
@@ -2231,20 +2317,23 @@
           events: [],
           blogs: [],
           blogSeries: DEFAULT_BLOG_SERIES || [],
-          resources: DEFAULT_RESOURCES || []
+          resources: DEFAULT_RESOURCES || [],
+          projects: []
         };
       }
-      const [ev, bl, bs, rs] = await Promise.all([
+      const [ev, bl, bs, rs, pr] = await Promise.all([
         fetchEvents(client).catch(() => ({ data: [] })),
         fetchBlogs(client).catch(() => ({ data: [] })),
         fetchBlogSeries(client).catch(() => ({ data: [] })),
-        fetchResources(client).catch(() => ({ data: [] }))
+        fetchResources(client).catch(() => ({ data: [] })),
+        fetchProjects(client).catch(() => ({ data: [] }))
       ]);
       return {
         events: Array.isArray(ev?.data) ? ev.data : [],
         blogs: Array.isArray(bl?.data) ? bl.data : [],
         blogSeries: (Array.isArray(bs?.data) && bs.data.length) ? bs.data : (DEFAULT_BLOG_SERIES || []),
-        resources: (Array.isArray(rs?.data) && rs.data.length) ? rs.data : (DEFAULT_RESOURCES || [])
+        resources: (Array.isArray(rs?.data) && rs.data.length) ? rs.data : (DEFAULT_RESOURCES || []),
+        projects: Array.isArray(pr?.data) ? pr.data : []
       };
     }
   };

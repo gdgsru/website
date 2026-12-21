@@ -18,6 +18,8 @@
 /profile.html / 302
 /resources /resources/ 301
 /perks /resources/ 301
+/projects /projects/ 301
+/showcase /projects/ 301
 /privacy /privacy/ 301
 /member-badge /member-badge/ 301
 /member-badge.html /member-badge/ 301

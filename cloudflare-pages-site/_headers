@@ -52,6 +52,10 @@
   Cache-Control: no-cache, must-revalidate
 /resources/*
   Cache-Control: no-cache, must-revalidate
+/projects/
+  Cache-Control: no-cache, must-revalidate
+/projects/*
+  Cache-Control: no-cache, must-revalidate
 /privacy/
   Cache-Control: no-cache, must-revalidate
 /privacy/*

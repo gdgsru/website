@@ -61,6 +61,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://gdgsru.pages.dev/projects/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://gdgsru.pages.dev/member-badge/</loc>
     <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>

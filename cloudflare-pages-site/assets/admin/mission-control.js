@@ -428,6 +428,7 @@
       ['announcement', 'Announcement bar', 'spark'],
       ['blog-series', 'Blog Series', 'doc'],
       ['blog', '↳ Blog Posts', 'file'],
+      ['projects', 'Projects', 'spark'],
       ['resources', 'Resources', 'library'],
       ['team', 'Team', 'users']
     ]],
@@ -443,6 +444,7 @@
     events: 'mc-content.js',
     blog: 'mc-content.js',
     'blog-series': 'mc-content.js',
+    projects: 'mc-content.js',
     resources: 'mc-content.js',
     team: 'mc-team.js',
     badges: 'mc-extra.js',

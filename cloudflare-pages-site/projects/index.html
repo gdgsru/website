@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="canonical" href="https://gdgsru.pages.dev/projects/">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Project Showcase · GDG SRU · SR University</title>
+    <meta name="description" content="Explore student-built apps, hackathon winners, AI prototypes, and open-source tools created at GDG on Campus SR University." />
+    <meta property="og:title" content="Project Showcase · GDG SRU" />
+    <meta property="og:description" content="Student-built apps, hackathon winners, and open-source tools from GDG on Campus SR University." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GDG SRU" />
+    <meta property="og:image" content="/assets/images/hero-building.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b0b0d" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png" />
+    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/google-sans-flex-latin-400-normal.woff2" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/google-sans-flex-latin-700-normal.woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/fonts/fonts.css?v=20261101-genty5">
+    <link rel="stylesheet" href="/assets/css/page-events.css?v=20261221-p2">
+    <link rel="stylesheet" href="/assets/css/page-projects.css?v=20261221-p2">
+    <link rel="stylesheet" href="/assets/css/site-nav.css?v=20261221-p2">
+    <script>(function(){var t="dark";try{t=localStorage.getItem("gdg-theme")==="light"?"light":"dark"}catch(e){}document.documentElement.dataset.theme=t})()</script>
+    <script src="/config.js" defer></script>
+    <script src="/assets/js/vendor/supabase.js?v=20261221-p2" defer></script>
+  </head>
+  <body data-route="projects" data-multipage="true">
+    <header id="hd">
+      <div class="nv">
+        <a class="lg" href="/" aria-label="GDG on Campus SR University home">
+          <span id="lgs" class="gdg-header-logo" aria-hidden="true">
+            <svg viewBox="185 345 710 390" width="44" height="24" role="img" aria-label="Google Developer Groups logo">
+              <line x1="279" y1="540" x2="432" y2="430" stroke="#ea4335" stroke-width="128" stroke-linecap="round"/>
+              <line x1="279" y1="540" x2="432" y2="650" stroke="#4285f4" stroke-width="128" stroke-linecap="round"/>
+              <line x1="648" y1="650" x2="801" y2="540" stroke="#fbbc04" stroke-width="128" stroke-linecap="round"/>
+              <line x1="648" y1="430" x2="801" y2="540" stroke="#34a853" stroke-width="128" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="lg-brand-text"><span class="lg-full">Google Developer Groups</span><span class="lg-short">GDG on Campus</span><small>On Campus · SR University</small></span>
+        </a>
+        <nav class="lk" id="lk" aria-label="Primary navigation">
+          <a href="/">Home</a>
+          <a href="/events/">Events</a>
+          <a href="/team/">Team</a>
+          <a href="/blog/">Blog</a>
+          <a href="/certificates/">Certificates</a>
+        </nav>
+        <span class="sp2" aria-hidden="true"></span>
+        <div class="nav-actions">
+          <a class="btn rg" href="/join/">Join<i>→</i></a>
+          <button class="mn" onclick="mo(1)" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mo">
+            <span class="dts" aria-hidden="true">
+              <i style="background: var(--b, #4285f4)"></i>
+              <i style="background: var(--r, #ea4335)"></i>
+              <i style="background: var(--y, #fbbc04)"></i>
+              <i style="background: var(--g, #34a853)"></i>
+            </span>
+            Menu
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div id="mo" aria-label="Site menu" aria-hidden="true">
+      <div class="menu-in">
+        <div class="menu-top">
+          <a class="lg menu-brand" href="/" onclick="mo(0)" aria-label="GDG on Campus SR University home">
+            <span class="menu-mark" aria-hidden="true"><svg viewBox="185 345 710 390" width="36" height="20" role="img" aria-label="Google Developer Group logo"><line x1="279" y1="540" x2="432" y2="430" stroke="#ea4335" stroke-width="128" stroke-linecap="round"/><line x1="279" y1="540" x2="432" y2="650" stroke="#4285f4" stroke-width="128" stroke-linecap="round"/><line x1="648" y1="650" x2="801" y2="540" stroke="#fbbc04" stroke-width="128" stroke-linecap="round"/><line x1="648" y1="430" x2="801" y2="540" stroke="#34a853" stroke-width="128" stroke-linecap="round"/></svg></span>
+            <span>Google Developer Groups<small>On Campus · SR University</small></span>
+          </a>
+          <button class="mn menu-close" type="button" onclick="mo(0)" aria-label="Close menu">Close <span aria-hidden="true">✕</span></button>
+        </div>
+        <nav class="menu-links" id="mg" aria-label="All pages">
+          <a href="/" data-menu-page="home" onclick="mo(0)" style="--i:0;"><span class="menu-num">01</span><span class="menu-label"><span class="menu-page-icon" aria-hidden="true">⌂</span>Home</span><span class="menu-desc">The community, what we do, and where to start</span><span class="menu-arrow" aria-hidden="true">↗</span></a>
+          <a href="/events/" data-menu-page="events" onclick="mo(0)" style="--i:1;"><span class="menu-num">02</span><span class="menu-label"><span class="menu-page-icon" aria-hidden="true">▦</span>Events</span><span class="menu-desc">Workshops, meetups, and what’s coming up</span><span class="menu-arrow" aria-hidden="true">↗</span></a>
+          <a href="/team/" data-menu-page="team" onclick="mo(0)" style="--i:2;"><span class="menu-num">03</span><span class="menu-label"><span class="menu-page-icon" aria-hidden="true">♧</span>Team</span><span class="menu-desc">Meet the students building the community</span><span class="menu-arrow" aria-hidden="true">↗</span></a>
+          <a href="/blog/" data-menu-page="blogs" onclick="mo(0)" style="--i:3;"><span class="menu-num">04</span><span class="menu-label"><span class="menu-page-icon" aria-hidden="true">✳</span>Blog</span><span class="menu-desc">Ideas, stories, and things worth sharing</span><span class="menu-arrow" aria-hidden="true">↗</span></a>
+          <a href="/projects/" data-menu-page="projects" onclick="mo(0)" aria-current="page" style="--i:4;"><span class="menu-num">05</span><span class="menu-label"><span class="menu-page-icon" aria-hidden="true">⌘</span>Projects<span class="menu-current">YOU’RE HERE</span></span><span class="menu-desc">Student builds, hackathon demos, and open-source tools</span><span class="menu-arrow" aria-hidden="true">↗</span></a>
+          <a href="/join/" data-menu-page="join" onclick="mo(0)" style="--i:5;"><span class="menu-num">06</span><span class="menu-label"><span class="menu-page-icon" aria-hidden="true">↗</span>Join</span><span class="menu-desc">Find your people and get involved</span><span class="menu-arrow" aria-hidden="true">↗</span></a>
+          <a href="/certificates/" data-menu-page="certificates" onclick="mo(0)" style="--i:6;"><span class="menu-num">07</span><span class="menu-label"><span class="menu-page-icon" aria-hidden="true">✓</span>Certificates</span><span class="menu-desc">Your certificates and learning milestones</span><span class="menu-arrow" aria-hidden="true">↗</span></a>
+          <a href="/leaderboard/" data-menu-page="leaderboard" onclick="mo(0)" style="--i:7;"><span class="menu-num">08</span><span class="menu-label"><span class="menu-page-icon" aria-hidden="true">✦</span>Leaderboard</span><span class="menu-desc">Celebrate contributions and community impact</span><span class="menu-arrow" aria-hidden="true">↗</span></a>
+          <a href="/resources/" data-menu-page="perks" onclick="mo(0)" style="--i:8;"><span class="menu-num">09</span><span class="menu-label"><span class="menu-page-icon" aria-hidden="true">✦</span>Resource Hub</span><span class="menu-desc">Free learning tools and event materials</span><span class="menu-arrow" aria-hidden="true">↗</span></a>
+        </nav>
+        <aside class="menu-side">
+          <div><div class="menu-side-heading">Say hello</div><a href="mailto:gdg@sru.edu.in">gdg@sru.edu.in</a></div>
+          <div><div class="menu-side-heading">Elsewhere</div><a href="https://discord.gg/htSJMNcdZs" target="_blank" rel="noopener">Discord ↗</a><a href="https://www.instagram.com/gdg_sru/" target="_blank" rel="noopener">Instagram ↗</a><a href="https://www.linkedin.com/company/gdg-sru/home/" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/gdgsru" target="_blank" rel="noopener">GitHub ↗</a></div>
+          <div><div class="menu-side-heading">Stay connected</div><p>Explore the chapter, find your people, and build something meaningful.</p><p class="menu-shortcut"><kbd>Esc</kbd> close menu</p></div>
+        </aside>
+        <div class="menu-base"><span>Google Developer Group · SR University</span></div>
+      </div>
+    </div>
+
+    <main id="app" class="pj-main">
+      <div id="projects-root">
+        <section class="pj-hero">
+          <div>
+            <span class="pj-kicker"><i aria-hidden="true"></i>Community Showcase</span>
+            <h1>Built by <em>SRU</em> developers.</h1>
+            <p class="pj-lead">Explore hackathon winners, workshop demos, AI experiments, and open-source tools shipped by GDG on Campus SR University members.</p>
+          </div>
+          <div class="pj-hero-actions">
+            <a class="pj-btn" href="/events/">← Events</a>
+            <a class="pj-btn primary" href="https://github.com/gdgsru" target="_blank" rel="noopener noreferrer">GitHub Org ↗</a>
+          </div>
+        </section>
+
+        <section class="pj-toolbar" aria-label="Filter projects">
+          <input type="search" id="pj-search" class="pj-search" placeholder="Search projects, builders, or tech stack…" aria-label="Search projects">
+          <select id="pj-tech" class="pj-select" aria-label="Filter by technology">
+            <option value="all">All technologies</option>
+          </select>
+          <select id="pj-event" class="pj-select" aria-label="Filter by event">
+            <option value="all">All events</option>
+          </select>
+          <button type="button" id="pj-featured" class="pj-chip" aria-pressed="false">Featured only</button>
+        </section>
+
+        <p class="pj-count" id="pj-count" aria-live="polite"></p>
+        <section class="pj-grid" id="pj-grid" aria-label="Project list">
+          <div class="pj-empty"><p style="margin:0">Loading student projects…</p></div>
+        </section>
+      </div>
+    </main>
+
+    <script src="/assets/js/menu.js?v=20261221-p2" defer></script>
+    <script src="/assets/js/config-loader.js?v=20261221-p2" defer></script>
+    <script src="/assets/js/command-palette.js?v=20261221-p2" defer></script>
+    <script src="/assets/js/projects.js?v=20261221-p2" defer></script>
+    <script src="/assets/js/pwa.js?v=20261221-p2" defer></script>
+  </body>
+</html>

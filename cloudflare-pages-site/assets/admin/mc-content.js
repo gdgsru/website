@@ -799,6 +799,13 @@
     { key: 'discord_channel_url', label: 'Discord Track Channel Link (Programs)', type: 'url', nullable: true, placeholder: 'https://discord.com/channels/...' },
     { key: 'program_milestones_text', label: 'Weekly Milestones (Programs — 1 per line)', type: 'textarea', rows: 3, full: true, placeholder: 'Week 1: Orientation & Git basics\nWeek 2: Cloud IAM & Foundations\nWeek 3: Final Demo Day' },
     { key: 'resource_url', label: 'Post-Event Slides / GitHub / Code Link', type: 'url', nullable: true, placeholder: 'https://github.com/gdgsru/...' },
+    { key: 'recap_summary', label: 'Outcome Recap Summary (Completed Events)', type: 'textarea', rows: 3, full: true, placeholder: 'Key outcomes, highlights, and what attendees shipped during this session.' },
+    { key: 'attendee_count', label: 'Final Attendee Count (Outcome)', type: 'number', nullable: true, placeholder: 'e.g. 95' },
+    { key: 'slides_url', label: 'Slides Deck URL (Outcome)', type: 'url', nullable: true, placeholder: 'https://docs.google.com/presentation/...' },
+    { key: 'recording_url', label: 'Recording Video URL (Outcome)', type: 'url', nullable: true, placeholder: 'https://youtube.com/watch?v=...' },
+    { key: 'repo_url', label: 'Workshop Code / Repo URL (Outcome)', type: 'url', nullable: true, placeholder: 'https://github.com/gdgsru/...' },
+    { key: 'takeaways_text', label: 'Key Takeaways (1 per line — Outcome)', type: 'textarea', rows: 3, full: true, placeholder: 'Deployed a live FastAPI app to Cloud Run\nIntegrated Gemini 2.5 Flash function calling' },
+    { key: 'gallery_urls_text', label: 'Event Photo URLs (1 HTTPS URL per line — Outcome)', type: 'textarea', rows: 3, full: true, placeholder: 'https://...' },
     { key: 'calendar_enabled', label: 'Show "+ Add to Google Calendar" button', type: 'checkbox', default: true },
     { key: 'certificates_ready', label: 'Certificates issued — show "Claim Certificate" button', type: 'checkbox', default: false },
     { key: 'pinned_next_session', label: 'Pin as Next Session countdown widget on Home Page', type: 'checkbox' },
@@ -836,6 +843,12 @@
         if (!form.elements.join_link.value && row.online_url) form.elements.join_link.value = row.online_url;
         if (Array.isArray(row.program_milestones) && row.program_milestones.length) {
           form.elements.program_milestones_text.value = row.program_milestones.map(m => (m.title ? `Week ${m.week || 1}: ${m.title}` : m)).join('\n');
+        }
+        if (form.elements.takeaways_text && Array.isArray(row.takeaways)) {
+          form.elements.takeaways_text.value = row.takeaways.join('\n');
+        }
+        if (form.elements.gallery_urls_text && Array.isArray(row.gallery_urls)) {
+          form.elements.gallery_urls_text.value = row.gallery_urls.join('\n');
         }
       }
 
@@ -987,6 +1000,16 @@
           f.custom_questions = [];
         }
         delete f.custom_questions_json;
+      }
+
+      // Parse outcome takeaways & gallery URLs (Phase 2)
+      if (f.takeaways_text !== undefined) {
+        f.takeaways = String(f.takeaways_text || '').split('\n').map((l) => l.trim()).filter(Boolean);
+        delete f.takeaways_text;
+      }
+      if (f.gallery_urls_text !== undefined) {
+        f.gallery_urls = String(f.gallery_urls_text || '').split('\n').map((l) => l.trim()).filter((u) => /^https?:\/\//i.test(u));
+        delete f.gallery_urls_text;
       }
 
       if (f.max_capacity != null && f.max_capacity <= 0) {
@@ -1198,12 +1221,32 @@
       { key: 'access_type', label: 'Access', type: 'select', default: 'free', options: [{ value: 'free', label: 'Free' }, { value: 'free_tier', label: 'Free tier' }, { value: 'student_access', label: 'Student access' }, { value: 'restricted', label: 'Restricted' }] },
       { key: 'status', label: 'Visibility', type: 'select', default: 'draft', options: [...STATUS, { value: 'hidden', label: 'Hidden' }] },
       { key: 'limitations', label: 'Limits and usage notes', type: 'textarea', full: true, preview: true, rows: 4 }, { key: 'eligibility', label: 'Who is eligible', type: 'textarea', full: true, preview: true, rows: 4 },
+      { key: 'review_status', label: 'Freshness status', type: 'select', default: 'verified', options: [{ value: 'verified', label: 'Verified (fresh)' }, { value: 'needs_review', label: 'Needs review' }, { value: 'outdated', label: 'Outdated' }] },
+      { key: 'last_verified_at', label: 'Last verified date (optional)', type: 'date', nullable: true },
       { key: 'sort_order', label: 'Display order', type: 'number', default: 0 }, { key: 'featured', label: 'Featured', type: 'checkbox' }
     ],
-    row: (r) => `<li class="mc-item">${safeUrl(r.image_url) ? `<div class="mc-item-thumb"><img src="${esc(safeUrl(r.image_url))}" alt="" loading="lazy"></div>` : ''}<div class="mc-item-main"><b>${esc(r.title)}</b><small>${r.kind === 'gdg' ? 'GDG SRU library' : 'Free resources'} · ${esc(r.category || r.resource_type || '')}</small><span class="mc-tags">${r.featured ? '<span class="tag">Featured</span>' : ''}<span class="tag blue">${esc(r.resource_type || 'material')}</span><span class="status s-${esc(r.status)}">${esc(r.status)}</span></span></div><div class="mc-item-actions"><button type="button" class="button-outline" data-edit="${esc(r.id)}">${icon('edit')}Edit</button>${safeUrl(r.destination_url) ? `<a class="mc-icon-btn" href="${esc(safeUrl(r.destination_url))}" target="_blank" rel="noopener" aria-label="Open resource" title="Open resource">${icon('ext')}</a>` : ''}</div></li>`,
+    row: (r) => {
+      const fStatus = r.review_status === 'outdated' ? '<span class="status s-cancelled">Outdated</span>' : (r.review_status === 'needs_review' ? '<span class="tag" style="background:rgba(251,188,4,.22);color:#7a4f00">Needs review</span>' : (r.last_verified_at ? `<span class="tag" style="background:rgba(52,168,83,.15);color:#137333">Verified ${esc(String(r.last_verified_at).slice(0, 10))}</span>` : ''));
+      return `<li class="mc-item">${safeUrl(r.image_url) ? `<div class="mc-item-thumb"><img src="${esc(safeUrl(r.image_url))}" alt="" loading="lazy"></div>` : ''}<div class="mc-item-main"><b>${esc(r.title)}</b><small>${r.kind === 'gdg' ? 'GDG SRU library' : 'Free resources'} · ${esc(r.category || r.resource_type || '')}</small><span class="mc-tags">${r.featured ? '<span class="tag">Featured</span>' : ''}<span class="tag blue">${esc(r.resource_type || 'material')}</span>${fStatus}<span class="status s-${esc(r.status)}">${esc(r.status)}</span></span></div><div class="mc-item-actions"><button type="button" class="button-outline" data-edit="${esc(r.id)}">${icon('edit')}Edit</button>${safeUrl(r.destination_url) ? `<a class="mc-icon-btn" href="${esc(safeUrl(r.destination_url))}" target="_blank" rel="noopener" aria-label="Open resource" title="Open resource">${icon('ext')}</a>` : ''}</div></li>`;
+    },
     validate: (f) => f.destination_url && !safeUrl(f.destination_url) ? 'Enter a valid resource link.' : '',
-    drawerExtra: () => `<div class="mc-upload full"><h3>Attach a file</h3><p class="muted small">PDF, PPT/PPTX, TXT, MP4, WebM or ZIP up to 50 MB. Uploaded files are public to anyone with the link, so never upload private lists or restricted material.</p><input type="file" id="res-file" accept="application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain,video/mp4,video/webm,application/zip"><button type="button" class="button-outline" id="res-upload">${icon('upload')}Upload and use as the link</button></div>`,
+    drawerExtra: () => `<div class="mc-upload full"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px"><div><h3 style="margin:0">Freshness Check</h3><p class="muted small" style="margin:2px 0 0">Mark this resource link verified today so students see a fresh green badge.</p></div><button type="button" class="button-outline" id="res-verify-today">${icon('check')}Mark verified today</button></div><hr style="border:0;border-top:1px solid var(--ln);margin:12px 0"><h3>Attach a file</h3><p class="muted small">PDF, PPT/PPTX, TXT, MP4, WebM or ZIP up to 50 MB. Uploaded files are public to anyone with the link, so never upload private lists or restricted material.</p><input type="file" id="res-file" accept="application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain,video/mp4,video/webm,application/zip"><button type="button" class="button-outline" id="res-upload">${icon('upload')}Upload and use as the link</button></div>`,
+    before: async (f) => {
+      if (f.last_verified_at && /^\d{4}-\d{2}-\d{2}$/.test(String(f.last_verified_at))) {
+        f.last_verified_at = `${f.last_verified_at}T12:00:00.000Z`;
+      }
+      return f;
+    },
     wire: (form, row, d) => {
+      if (row?.last_verified_at && form.elements.last_verified_at) {
+        form.elements.last_verified_at.value = String(row.last_verified_at).slice(0, 10);
+      }
+      $('#res-verify-today')?.addEventListener('click', () => {
+        if (form.elements.review_status) form.elements.review_status.value = 'verified';
+        if (form.elements.last_verified_at) form.elements.last_verified_at.value = new Date().toISOString().slice(0, 10);
+        d?.markDirty?.();
+        toast('Marked verified for today. Click Save to apply.', true);
+      });
       attachImageUpload(form.elements.image_url, { folder: 'resources', prefix: form.elements.title?.value || 'resource', label: 'Upload logo or thumbnail', d });
       const btn = $('#res-upload'); if (!btn) return;
       btn.addEventListener('click', async () => {
@@ -1236,8 +1279,65 @@
     }
   };
 
+  /* ---------------- Projects Showcase ---------------- */
+  let cachedEventsForProjects = [];
+  async function loadEventsForProjects() {
+    try {
+      const r = await sb().from('events').select('id,title').order('start_at', { ascending: false }).limit(100);
+      if (!r.error && Array.isArray(r.data)) cachedEventsForProjects = r.data;
+    } catch {}
+  }
+  const projCfg = {
+    key: 'projects', title: 'Projects', table: 'projects', titleKey: 'title', order: { col: 'sort_order' }, statuses: ['published', 'draft', 'archived'],
+    lead: 'Student-built apps, hackathon winners, and open-source tools displayed on /projects/ and cross-linked onto completed event Outcome pages.',
+    newLabel: 'New project', empty: 'No projects yet. Run migration 20261221120000_phase2_features.sql in Supabase if the table is missing, then add your first project.',
+    fields: [
+      { key: 'title', label: 'Project Title', required: true, full: true },
+      { key: 'slug', label: 'Slug (URL identifier)', required: true, help: 'Lowercase letters, numbers, and hyphens only.' },
+      { key: 'team_names', label: 'Builder / Team Names', nullable: true, placeholder: 'e.g. Asha Rao, Rahul Verma' },
+      { key: 'event_id', label: 'Linked Event (optional)', type: 'select', nullable: true, options: () => [{ value: '', label: 'None / Independent project' }, ...cachedEventsForProjects.map((e) => ({ value: e.id, label: e.title }))] },
+      { key: 'summary', label: 'One-line Summary', full: true, placeholder: 'Short description shown on the project card.' },
+      { key: 'description', label: 'Full Description', type: 'textarea', rows: 4, full: true, preview: true },
+      { key: 'tech_stack_text', label: 'Tech Stack (comma-separated)', full: true, placeholder: 'e.g. Gemini API, Cloud Run, Next.js, Supabase' },
+      { key: 'demo_url', label: 'Live Demo URL', type: 'url', nullable: true, placeholder: 'https://' },
+      { key: 'repo_url', label: 'GitHub Repo URL', type: 'url', nullable: true, placeholder: 'https://github.com/...' },
+      { key: 'cover_url', label: 'Cover Image URL', type: 'url', nullable: true, full: true, placeholder: 'Upload below or enter HTTPS URL' },
+      { key: 'accent_color', label: 'Accent Color', type: 'select', default: 'blue', options: [
+        { value: 'blue', label: 'Google Blue' }, { value: 'green', label: 'Google Green' },
+        { value: 'yellow', label: 'Google Yellow' }, { value: 'red', label: 'Google Red' }
+      ]},
+      { key: 'sort_order', label: 'Display Order', type: 'number', default: 0 },
+      { key: 'featured', label: 'Featured on /projects/', type: 'checkbox' },
+      { key: 'status', label: 'Status', type: 'select', default: 'draft', options: STATUS }
+    ],
+    row: (r) => {
+      const stack = Array.isArray(r.tech_stack) ? r.tech_stack.slice(0, 3).join(', ') : '';
+      return `<li class="mc-item">${safeUrl(r.cover_url) ? `<div class="mc-item-thumb"><img src="${esc(safeUrl(r.cover_url))}" alt="" loading="lazy"></div>` : ''}<div class="mc-item-main"><b>${esc(r.title)}</b><small>${esc(r.team_names || 'GDG SRU Community')}${stack ? ` · ${esc(stack)}` : ''}</small><span class="mc-tags">${r.featured ? '<span class="tag">Featured</span>' : ''}<span class="status s-${esc(r.status)}">${esc(r.status)}</span></span></div><div class="mc-item-actions"><button type="button" class="button-outline" data-edit="${esc(r.id)}">${icon('edit')}Edit</button>${safeUrl(r.demo_url) ? `<a class="mc-icon-btn" href="${esc(safeUrl(r.demo_url))}" target="_blank" rel="noopener" aria-label="Open demo" title="Open demo">${icon('ext')}</a>` : ''}</div></li>`;
+    },
+    before: async (f) => {
+      if (f.tech_stack_text !== undefined) {
+        f.tech_stack = String(f.tech_stack_text || '').split(',').map((x) => x.trim()).filter(Boolean);
+        delete f.tech_stack_text;
+      }
+      if (!f.event_id) f.event_id = null;
+      return f;
+    },
+    wire: (form, row, d) => {
+      form.addEventListener('input', (e) => {
+        if (e.target.name === 'title' && !form.elements.slug.dataset.manual && !form.elements.id.value) form.elements.slug.value = slugify(e.target.value);
+        if (e.target.name === 'slug') form.elements.slug.dataset.manual = '1';
+      });
+      if (form.elements.id.value) form.elements.slug.dataset.manual = '1';
+      if (row && Array.isArray(row.tech_stack) && form.elements.tech_stack_text) {
+        form.elements.tech_stack_text.value = row.tech_stack.join(', ');
+      }
+      attachImageUpload(form.elements.cover_url, { folder: 'projects', prefix: form.elements.title?.value || 'project', label: 'Upload project cover', d });
+    }
+  };
+
   MC.pages.events = async (r) => { await loadEventCategories(); return entityPage(r, eventCfg); };
   MC.pages.blog = async (r) => { await loadBlogSeries(); return entityPage(r, blogCfg); };
   MC.pages['blog-series'] = (r) => entityPage(r, seriesCfg);
+  MC.pages.projects = async (r) => { await loadEventsForProjects(); return entityPage(r, projCfg); };
   MC.pages.resources = (r) => entityPage(r, resCfg);
 })();
