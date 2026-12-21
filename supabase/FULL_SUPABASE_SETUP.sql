@@ -518,7 +518,7 @@ update public.point_rules set enabled=false where activity_type in ('event_atten
 insert into public.site_settings(key,value) values
  ('social_links', '[{"key":"gdg","label":"Google Developer Group SR University","url":"https://gdg.community.dev/gdg-on-campus-sr-university-warangal-india/","enabled":true,"sort_order":1},{"key":"linkedin","label":"LinkedIn","url":"https://www.linkedin.com/company/gdg-sru/home/","enabled":true,"sort_order":2},{"key":"discord","label":"Discord","url":"https://discord.gg/htSJMNcdZs","enabled":true,"sort_order":3},{"key":"instagram","label":"Instagram","url":"https://www.instagram.com/gdg_sru/","enabled":true,"sort_order":4},{"key":"x","label":"X","url":"https://x.com/gdgsru","enabled":true,"sort_order":5},{"key":"github","label":"GitHub","url":"https://github.com/gdgsru","enabled":true,"sort_order":6}]'::jsonb),
  ('contact_email','"gdg@sru.edu.in"'::jsonb),
- ('secondary_contact_email','"gdgoncamps.sru@gmail.com"'::jsonb),
+ ('secondary_contact_email','"gdgoncampus.sru@gmail.com"'::jsonb),
  ('community_intro','"Build, learn, and connect with the GDG SRU student developer community."'::jsonb)
 on conflict(key) do nothing;
 

@@ -15,7 +15,7 @@ window.GDG_SITE_DEFAULTS = {
   // Leaderboard toggle: set to false to hide Leaderboard from the header & menu; true shows it.
   leaderboardEnabled: true,
   contactEmail: "gdg@sru.edu.in",
-  secondaryContactEmail: "gdgoncamps.sru@gmail.com",
+  secondaryContactEmail: "gdgoncampus.sru@gmail.com",
   // Each category has a name and an active flag. Only active categories are offered when
   // setting an event's category; an event that already uses an inactive category keeps it.
   eventCategories: [
