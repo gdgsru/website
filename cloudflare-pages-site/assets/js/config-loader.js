@@ -242,7 +242,7 @@
     if (_regScriptPromise) return _regScriptPromise;
     _regScriptPromise = new Promise((resolve) => {
       const s = document.createElement('script');
-      s.src = '/assets/js/event-register.js?v=20261221-reg4';
+      s.src = '/assets/js/event-register.js?v=20261221-reg5';
       s.async = true;
       s.onload = () => resolve(!!window.GDGEventRegister);
       s.onerror = () => resolve(false);
@@ -636,6 +636,12 @@
     return el;
   }
 
+  let gdgUserScrolled = false;
+  ['wheel', 'touchstart', 'keydown'].forEach((ev) => {
+    window.addEventListener(ev, () => { gdgUserInteracted(); }, { once: true, passive: true });
+  });
+  function gdgUserInteracted() { gdgUserScrolled = true; }
+
   function renderAnnouncementBar(cfg) {
     if (!cfg || !cfg.enabled) {
       const el = document.getElementById('gdg-announcement-bar');
@@ -671,6 +677,14 @@
       </div>
     `;
     bar.hidden = false;
+    if (!gdgUserScrolled && window.scrollY > 0 && window.scrollY < 140) {
+      try { window.scrollTo(0, 0); } catch (_) {}
+      requestAnimationFrame(() => {
+        if (!gdgUserScrolled && window.scrollY > 0 && window.scrollY < 140) {
+          try { window.scrollTo(0, 0); } catch (_) {}
+        }
+      });
+    }
     const closeBtn = bar.querySelector('.gdg-announcement-close');
     if (closeBtn) {
       closeBtn.onclick = () => {

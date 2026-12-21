@@ -950,6 +950,9 @@
     };
 
     await draw();
+    if (window.scrollY > 0 && window.scrollY < 120) {
+      try { window.scrollTo(0, 0); } catch (_) {}
+    }
   }
 
   window.GDGEventRegister = {
