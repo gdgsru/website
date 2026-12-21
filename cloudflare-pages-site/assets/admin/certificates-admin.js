@@ -547,7 +547,7 @@
               const { data: inserted, error: insErr } = await sb.from('attendance_records').insert({
                 ...newRecord,
                 event_id: eventId,
-                created_by: c.adminUser?.id || null
+                created_by: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c.adminUser?.id || '') ? c.adminUser.id : null
               }).select().single();
               if (insErr) throw insErr;
               if (inserted) allRows.unshift(inserted);
@@ -777,7 +777,7 @@ Keep building and learning!
               roll_no: roll ? roll.toUpperCase() : null,
               attendee_email: email || null,
               attendance_status: status,
-              created_by: c.adminUser?.id || null
+              created_by: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c.adminUser?.id || '') ? c.adminUser.id : null
             });
             if (insErr) {
               if (/attendance_has_identifier|needs a name, a roll number or email/i.test(insErr.message || '')) {
