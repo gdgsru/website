@@ -912,19 +912,49 @@
     });
   }
 
-  function renderTopRightSwitcher(events, selected, now) {
+  function renderTopRightSwitcher(events, selected, now, regCounts = {}) {
     if (!events || events.length <= 1) return '';
+    const isPastEv = (ev) => {
+      const endTs = ev.end_at ? new Date(ev.end_at).getTime() : (ev.start_at ? new Date(ev.start_at).getTime() : NaN);
+      return !isNaN(endTs) && endTs < now;
+    };
+    const openEvs = events.filter((ev) => !isPastEv(ev) && ev.registration_enabled !== false);
+    const pastEvs = events.filter((ev) => isPastEv(ev) || ev.registration_enabled === false);
+    const selPast = isPastEv(selected);
+
+    const renderOpt = (ev, past) => {
+      const active = ev.id === selected.id;
+      const b = dateBadgeParts(ev.start_at, ev.timezone || 'Asia/Kolkata');
+      const cap = Number(ev.max_capacity) > 0 ? Number(ev.max_capacity) : null;
+      const taken = Math.max(0, Number(regCounts[ev.id] || 0));
+      const meta = past
+        ? 'Completed session'
+        : (cap != null ? `${Math.max(0, cap - taken)} of ${cap} seats left` : (ev.event_mode === 'virtual' ? 'Online · Open' : 'Open for registration'));
+      return `
+        <button type="button" class="reg-picker-opt${active ? ' is-active' : ''}${past ? ' is-past' : ''}" role="option" aria-selected="${active}" data-reg-pick="${esc(ev.slug)}">
+          <span class="reg-picker-date"><span>${esc(b.month)}</span><strong>${esc(b.day)}</strong></span>
+          <span class="reg-picker-info">
+            <span class="reg-picker-title">${esc(ev.title)}</span>
+            <span class="reg-picker-meta">${esc(meta)}</span>
+          </span>
+          <span class="reg-picker-check" aria-hidden="true">${active ? ICONS.check : ''}</span>
+        </button>`;
+    };
+
+    const chev = '<svg class="reg-picker-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+
     return `
-      <label class="reg-top-switch">
-        <span class="reg-top-switch-lbl">Session</span>
-        <select id="reg-top-event-select" aria-label="Switch event session">
-          ${events.map((ev) => {
-            const evEnd = ev.end_at ? new Date(ev.end_at).getTime() : (ev.start_at ? new Date(ev.start_at).getTime() : NaN);
-            const evPast = !isNaN(evEnd) && evEnd < now;
-            return `<option value="${esc(ev.slug)}" ${ev.id === selected.id ? 'selected' : ''}>${esc(ev.title)}${evPast ? ' · Completed' : ''}</option>`;
-          }).join('')}
-        </select>
-      </label>`;
+      <div class="reg-picker" data-reg-picker>
+        <button type="button" class="reg-picker-btn" id="reg-top-event-select" aria-haspopup="listbox" aria-expanded="false" aria-controls="reg-picker-menu">
+          <span class="reg-picker-dot${selPast ? ' is-past' : ''}" aria-hidden="true"></span>
+          <span class="reg-picker-btn-lbl">${esc(selected.title)}</span>
+          ${chev}
+        </button>
+        <div class="reg-picker-menu" id="reg-picker-menu" role="listbox" aria-label="Choose an event" hidden>
+          ${openEvs.length ? `<div class="reg-picker-group">Open for registration</div>${openEvs.map((ev) => renderOpt(ev, false)).join('')}` : ''}
+          ${pastEvs.length ? `<div class="reg-picker-group${openEvs.length ? ' has-sep' : ''}">Past sessions</div>${pastEvs.map((ev) => renderOpt(ev, true)).join('')}` : ''}
+        </div>
+      </div>`;
   }
 
   function renderUpcomingPills(events, selected, now) {
@@ -992,8 +1022,41 @@
           : `Fill in your details below to lock your spot and receive an instant QR check-in pass.`;
       }
       if (switchSlot) {
-        switchSlot.innerHTML = renderTopRightSwitcher(sortedEvents, ev, now);
-        switchSlot.querySelector('#reg-top-event-select')?.addEventListener('change', (e) => selectSlug(e.target.value));
+        switchSlot.innerHTML = renderTopRightSwitcher(sortedEvents, ev, now, regCounts);
+        const picker = switchSlot.querySelector('[data-reg-picker]');
+        const trigger = picker?.querySelector('.reg-picker-btn');
+        const menu = picker?.querySelector('.reg-picker-menu');
+        if (picker && trigger && menu) {
+          const closeMenu = () => {
+            menu.hidden = true;
+            trigger.setAttribute('aria-expanded', 'false');
+            picker.classList.remove('is-open');
+          };
+          const openMenu = () => {
+            menu.hidden = false;
+            trigger.setAttribute('aria-expanded', 'true');
+            picker.classList.add('is-open');
+          };
+          trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (menu.hidden) openMenu(); else closeMenu();
+          });
+          menu.querySelectorAll('[data-reg-pick]').forEach((opt) => {
+            opt.addEventListener('click', () => {
+              closeMenu();
+              selectSlug(opt.getAttribute('data-reg-pick'));
+            });
+          });
+          if (window.__gdgRegPickerCleanup) window.__gdgRegPickerCleanup();
+          const onDocClick = (e) => { if (!picker.contains(e.target)) closeMenu(); };
+          const onKey = (e) => { if (e.key === 'Escape') { closeMenu(); trigger.focus(); } };
+          document.addEventListener('click', onDocClick);
+          document.addEventListener('keydown', onKey);
+          window.__gdgRegPickerCleanup = () => {
+            document.removeEventListener('click', onDocClick);
+            document.removeEventListener('keydown', onKey);
+          };
+        }
       }
     };
 

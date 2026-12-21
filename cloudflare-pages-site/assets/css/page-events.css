@@ -18,11 +18,38 @@
 .reg-hero-main h1{margin:0 0 6px;max-width:none;font-family:var(--f-body,"Google Sans Flex",sans-serif);font-size:clamp(30px,3.6vw,42px);line-height:1.1;letter-spacing:-.022em;font-weight:700;color:var(--ink)}
 .reg-hero-main h1 em{display:inline!important;font-style:normal;color:var(--b)}
 .reg-hero-lead{margin:0;color:var(--mut);font-size:15.5px;line-height:1.5;max-width:58ch}
-.reg-top-switch{display:inline-flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;border-radius:999px;background:var(--cd);border:1px solid var(--ln)}
-.reg-top-switch-lbl{font:600 12px/1 var(--f-body,"Google Sans Flex",sans-serif);color:var(--mut);flex:none}
-.reg-top-switch select{margin:0!important;background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink);border:0;border-radius:999px;padding:6px 12px!important;font:600 13px/1.3 inherit!important;height:auto!important;max-width:min(320px,64vw);cursor:pointer}
-.reg-top-switch select:focus{outline:none}
-@media(max-width:640px){.reg-hero-switch,.reg-top-switch{width:100%}.reg-top-switch{justify-content:space-between}.reg-top-switch select{flex:1;min-width:0;max-width:none}}
+.reg-picker{position:relative;display:inline-block}
+.reg-picker-btn{display:inline-flex;align-items:center;gap:10px;max-width:min(340px,86vw);padding:9px 14px;border-radius:999px;background:var(--cd);color:var(--ink);border:1.5px solid var(--ln);font:600 13.5px/1.2 var(--f-body,"Google Sans Flex",sans-serif);cursor:pointer;box-shadow:0 2px 8px rgba(15,23,42,.04);transition:border-color .16s,box-shadow .16s,background .16s}
+.reg-picker-btn:hover{border-color:color-mix(in srgb,var(--b) 55%,var(--ln));box-shadow:0 4px 12px rgba(15,23,42,.07)}
+.reg-picker.is-open .reg-picker-btn{border-color:var(--b);box-shadow:0 0 0 3px rgba(66,133,244,.16)}
+.reg-picker-btn:focus{outline:none}
+.reg-picker-btn:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+.reg-picker-dot{width:8px;height:8px;border-radius:50%;background:#34a853;box-shadow:0 0 0 3px rgba(52,168,83,.2);flex:none}
+.reg-picker-dot.is-past{background:#94a3b8;box-shadow:none}
+.reg-picker-btn-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.reg-picker-chev{color:var(--mut);flex:none;transition:transform .18s ease}
+.reg-picker.is-open .reg-picker-chev{transform:rotate(180deg);color:var(--b)}
+
+.reg-picker-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:40;width:min(420px,calc(100vw - 28px));max-height:380px;overflow-y:auto;padding:8px;border-radius:18px;background:var(--cd);border:1px solid var(--ln);box-shadow:0 18px 42px rgba(15,23,42,.16),0 2px 6px rgba(15,23,42,.05);transform-origin:top right;animation:regMenuIn .16s cubic-bezier(.16,1,.3,1)}
+:root[data-theme=dark] .reg-picker-menu{background:#181b22;border-color:#ffffff22;box-shadow:0 18px 44px rgba(0,0,0,.5)}
+@keyframes regMenuIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+.reg-picker-group{padding:6px 10px 4px;font:600 11.5px/1.2 var(--f-body,"Google Sans Flex",sans-serif);color:var(--mut)}
+.reg-picker-group.has-sep{margin-top:6px;padding-top:10px;border-top:1px solid var(--ln)}
+.reg-picker-opt{width:100%;display:grid;grid-template-columns:42px minmax(0,1fr) 20px;gap:11px;align-items:center;padding:9px 10px;border:0;border-radius:12px;background:transparent;color:var(--ink);text-align:left;cursor:pointer;font-family:var(--f-body,"Google Sans Flex",sans-serif);transition:background .12s}
+.reg-picker-opt:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.reg-picker-opt.is-active{background:color-mix(in srgb,var(--b) 10%,transparent)}
+.reg-picker-date{display:flex;flex-direction:column;align-items:center;justify-content:center;height:40px;border-radius:10px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);line-height:1}
+.reg-picker-opt.is-active .reg-picker-date{background:var(--b);color:#fff}
+.reg-picker-date span{font:600 9.5px/1 var(--f-body,"Google Sans Flex",sans-serif);letter-spacing:.03em;opacity:.8}
+.reg-picker-date strong{font-size:14px;font-weight:700;margin-top:2px}
+.reg-picker-info{display:grid;gap:2px;min-width:0}
+.reg-picker-title{font-size:13.5px;font-weight:600;line-height:1.3;color:var(--ink)}
+.reg-picker-opt.is-past .reg-picker-title{color:var(--mut)}
+.reg-picker-meta{font-size:12px;line-height:1.2;color:var(--mut)}
+.reg-picker-opt:not(.is-past) .reg-picker-meta{color:#137333}
+:root[data-theme=dark] .reg-picker-opt:not(.is-past) .reg-picker-meta{color:#81c995}
+.reg-picker-check{display:grid;place-items:center;color:var(--b)}
+@media(max-width:640px){.reg-hero-switch,.reg-picker,.reg-picker-btn{width:100%;max-width:none}.reg-picker-btn{justify-content:space-between}.reg-picker-btn-lbl{flex:1;text-align:left}.reg-picker-menu{left:0;right:0;width:100%}}
 
 .reg-shell{margin:0 0 64px}
 .reg-switcher-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:20px}
@@ -115,6 +142,7 @@
 .reg-req{color:var(--r)}
 .reg-opt{color:var(--mut);font-weight:500;font-size:12px}
 .reg-field input,.reg-field select,.reg-field textarea{width:100%;margin:0!important;box-sizing:border-box;background:#f4f6fa;color:var(--ink);border:1.5px solid #e2e8f0;border-radius:12px;padding:10px 14px!important;font:14.5px/1.38 inherit!important;min-height:44px;transition:border-color .16s,box-shadow .16s,background .16s}
+.reg-field select{appearance:none!important;-webkit-appearance:none!important;padding-right:40px!important;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235f6368' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:16px 16px!important}
 .reg-field textarea{min-height:88px}
 :root[data-theme=dark] .reg-field input,:root[data-theme=dark] .reg-field select,:root[data-theme=dark] .reg-field textarea{background:#0f1116;border-color:#ffffff20}
 .reg-field input:focus,.reg-field select:focus,.reg-field textarea:focus{background:var(--cd);border-color:var(--b);outline:none;box-shadow:0 0 0 3px rgba(66,133,244,.18)}
