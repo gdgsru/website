@@ -147,7 +147,7 @@
     const [s, p, n] = await Promise.all([
       sb.from('easter_egg_wheel_state').select('*').eq('id', 1).maybeSingle(),
       sb.from('easter_egg_prizes').select('*').order('position'),
-      sb.from('easter_egg_wheel_numbers').select('wheel_number')
+      sb.rpc('get_easter_egg_wheel_numbers').then((r) => (r.error ? sb.from('easter_egg_wheel_numbers').select('wheel_number') : r))
     ]);
     if (s.error || p.error || n.error) return;
     prizes = p.data || [];
