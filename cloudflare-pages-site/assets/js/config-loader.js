@@ -274,8 +274,8 @@
     return fetchCached('resources', async () => {
       const richCols = 'id,title,description,category,resource_type,kind,destination_url,image_url,access_type,eligibility,limitations,featured,sort_order,last_verified_at,review_status,updated_at';
       const baseCols = 'id,title,description,category,resource_type,kind,destination_url,image_url,access_type,eligibility,limitations,featured,sort_order';
-      for (const tbl of ['public_resource_list', 'resources']) {
-        for (const cols of [richCols, baseCols]) {
+      for (const cols of [richCols, baseCols]) {
+        for (const tbl of ['public_resource_list', 'resources']) {
           try {
             let q = client.from(tbl).select(cols);
             if (tbl === 'resources') q = q.eq('status', 'published');
@@ -388,15 +388,87 @@
     const hash = pageHashFor(raw, dataPage);
     if (hash) anchor.setAttribute('href', hash);
   }
+  const PAGE_VISIBILITY_ROUTES = {
+    events: ['/events/', '/events'],
+    events_register: ['/events/register/', '/events/register'],
+    blog: ['/blog/', '/blog'],
+    projects: ['/projects/', '/projects'],
+    resources: ['/resources/', '/resources', '/perks/', '/perks'],
+    team: ['/team/', '/team'],
+    join: ['/join/', '/join'],
+    certificates: ['/certificates/', '/certificates'],
+    verify: ['/verify/', '/verify'],
+    leaderboard: ['/leaderboard/', '/leaderboard'],
+    member_badge: ['/member-badge/', '/member-badge'],
+    members: ['/members/', '/members'],
+    easter_eggs: ['/easter-eggs/', '/easter-eggs'],
+    wheel: ['/wheel/', '/wheel'],
+    privacy: ['/privacy/', '/privacy']
+  };
+  function parsePageVisibility(settings) {
+    let raw = getSetting(settings, 'page_visibility');
+    if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch { raw = null; } }
+    const pages = (raw && typeof raw.pages === 'object' && raw.pages) ? raw.pages : {};
+    const message = (raw && typeof raw.message === 'string') ? raw.message.trim() : '';
+    return { pages, message };
+  }
+  function isPageVisible(key, settings) {
+    const { pages } = parsePageVisibility(settings);
+    if (typeof pages[key] === 'boolean') return pages[key];
+    if (key === 'leaderboard') {
+      const lbEnabled = getSetting(settings, 'leaderboard_enabled');
+      if (lbEnabled === false || (lbEnabled === undefined && siteDefaults().leaderboardEnabled === false)) return false;
+    }
+    return true;
+  }
+  function detectVisibilityKey() {
+    const p = (location.pathname || '/').replace(/\/+$/, '') || '/';
+    if (p === '/' || p === '/admin' || p.startsWith('/admin/')) return '';
+    if (p === '/events/register' || p.startsWith('/events/register/')) return 'events_register';
+    if (p === '/events' || p.startsWith('/events/')) return 'events';
+    if (p === '/blog' || p.startsWith('/blog/')) return 'blog';
+    if (p === '/projects' || p.startsWith('/projects/')) return 'projects';
+    if (p === '/resources' || p.startsWith('/resources/') || p === '/perks' || p.startsWith('/perks/')) return 'resources';
+    if (p === '/team' || p.startsWith('/team/')) return 'team';
+    if (p === '/join' || p.startsWith('/join/')) return 'join';
+    if (p === '/certificates' || p.startsWith('/certificates/')) return 'certificates';
+    if (p === '/verify' || p.startsWith('/verify/')) return 'verify';
+    if (p === '/leaderboard' || p.startsWith('/leaderboard/')) return 'leaderboard';
+    if (p === '/member-badge' || p.startsWith('/member-badge/')) return 'member_badge';
+    if (p === '/members' || p.startsWith('/members/')) return 'members';
+    if (p === '/easter-eggs' || p.startsWith('/easter-eggs/')) return 'easter_eggs';
+    if (p === '/wheel' || p.startsWith('/wheel/')) return 'wheel';
+    if (p === '/privacy' || p.startsWith('/privacy/')) return 'privacy';
+    return '';
+  }
+  function enforcePageVisibility(settings) {
+    const key = detectVisibilityKey();
+    if (!key || isPageVisible(key, settings)) return false;
+    const { message } = parsePageVisibility(settings);
+    const bodyText = message || 'This page is currently turned off by the chapter team. Check back soon or explore other sections.';
+    const mount = $('main') || $('#app') || document.body;
+    if (!mount) return true;
+    document.body.dataset.pageHidden = key;
+    mount.innerHTML = `<section style="max-width:560px;margin:clamp(64px,12vh,120px) auto;padding:36px 28px;border:1px solid rgba(15,23,42,.12);border-radius:16px;background:var(--cd,#fff);color:var(--ink,#111827);text-align:center;box-shadow:0 8px 28px rgba(15,23,42,.06);font-family:inherit">
+      <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:#fef7e0;color:#b06000;font-size:12px;font-weight:700;margin-bottom:14px">Temporarily Unavailable</div>
+      <h1 style="margin:0 0 10px;font-size:26px;font-weight:700;letter-spacing:-0.02em;color:inherit">Page not currently public</h1>
+      <p style="margin:0 0 22px;font-size:15px;line-height:1.55;opacity:.78">${esc(bodyText)}</p>
+      <a href="/" style="display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:999px;background:#1a73e8;color:#fff;font-size:14px;font-weight:600;text-decoration:none">← Back to Home</a>
+    </section>`;
+    return true;
+  }
   function rewriteNavigation() {
     // Retire the old public Lead Console link; Mission Control is opened by URL only.
     $$('a[href="/admin.html"], a[href="/admin"], a[href="/portal"], a[href="/portal.html"]').forEach(a => a.remove());
-    // Leaderboard toggle: hide from public navigation if disabled in settings or defaults
-    const lbEnabled = getSetting(currentSettings, 'leaderboard_enabled');
-    const hideLeaderboard = lbEnabled === false || (lbEnabled === undefined && siteDefaults().leaderboardEnabled === false);
-    if (hideLeaderboard) {
-      $$('a[href="/leaderboard/"], a[href="/leaderboard"], [data-menu-page="leaderboard"]').forEach(a => a.remove());
-    }
+    // Apply Mission Control Page Visibility toggles across header, drawer & footer links
+    Object.entries(PAGE_VISIBILITY_ROUTES).forEach(([key, paths]) => {
+      if (isPageVisible(key, currentSettings)) return;
+      paths.forEach((p) => {
+        $$(`a[href="${p}"], a[href^="${p}?"], [data-menu-page="${key}"]`).forEach((el) => {
+          if (el.closest('header, nav, #mo, .menu-overlay, footer')) el.style.display = 'none';
+        });
+      });
+    });
     const joinButton = $('header .rg');
     if (joinButton) joinButton.setAttribute('href', isMultiPage() ? '/join/' : '#join');
     // Retired destinations inside existing cards/CTAs must not open removed mini-sites.
@@ -2251,6 +2323,7 @@
         applyEventsPlaceholder(settings);
         updateMainMenuSocials(contactEmail);
         rewriteNavigation();
+        if (enforcePageVisibility(settings)) return;
         updateHome(client);
         decorateCurrentPage(client, contactEmail);
         const app = $('#app');

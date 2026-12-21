@@ -85,8 +85,8 @@
     const body = `
       <form id="mc-access-form" class="mc-stack" style="gap:16px">
         <div class="two-fields">
-          <label>Organizer Email <span class="req" style="color:var(--red,#ea4335)">*</span>
-            <input type="email" name="email" value="${esc(u.email)}" placeholder="lead@sru.edu.in" ${isNew ? 'required' : 'readonly'} autocomplete="off">
+          <label>Email <span class="req" style="color:var(--red,#ea4335)">*</span>
+            <input type="email" name="email" value="${esc(u.email)}" placeholder="member@sru.edu.in" ${isNew ? 'required' : 'readonly'} autocomplete="off">
           </label>
           <label>Display Name
             <input type="text" name="display_name" value="${esc(u.display_name || '')}" placeholder="e.g. Asha Rao">

@@ -409,7 +409,7 @@
     try { await fn(); } catch (e) { console.error(e); toast(authErrorText(e) || 'Could not save. Please try again.'); }
     finally { if (btn?.isConnected) { btn.disabled = false; btn.textContent = label; } }
   }
-  const MC_BUILD = '20261221-console5';
+  const MC_BUILD = '20261221-console6';
   const loadScriptOnce = (src) => new Promise((resolve, reject) => { const versioned = src + '?v=' + MC_BUILD; if ([...document.scripts].some((x) => x.src.includes(src.split('/').pop().split('?')[0]) && x.src.includes(MC_BUILD))) return resolve(); const el = document.createElement('script'); el.src = versioned; el.onload = resolve; el.onerror = () => reject(new Error('Could not load ' + versioned)); document.head.appendChild(el); });
 
   async function verifyAdminAccess(user) {
@@ -651,7 +651,8 @@
       ['blog', '↳ Blog Posts', 'doc'],
       ['projects', 'Projects', 'spark'],
       ['resources', 'Resources', 'library'],
-      ['team', 'Team', 'users']
+      ['team', 'Team', 'users'],
+      ['pages', 'Page Visibility', 'eye']
     ]],
     ['Admin', [
       ['leaderboard', 'Leaderboard', 'trophy'],
@@ -675,6 +676,7 @@
     projects: 'projects',
     resources: 'resources',
     team: 'team',
+    pages: 'settings',
     leaderboard: 'leaderboard',
     access: 'access',
     settings: 'settings'
@@ -690,6 +692,7 @@
     projects: 'mc-content.js',
     resources: 'mc-content.js',
     team: 'mc-team.js',
+    pages: 'mc-extra.js',
     badges: 'mc-extra.js',
     leaderboard: 'mc-extra.js',
     announcement: 'mc-extra.js',

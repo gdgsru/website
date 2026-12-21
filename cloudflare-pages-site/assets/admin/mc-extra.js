@@ -453,27 +453,39 @@
         backupBtn.disabled = true;
         if (status) status.textContent = 'Exporting data...';
         try {
-          const [evs, team, depts, blogs, res, periods, sets] = await Promise.all([
-            sb.from('events').select('*').order('created_at', { ascending: false }),
-            sb.from('team_members').select('*').order('sort_order'),
-            sb.from('team_departments').select('*').order('sort_order'),
-            sb.from('blogs').select('*').order('created_at', { ascending: false }),
-            sb.from('resources').select('*').order('created_at', { ascending: false }),
-            sb.from('leaderboard_periods').select('*'),
-            sb.from('site_settings').select('*')
+          const safe = (p) => p.then((r) => (r.error ? { data: [], error: r.error.message } : { data: r.data || [] }), (e) => ({ data: [], error: String(e?.message || e) }));
+          const [evs, regs, team, depts, series, blogs, projects, res, periods, sets] = await Promise.all([
+            safe(sb.from('events').select('*').order('created_at', { ascending: false })),
+            safe(sb.from('event_registrations').select('*').order('registered_at', { ascending: false })),
+            safe(sb.from('team_members').select('*').order('sort_order')),
+            safe(sb.from('team_departments').select('*').order('sort_order')),
+            safe(sb.from('blog_series').select('*').order('sort_order')),
+            safe(sb.from('blog_entries').select('*').order('created_at', { ascending: false })),
+            safe(sb.from('projects').select('*').order('sort_order')),
+            safe(sb.from('resources').select('*').order('created_at', { ascending: false })),
+            safe(sb.from('leaderboard_periods').select('*')),
+            safe(sb.from('site_settings').select('*'))
           ]);
+          const warnings = [
+            ['events', evs], ['event_registrations', regs], ['team_members', team],
+            ['team_departments', depts], ['blog_series', series], ['blog_entries', blogs],
+            ['projects', projects], ['resources', res], ['leaderboard_periods', periods], ['site_settings', sets]
+          ].filter(([, r]) => r.error).map(([t, r]) => `${t}: ${r.error}`);
           const backup = {
-            version: 1,
+            version: 2,
             exported_at: new Date().toISOString(),
             chapter: 'GDG on Campus SR University',
             data: {
-              events: evs.data || [],
-              team_members: team.data || [],
-              team_departments: depts.data || [],
-              blogs: blogs.data || [],
-              resources: res.data || [],
-              leaderboard_periods: periods.data || [],
-              site_settings: sets.data || []
+              events: evs.data,
+              event_registrations: regs.data,
+              team_members: team.data,
+              team_departments: depts.data,
+              blog_series: series.data,
+              blog_entries: blogs.data,
+              projects: projects.data,
+              resources: res.data,
+              leaderboard_periods: periods.data,
+              site_settings: sets.data
             }
           };
           const totalItems = Object.values(backup.data).reduce((acc, arr) => acc + arr.length, 0);
@@ -487,8 +499,12 @@
           a.click();
           a.remove();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
-          if (status) status.textContent = `✓ Exported ${totalItems} items successfully.`;
-          adminMessage(`Backup exported (${totalItems} items).`, true);
+          if (status) status.textContent = warnings.length
+            ? `Exported ${totalItems} items (${warnings.length} table warning${warnings.length === 1 ? '' : 's'}).`
+            : `✓ Exported ${totalItems} items successfully.`;
+          adminMessage(warnings.length
+            ? `Backup exported (${totalItems} items). Skipped: ${warnings.join('; ')}`
+            : `Backup exported (${totalItems} items).`, warnings.length === 0);
         } catch (err) {
           if (status) status.textContent = 'Export failed.';
           adminMessage('Export failed: ' + (err.message || String(err)));
@@ -864,6 +880,175 @@
     drawAudit();
   }
 
+  /* ---------- Public Page Visibility Manager (#/pages) ---------- */
+  const PUBLIC_PAGES = [
+    ['Main Pages', [
+      ['events', 'Events', '/events/', 'Event list, calendar & outcomes'],
+      ['events_register', 'Event Registration', '/events/register/', 'Public RSVP form & QR ticket pass'],
+      ['blog', 'Blog', '/blog/', 'Articles & build-in-public series'],
+      ['projects', 'Projects Showcase', '/projects/', 'Student-built projects directory'],
+      ['resources', 'Resource Hub', '/resources/', 'Learning links, files & perks'],
+      ['team', 'Team Directory', '/team/', 'Organizers & department roster'],
+      ['join', 'Join / Contact', '/join/', 'Membership & chapter contact page']
+    ]],
+    ['Credentials & Community', [
+      ['certificates', 'Certificates', '/certificates/', 'Certificate lookup & download'],
+      ['verify', 'Verify Certificate', '/verify/', 'Public credential verification'],
+      ['leaderboard', 'Leaderboard', '/leaderboard/', 'Season standings & point boards'],
+      ['member_badge', 'Member Passes', '/member-badge/', 'Passcode-gated member pass studio'],
+      ['members', 'Member Profiles', '/members/', 'Public member profile cards']
+    ]],
+    ['Events & Extras', [
+      ['easter_eggs', 'Easter Egg Hunt', '/easter-eggs/', 'Launch-day hunt portal & rules'],
+      ['wheel', 'Prize Wheel', '/wheel/', 'Live spin wheel display page'],
+      ['privacy', 'Privacy Policy', '/privacy/', 'Chapter privacy notice']
+    ]]
+  ];
+
+  async function adminPageVisibility() {
+    setWorkspace('Page Visibility', '<div class="mc-loading" role="status"><span>Loading page settings…</span></div>');
+    const [pvRes, lbRes] = await Promise.all([
+      sb.from('site_settings').select('key,value').eq('key', 'page_visibility').maybeSingle(),
+      sb.from('site_settings').select('key,value').eq('key', 'leaderboard_enabled').maybeSingle()
+    ]);
+
+    let raw = pvRes?.data?.value || {};
+    if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch { raw = {}; } }
+    const savedPages = (raw && typeof raw.pages === 'object' && raw.pages) ? raw.pages : {};
+    const state = {};
+    const allItems = PUBLIC_PAGES.flatMap(([, items]) => items);
+    allItems.forEach(([key]) => {
+      if (typeof savedPages[key] === 'boolean') state[key] = savedPages[key];
+      else if (key === 'leaderboard' && lbRes?.data?.value === false) state[key] = false;
+      else state[key] = true;
+    });
+    let hiddenMsg = typeof raw.message === 'string' ? raw.message : '';
+    let dirty = false;
+
+    const draw = () => {
+      const liveCount = allItems.filter(([k]) => state[k]).length;
+      const offCount = allItems.length - liveCount;
+      setWorkspace('Page Visibility', `
+        <div class="pv-head">
+          <div>
+            <h2 class="co-title">Public Page Visibility</h2>
+            <p>Turn individual pages on or off for the public website. Hidden pages are removed from the navigation menu and show a clean "Temporarily Unavailable" notice if visited directly. Home (<code>/</code>) and Mission Control (<code>/admin/</code>) always stay accessible.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="button-outline" id="pv-all-on">Turn all ON</button>
+            <button type="button" class="button-outline" id="pv-all-off">Turn all OFF</button>
+          </div>
+        </div>
+        <div class="pv-summary">
+          <span class="pv-pill is-live">● ${liveCount} Public</span>
+          <span class="pv-pill is-off">● ${offCount} Hidden</span>
+        </div>
+        ${PUBLIC_PAGES.map(([group, items]) => `
+          <div class="pv-group">
+            <div class="pv-group-title">${esc(group)}</div>
+            <div class="pv-grid">
+              ${items.map(([key, label, path, desc]) => {
+                const on = !!state[key];
+                return `
+                  <div class="pv-card ${on ? '' : 'is-hidden'}" data-pv-card="${esc(key)}">
+                    <div class="pv-info">
+                      <div class="pv-title-row">
+                        <b>${esc(label)}</b>
+                        <span class="pv-state" data-pv-state="${esc(key)}">${on ? 'Public' : 'Hidden'}</span>
+                      </div>
+                      <div style="font-size:12.5px;color:var(--ink-2);margin-top:3px">${esc(desc)}</div>
+                      <div class="pv-meta">
+                        <code>${esc(path)}</code>
+                        <a href="${esc(path)}" target="_blank" rel="noopener">Open ↗</a>
+                      </div>
+                    </div>
+                    <label class="pv-switch" title="Toggle ${esc(label)} visibility">
+                      <input type="checkbox" data-pv-toggle="${esc(key)}" aria-label="Show ${esc(label)} publicly" ${on ? 'checked' : ''}>
+                      <span class="pv-slider"></span>
+                    </label>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+        `).join('')}
+        <div class="pv-msg-box">
+          <label for="pv-hidden-msg">Message shown on hidden pages (optional)</label>
+          <input type="text" id="pv-hidden-msg" maxlength="200" value="${esc(hiddenMsg)}" placeholder="e.g. This page is being updated and will be back soon.">
+        </div>
+        <div class="pv-save-bar">
+          <span id="pv-dirty-note" class="muted small">${dirty ? 'You have unsaved visibility changes.' : 'Changes go live immediately on the public website once saved.'}</span>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="button" id="pv-save-btn">Save visibility settings</button>
+          </div>
+        </div>
+      `);
+
+      const ws = $('#admin-workspace');
+      const syncUi = () => {
+        const liveNow = allItems.filter(([k]) => state[k]).length;
+        const sumEl = $('.pv-summary', ws);
+        if (sumEl) sumEl.innerHTML = `<span class="pv-pill is-live">● ${liveNow} Public</span><span class="pv-pill is-off">● ${allItems.length - liveNow} Hidden</span>`;
+        const note = $('#pv-dirty-note', ws);
+        if (note) note.textContent = dirty ? 'You have unsaved visibility changes.' : 'All changes saved.';
+      };
+
+      $$('[data-pv-toggle]', ws).forEach((chk) => {
+        chk.addEventListener('change', () => {
+          const key = chk.dataset.pvToggle;
+          state[key] = chk.checked;
+          dirty = true;
+          const card = $(`[data-pv-card="${key}"]`, ws);
+          const badge = $(`[data-pv-state="${key}"]`, ws);
+          if (card) card.classList.toggle('is-hidden', !chk.checked);
+          if (badge) badge.textContent = chk.checked ? 'Public' : 'Hidden';
+          syncUi();
+        });
+      });
+
+      $('#pv-hidden-msg', ws)?.addEventListener('input', (e) => {
+        hiddenMsg = e.target.value;
+        dirty = true;
+        syncUi();
+      });
+
+      $('#pv-all-on', ws)?.addEventListener('click', () => {
+        allItems.forEach(([k]) => { state[k] = true; });
+        dirty = true; draw();
+      });
+      $('#pv-all-off', ws)?.addEventListener('click', () => {
+        allItems.forEach(([k]) => { state[k] = false; });
+        dirty = true; draw();
+      });
+
+      $('#pv-save-btn', ws)?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = 'Saving…';
+        try {
+          const payload = { pages: { ...state }, message: hiddenMsg.trim(), updated_at: new Date().toISOString() };
+          const [r1, r2] = await Promise.all([
+            upsertSetting('page_visibility', payload),
+            upsertSetting('leaderboard_enabled', !!state.leaderboard)
+          ]);
+          if (r1?.error) throw r1.error;
+          if (r2?.error) throw r2.error;
+          await audit('update', 'site_settings', 'page_visibility');
+          dirty = false;
+          syncUi();
+          adminMessage('Page visibility updated on the main website.', true);
+        } catch (err) {
+          adminMessage(authErrorText(err) || 'Could not save page visibility.');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Save visibility settings';
+        }
+      });
+    };
+
+    draw();
+  }
+
+  MC.pages.pages = () => adminPageVisibility();
   MC.pages.settings = async (route) => { await adminSettings(); settingsView(route && route.sub); };
   MC.pages.audit = () => adminAuditLog();
 })();

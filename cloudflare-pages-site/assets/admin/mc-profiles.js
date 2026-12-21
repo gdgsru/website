@@ -108,20 +108,7 @@
     }
 
     if (ov && ov.error) {
-      try {
-        const direct = await sb.from('member_passes').select('*');
-        if (direct && !direct.error && direct.data) {
-          ov = {
-            data: direct.data.map((p) => ({
-              handle: p.handle,
-              hidden: p.hidden,
-              points: 0,
-              activities: 0,
-              workshops: 0
-            }))
-          };
-        }
-      } catch (_) {}
+      console.warn('admin_member_overview RPC error:', ov.error.message || ov.error);
     }
 
     const published = idxRes && Array.isArray(idxRes.profiles) ? idxRes.profiles : [];

@@ -48,16 +48,17 @@
   }
 
   MC.pages.overview = async () => {
-    const q = (p) => p.then((r) => r, () => ({ data: [] }));
-    const [ev, team, certs, blog, res, per, log, regs] = await Promise.all([
-      q(MC.sb.from('events').select('id,title,status,start_at,end_at,pinned_next_session,featured,registration_enabled,registration_url,venue,accent_color').order('start_at', { ascending: false }).limit(60)),
+    const q = (p) => p.then((r) => r, () => ({ data: [], count: 0 }));
+    const [ev, team, certs, blog, res, per, log, regCountRes, attCountRes] = await Promise.all([
+      q(MC.sb.from('events').select('id,title,status,start_at,end_at,pinned_next_session,featured,registration_enabled,registration_url,venue,accent_color').order('start_at', { ascending: false }).limit(200)),
       q(MC.sb.from('team_members').select('id,name,status,photo_url')),
       q(MC.sb.from('event_certificates').select('event_id,claims_enabled')),
-      q(MC.sb.from('blog_entries').select('id,status')),
-      q(MC.sb.from('resources').select('id,status')),
+      q(MC.sb.from('blog_entries').select('id', { count: 'exact', head: true })),
+      q(MC.sb.from('resources').select('id', { count: 'exact', head: true })),
       q(MC.sb.from('leaderboard_periods').select('id,enabled,published')),
       q(MC.sb.from('audit_logs').select('action,table_name,record_id,created_at').order('created_at', { ascending: false }).limit(8)),
-      q(MC.sb.from('event_registrations').select('event_id,status,checked_in').limit(500))
+      q(MC.sb.from('event_registrations').select('id', { count: 'exact', head: true }).neq('status', 'cancelled')),
+      q(MC.sb.from('attendance_records').select('id', { count: 'exact', head: true }).eq('attendance_status', 'attended'))
     ]);
 
     const events = ev.data || [];
@@ -65,9 +66,14 @@
     const d = { events, facts, team: team.data || [], periods: per.data || [] };
     const items = computeAttention(d);
     const liveEvents = events.filter((e) => e.status === 'published');
-    const regRows = regs.data || [];
-    const totalRegistered = regRows.filter((r) => r.status !== 'cancelled').length;
-    const totalAttended = Object.values(facts).reduce((s, f) => s + (Number(f?.attended) || 0), 0);
+    const totalRegistered = typeof regCountRes.count === 'number'
+      ? regCountRes.count
+      : Object.values(facts).reduce((s, f) => s + (Number(f?.registered) || 0), 0);
+    const totalAttended = typeof attCountRes.count === 'number'
+      ? attCountRes.count
+      : Object.values(facts).reduce((s, f) => s + (Number(f?.attended) || 0), 0);
+    const blogCount = typeof blog.count === 'number' ? blog.count : (blog.data || []).length;
+    const resourceCount = typeof res.count === 'number' ? res.count : (res.data || []).length;
     const certsOpen = (certs.data || []).filter((c) => c.claims_enabled).length;
     const publishedTeam = d.team.filter((m) => m.status === 'published').length;
     const completedEvents = liveEvents.filter((e) => e.end_at ? new Date(e.end_at).getTime() < Date.now() : (e.start_at ? new Date(e.start_at).getTime() < Date.now() : false)).length;
@@ -77,25 +83,24 @@
     // Update shell chrome (attention badge, goal widget, right rail)
     MC.updateChrome?.({ events, attentionCount: items.length, attentionItems: items, goalPct, goalLabel: `${completedEvents} of ${goalTotal} sessions completed` });
 
-    // Build participation chart buckets from most recent 4 published events
+    // Build participation chart from most recent 4 published events (real Registered & Attended counts only)
     const chartEvents = liveEvents.slice(0, 4).reverse();
     const chartData = chartEvents.length
       ? chartEvents.map((e) => ({
           label: String(e.title || 'Event').split(/[:–-]/)[0].trim().slice(0, 12),
           reg: Number(facts[e.id]?.registered || 0),
-          att: Number(facts[e.id]?.attended || 0),
-          cert: facts[e.id]?.cert ? Math.max(1, Number(facts[e.id]?.attended || 0)) : 0
+          att: Number(facts[e.id]?.attended || 0)
         }))
       : [
-          { label: 'No data', reg: 0, att: 0, cert: 0 }
+          { label: 'No data', reg: 0, att: 0 }
         ];
-    const maxBar = Math.max(10, ...chartData.flatMap((c) => [c.reg, c.att, c.cert]));
+    const maxBar = Math.max(10, ...chartData.flatMap((c) => [c.reg, c.att]));
 
     const kpis = [
       { id: 'registrations', label: 'Registered / Attended', val: totalAttended || totalRegistered, sub: `${totalRegistered} registered · ${totalAttended} attended`, ic: 'users', c: 'b' },
       { id: 'events', label: 'Published Events', val: liveEvents.length, sub: `${events.filter((e) => e.status === 'draft').length} in draft`, ic: 'calendar', c: 'g' },
       { id: 'team', label: 'Team Members', val: publishedTeam, sub: `${d.team.length - publishedTeam} draft profiles`, ic: 'idcard', c: 'c' },
-      { id: 'certificates', label: 'Certificates Open', val: certsOpen, sub: `${(blog.data || []).length || 3} articles · ${(res.data || []).length || 5} resources`, ic: 'award', c: 'y' }
+      { id: 'certificates', label: 'Certificates Open', val: certsOpen, sub: `${blogCount} articles · ${resourceCount} resources`, ic: 'award', c: 'y' }
     ];
 
     const quickBtns = [
@@ -147,11 +152,10 @@
       <div class="co-split">
         <section class="co-panel">
           <div class="co-panel-h">
-            <h3>Participation &amp; Credentials</h3>
+            <h3>Event Participation</h3>
             <div class="co-legend">
               <span><i style="background:var(--p)"></i>Registered</span>
               <span><i style="background:var(--c)"></i>Attended</span>
-              <span><i style="background:var(--o)"></i>Certified</span>
             </div>
           </div>
           <div class="co-chart">
@@ -166,9 +170,8 @@
               ${chartData.map((c) => `
                 <div class="co-bar-grp">
                   <div class="co-bars">
-                    <i title="Registered: ${c.reg}" style="height:${Math.max(3, Math.round((c.reg / maxBar) * 100))}%;background:var(--p)"></i>
-                    <i title="Attended: ${c.att}" style="height:${Math.max(3, Math.round((c.att / maxBar) * 100))}%;background:var(--c)"></i>
-                    <i title="Certified: ${c.cert}" style="height:${Math.max(3, Math.round((c.cert / maxBar) * 100))}%;background:var(--o)"></i>
+                    <i title="Registered: ${c.reg}" style="height:${c.reg > 0 ? Math.max(4, Math.round((c.reg / maxBar) * 100)) : 0}%;background:var(--p)"></i>
+                    <i title="Attended: ${c.att}" style="height:${c.att > 0 ? Math.max(4, Math.round((c.att / maxBar) * 100)) : 0}%;background:var(--c)"></i>
                   </div>
                   <span class="co-bar-lbl" title="${esc(c.label)}">${esc(c.label)}</span>
                 </div>
