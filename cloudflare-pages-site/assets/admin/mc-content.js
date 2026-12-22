@@ -205,15 +205,19 @@
     };
     const href = map[cfgKey];
     if (!href) return;
-    const base = href.split('?')[0];
-    if ([...document.styleSheets].some((s) => (s.href || '').includes(base))) return;
-    if ([...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => (l.getAttribute('href') || '').includes(base))) return;
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = href;
     const anchor = document.querySelector('link[href*="mission-control.css"], link[href*="mc-console-design.css"]');
-    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(link, anchor);
-    else document.head.appendChild(link);
+    const inject = (url) => {
+      const base = url.split('?')[0];
+      if ([...document.styleSheets].some((s) => (s.href || '').includes(base))) return;
+      if ([...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => (l.getAttribute('href') || '').includes(base))) return;
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = url;
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(link, anchor);
+      else document.head.appendChild(link);
+    };
+    inject('/assets/css/site-base.css?v=20261222-base1');
+    inject(href);
   }
 
   function renderStudio(row, cfg, extra, rows) {

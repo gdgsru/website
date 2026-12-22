@@ -1352,6 +1352,48 @@ html[data-theme="dark"] .mc-oauth-primary svg path { stroke: #0b1220 !important;
 .pv-ctl .pv-switch input:checked + .pv-slider::before { transform: translateX(16px); }
 .pv-ctl[data-kind="nav"] .pv-switch input:checked + .pv-slider { background: var(--p); }
 .pv-ctl[data-kind="menu"] .pv-switch input:checked + .pv-slider { background: #7c3aed; }
+
+/* Prevent mid-word title breaks (e.g. "Worksh/op") inside narrow Event Studio ticket preview */
+body.mc-studio-active .mc-studio-card-mount h3,
+body.mc-studio-active .mc-studio-card-mount h4,
+body.mc-studio-active .mc-studio-card-mount [class*="title"],
+body.mc-studio-active .mc-studio-card-mount [class*="name"] {
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  hyphens: none !important;
+}
+body.mc-studio-active .mc-studio-card-mount .g16-tk-card {
+  grid-template-columns: minmax(0, 1fr) 104px !important;
+}
+body.mc-studio-active .mc-studio-card-mount .g16-tk-main {
+  padding: 16px 14px !important;
+  gap: 6px !important;
+}
+body.mc-studio-active .mc-studio-card-mount .g16-tk-stub {
+  padding: 14px 8px !important;
+}
+body.mc-studio-active .mc-studio-card-mount .g16-tk-main h3,
+body.mc-studio-active .mc-studio-card-mount .g16-tkt-title,
+body.mc-studio-active .mc-studio-card-mount .g16-ev-title,
+body.mc-studio-active .mc-studio-card-mount .g16-t h3,
+body.mc-studio-active .mc-studio-card-mount .g16-title {
+  font-size: 18px !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.025em !important;
+  text-wrap: normal !important;
+}
+body.mc-studio-active .mc-studio-card-mount .g16-tk-main p {
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+body.mc-studio-active .mc-studio-card-mount .g16-tk-d {
+  font-size: 38px !important;
+}
+body.mc-studio-active .mc-studio-card-mount .g16-tk-btn {
+  padding: 6px 10px !important;
+  font-size: 11.5px !important;
+  white-space: nowrap !important;
+}
 .pv-info { min-width: 0; flex: 1; }
 .pv-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pv-title-row b { font-size: 14px; font-weight: 600; color: var(--ink); }
