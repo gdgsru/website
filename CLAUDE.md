@@ -54,7 +54,7 @@ This document provides architecture, conventions, and operational context for **
 │
 ├── supabase/
 │   ├── FULL_SUPABASE_SETUP.sql # Bootstrap script for fresh projects only
-│   ├── migrations/             # 21 sequential timestamped SQL migrations (source of truth)
+│   ├── migrations/             # 22 sequential timestamped SQL migrations (source of truth)
 │   ├── functions/              # claim-certificate, fetch-blog-metadata, purge-expired-certificate-data
 │   └── README.md               # Migration & RLS notes
 │

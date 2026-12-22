@@ -26,6 +26,7 @@ This guide covers everything required to deploy the static website, configure Au
    - `20261221160000_public_settings_and_wheel_rls.sql` — Allowlisted `public_site_settings`, wheel RPC & resource freshness view
    - `20261221170000_fix_auth0_uuid_triggers.sql` — `safe_auth_uid()` helper for Auth0 non-UUID `sub` triggers
    - `20261222120000_public_settings_home_blog_series.sql` — Exposes `home_blog_series` on `public_site_settings`
+   - `20261222140000_fix_register_for_event_pii_leak.sql` — Blocks anonymous PII & ticket-code leak on duplicate email in `register_for_event`
 
 ---
 

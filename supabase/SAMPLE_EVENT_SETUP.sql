@@ -181,36 +181,18 @@ begin
     return jsonb_build_object('ok', false, 'code', 'EVENT_ENDED', 'message', 'Registration is closed because this event has already ended.');
   end if;
 
-  -- Existing active registration with same email -> return confirmation pass cleanly
-  select * into v_existing
-  from public.event_registrations
-  where event_id = p_event_id
-    and lower(btrim(attendee_email)) = v_email
-    and status <> 'cancelled'
-  limit 1;
-
-  if found then
+  -- Duplicate email check: NEVER return attendee PII or ticket code anonymously
+  if exists (
+    select 1
+    from public.event_registrations
+    where event_id = p_event_id
+      and lower(btrim(attendee_email)) = v_email
+      and status <> 'cancelled'
+  ) then
     return jsonb_build_object(
-      'ok', true,
-      'already_registered', true,
-      'id', v_existing.id,
-      'ticket_code', v_existing.ticket_code,
-      'status', v_existing.status,
-      'attendee_name', v_existing.attendee_name,
-      'attendee_email', v_existing.attendee_email,
-      'roll_no', v_existing.roll_no,
-      'registered_at', v_existing.registered_at,
-      'event', jsonb_build_object(
-        'id', v_event.id,
-        'title', v_event.title,
-        'slug', v_event.slug,
-        'start_at', v_event.start_at,
-        'end_at', v_event.end_at,
-        'timezone', v_event.timezone,
-        'venue', v_event.venue,
-        'event_mode', v_event.event_mode,
-        'join_link', coalesce(v_event.join_link, v_event.online_url)
-      )
+      'ok', false,
+      'code', 'ALREADY_REGISTERED',
+      'message', 'This email is already registered for this event. Open this page on the device you registered with to view your saved QR pass, or check in at the event desk with your student ID.'
     );
   end if;
 

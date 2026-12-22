@@ -883,11 +883,34 @@
           return showErr(msg || 'Could not complete registration. Please try again.');
         }
 
-        if (!data || data.ok === false) {
+        // Defense-in-depth: never display or store a pass returned for an already-registered email
+        if (!data || data.ok === false || data.already_registered === true || !data.ticket_code) {
+          const isDup = data?.code === 'ALREADY_REGISTERED' || data?.already_registered === true;
+          if (isDup) {
+            const saved = loadSavedPass(event.id);
+            const sameDevice = saved && saved.ticket_code && String(saved.attendee_email || '').trim().toLowerCase() === email.toLowerCase();
+            if (sameDevice) {
+              const msg = 'Your QR pass is already saved on this device.';
+              showErr(msg);
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'reg-btn reg-btn-secondary';
+              btn.style.marginTop = '10px';
+              btn.textContent = 'View my saved pass →';
+              btn.onclick = async () => {
+                if (onPassReady) { await onPassReady(saved); return; }
+                await renderConfirmationPass(mountEl, saved, event, () => mountRegistrationWidget(mountEl, opts));
+              };
+              msgEl.appendChild(document.createElement('br'));
+              msgEl.appendChild(btn);
+              return;
+            }
+            return showErr(data?.message || 'This email is already registered for this event. Open this page on the device you registered with to view your saved QR pass, or check in at the event desk with your student ID.');
+          }
           return showErr(data?.message || 'Registration could not be completed. Please check your details.');
         }
 
-        regCounts[event.id] = (regCounts[event.id] || 0) + (data.already_registered ? 0 : 1);
+        regCounts[event.id] = (regCounts[event.id] || 0) + 1;
         savePass(event.id, data);
 
         if (onPassReady) {

@@ -55,7 +55,7 @@ cloudflare-pages-site/   Static web app, assets, Mission Control (/admin/), sw.j
   assets/js/             Public site scripts (config-loader, card-system, projects, event-register, custom-select, page-visibility-guard, etc.)
   assets/data/           Static public profile JSON & certificate template defaults
 supabase/
-  migrations/            21 ordered SQL schema, RLS & Auth0 compatibility migrations (source of truth)
+  migrations/            22 ordered SQL schema, RLS & security migrations (source of truth)
   functions/             Supabase Edge Functions (claim-certificate, fetch-blog-metadata, purge-expired-certificate-data)
   README.md              Database setup & migration guide
 scripts/                 Reusable utilities (build_profiles.py, build_cert_fonts.py, cache_bust.js, git_push_helper.py, check_supabase_live.py, test_live_suite.py)
