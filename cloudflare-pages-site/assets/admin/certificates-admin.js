@@ -118,7 +118,7 @@
         const warnings = [];
         if (parsed.dupes) warnings.push(`<p class="muted small">${parsed.dupes} repeated row(s) were skipped.</p>`);
         if (ambiguous.length) warnings.push(c.msg(`Cannot import yet: repeated names may belong to different people. Make these names unique (for example, include a middle name) before importing: ${ambiguous.slice(0, 8).map(esc).join(', ')}${ambiguous.length > 8 ? ', …' : ''}.`));
-        if (parsed.issues.length) warnings.push(c.msg(parsed.issues.slice(0, 4).join(' ')));
+        if (parsed.issues.length) warnings.push(c.msg(parsed.issues.slice(0, 4).map(esc).join(' ')));
         const withRoll = parsed.rows.filter((r) => r.roll_no).length;
         const withEmail = parsed.rows.filter((r) => r.attendee_email).length;
         const nameOnly = parsed.rows.length - withRoll - withEmail;
@@ -131,7 +131,7 @@
         const nameOnlyNote = nameOnly > 0 ? `<p class="muted small" style="color:var(--b,#4285f4);margin:4px 0 8px"><b>Name-only roster:</b> Attendees without roll numbers or emails can claim their certificates on the Certificates page using their name.</p>` : '';
         $('[data-names-preview]').innerHTML = `<p><b>${parsed.rows.length}</b> attendees ready to import <span class="muted small">(${countParts.join(', ') || 'All verified'})</span></p>${nameOnlyNote}${previewTable}${warnings.join('')}`;
       } else {
-        $('[data-names-preview]').innerHTML = c.msg(parsed.issues[0] || 'No names found.');
+        $('[data-names-preview]').innerHTML = c.msg(esc(parsed.issues[0] || 'No names found.'));
       }
     };
     $('[data-names-file]').addEventListener('change', async (e) => { const f = e.target.files?.[0]; if (f) { $('[data-names-text]').value = ''; show(await f.text()); } });

@@ -482,7 +482,7 @@
       github: ov.github !== undefined ? ov.github : ((base && base.github) || ''),
       linkedin: ov.linkedin !== undefined ? ov.linkedin : ((base && base.linkedin) || ''),
       portfolio: ov.portfolio !== undefined ? ov.portfolio : ((base && base.portfolio) || ''),
-      email: ov.email !== undefined ? ov.email : ((base && base.email) || `${handleOrNull || 'user'}@sru.edu.in`),
+      email: ov.email !== undefined ? ov.email : ((base && base.email) || ''),
       coding_languages: ov.coding_languages !== undefined ? ov.coding_languages : ((base && base.coding_languages) || 'Python, JavaScript, C++'),
       tools: ov.tools !== undefined ? ov.tools : ((base && base.tools) || 'VS Code, Git, Firebase, React'),
       hobbies: ov.hobbies !== undefined ? ov.hobbies : ((base && base.hobbies) || 'Gaming, Photography, Music'),
@@ -1360,7 +1360,11 @@
         return;
       }
 
-      const email = `${r.handle}@sru.edu.in`;
+      const email = String(r.email || '').trim().toLowerCase();
+      if (!email || !email.includes('@')) {
+        toast('Add a real email address to this member profile before awarding points.', false);
+        return;
+      }
       const res = await sb.rpc('record_community_activity', {
         p_period_id: period.id,
         p_student_name: r.name || r.handle,

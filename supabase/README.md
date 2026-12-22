@@ -3,7 +3,7 @@
 This folder holds the schema, Row Level Security (RLS) policies, RPC functions, and Edge Functions for the GDG SRU platform.
 
 ## Folder Contents
-- **`migrations/`** — **22** ordered, timestamped SQL migrations (source of truth). Run new migrations in chronological order inside **Supabase → SQL Editor**.
+- **`migrations/`** — **23** ordered, timestamped SQL migrations (source of truth). Run new migrations in chronological order inside **Supabase → SQL Editor**.
 - **`functions/`** — Supabase Edge Functions (`claim-certificate`, `fetch-blog-metadata`, `purge-expired-certificate-data`).
 - **`FULL_SUPABASE_SETUP.sql`** — Bootstrap script for a brand-new Supabase project (apply newer migrations in `migrations/` afterward).
 - **`RUN_IN_SUPABASE_SQL_EDITOR.sql`** — Consolidated historical helper snapshot.

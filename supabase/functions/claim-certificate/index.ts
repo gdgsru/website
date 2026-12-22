@@ -64,9 +64,9 @@ Deno.serve(async (req: Request) => {
   const publicKeys = [Deno.env.get("SUPABASE_ANON_KEY"), Deno.env.get("SUPABASE_PUBLISHABLE_KEY"), ...collectStringValues(keyMap)].filter(Boolean) as string[];
   const authHeader = req.headers.get("authorization") || "";
   const suppliedKey = req.headers.get("apikey") || (authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "");
-  const isAuthorized = publicKeys.length === 0 || (suppliedKey && publicKeys.includes(suppliedKey));
-  if (!supabaseUrl || !serviceKey) {
-    return json(req, { error: "not_authorized", reason: "server_config" }, 401);
+  const isAuthorized = publicKeys.length > 0 && Boolean(suppliedKey) && publicKeys.includes(suppliedKey);
+  if (!supabaseUrl || !serviceKey || publicKeys.length === 0) {
+    return json(req, { error: "not_authorized", reason: "server_config" }, 503);
   }
   if (!isAuthorized) {
     const reason = suppliedKey ? "key_mismatch" : "missing_key";
