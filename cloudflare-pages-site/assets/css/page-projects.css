@@ -45,12 +45,12 @@ a { color: inherit; }
 .pj-kicker {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(66, 133, 244, 0.12);
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(66, 133, 244, 0.10);
   color: #1a73e8;
-  font: 600 12px/1.2 "Google Sans Flex", sans-serif;
+  font: 600 11.5px/1.2 "Google Sans Flex", sans-serif;
   margin-bottom: 12px;
 }
 :root[data-theme="dark"] .pj-kicker { color: #8ab4f8; }
@@ -91,12 +91,12 @@ a { color: inherit; }
   justify-content: center;
   gap: 7px;
   min-height: 40px;
-  padding: 9px 17px;
-  border-radius: 999px;
+  padding: 0 18px;
+  border-radius: 10px;
   font: 600 14px/1.2 "Google Sans Flex", sans-serif;
   text-decoration: none;
   cursor: pointer;
-  border: 1.5px solid var(--ln);
+  border: 1px solid var(--ln);
   background: var(--cd);
   color: var(--ink);
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
@@ -151,13 +151,14 @@ a { color: inherit; }
   align-items: center;
   gap: 6px;
   min-height: 38px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  border: 1.5px solid var(--ln);
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--ln);
   background: var(--bg);
   color: var(--ink);
   font: 600 13px/1.2 "Google Sans Flex", sans-serif;
   cursor: pointer;
+  white-space: nowrap;
 }
 .pj-chip[aria-pressed="true"] {
   border-color: #1a73e8;
@@ -274,9 +275,9 @@ a { color: inherit; }
   gap: 6px;
 }
 .pj-stack span {
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(66, 133, 244, 0.11);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(66, 133, 244, 0.10);
   color: #1a73e8;
   font: 600 11.5px/1.2 "Google Sans Flex", sans-serif;
 }

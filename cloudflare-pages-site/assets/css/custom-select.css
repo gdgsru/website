@@ -89,15 +89,26 @@ html[data-theme="dark"] .gdg-sel-btn {
 }
 
 /* Studio pill-style dropdowns inside Mission Control headers */
-body.mc-app .mc-studio-pill-select .gdg-sel-btn {
-  min-height: 32px !important;
-  padding: 5px 10px 5px 10px !important;
-  border-radius: 999px !important;
+body.mc-app .mc-studio-pill-select .gdg-sel-btn,
+body.mc-app .mc-pill-chip .gdg-sel-btn {
+  min-height: 30px !important;
+  height: 30px !important;
+  padding: 0 2px !important;
+  border-radius: 0 !important;
+  border: 0 !important;
   font-size: 12.5px !important;
   font-weight: 600 !important;
-  border-width: 1px !important;
   box-shadow: none !important;
   background: transparent !important;
+}
+.pj-toolbar .gdg-sel {
+  display: inline-flex;
+  flex: 0 1 180px;
+  width: auto;
+  min-width: 150px;
+}
+@media (max-width: 640px) {
+  .pj-toolbar .gdg-sel { flex: 1 1 100%; width: 100%; }
 }
 
 .gdg-sel-lbl {

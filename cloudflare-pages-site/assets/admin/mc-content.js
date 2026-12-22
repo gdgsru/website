@@ -284,8 +284,8 @@
       </button>
       ${!isNew ? `<button type="button" class="mc-studio-btn mc-studio-btn-danger" id="mc-studio-del" title="Delete">${icon('trash')}<span>Delete</span></button>` : ''}
       <button type="button" class="mc-studio-btn mc-studio-btn-cancel" id="mc-studio-cancel">Cancel</button>
-      <button type="submit" form="mc-studio-form" class="mc-studio-btn mc-studio-btn-save" id="mc-studio-save-btn">
-        ${icon('check')}<span>Save changes</span><kbd class="mc-key-hint">Ctrl S</kbd>
+      <button type="submit" form="mc-studio-form" class="mc-studio-btn mc-studio-btn-save" id="mc-studio-save-btn" title="Save changes (Ctrl+S)">
+        ${icon('check')}<span>Save changes</span>
       </button>
     `;
 
@@ -336,8 +336,7 @@
           <!-- Right: 100% Exact Live Attendee Preview -->
           <div class="mc-studio-preview-col" id="mc-studio-preview-col">
             <div class="mc-studio-preview-head">
-              <span class="mc-studio-preview-tag"><span class="dot"></span> Exact Attendee View</span>
-              <span class="mc-studio-preview-badge">100% Authentic</span>
+              <span class="mc-studio-preview-tag">Live preview</span>
             </div>
             <div class="mc-studio-card-mount" id="mc-studio-card-mount">
               <!-- Live Card Rendered by GDG16 -->
@@ -358,7 +357,6 @@
         </a>
         <span class="mc-studio-crumb-sep">/</span>
         <span class="mc-studio-crumb-curr">${isNew ? 'New' : 'Edit'} ${esc(cfg.title.replace(/s$/, ''))}</span>
-        <span class="mc-studio-crumb-badge"><span class="mc-studio-pulse-dot"></span>Studio</span>
       </div>
     `;
     MC.setWorkspace(`${isNew ? 'New' : 'Edit'} ${cfg.title.replace(/s$/, '')}`, studioHtml, topActions);

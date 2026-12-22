@@ -342,18 +342,19 @@ header#hd .btn.rg:hover {
   box-shadow: 0 4px 14px rgba(26, 115, 232, 0.4) !important;
 }
 
+/* Clean solid arrow disc inside Join button (no conic rainbow gradient) */
 header#hd .btn.rg i {
   display: grid !important;
   place-items: center !important;
-  width: 28px !important;
-  height: 28px !important;
+  width: 26px !important;
+  height: 26px !important;
   border-radius: 50% !important;
-  background: conic-gradient(var(--gdg-blue), var(--gdg-green), var(--gdg-yellow), var(--gdg-red), var(--gdg-blue)) !important;
+  background: rgba(255, 255, 255, 0.2) !important;
   color: #ffffff !important;
   font-style: normal !important;
   font-size: 13px !important;
   line-height: 1 !important;
-  transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1) !important;
+  transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), background 0.16s ease !important;
 }
 
 header#hd .btn.rg:hover i {
@@ -1640,10 +1641,234 @@ html[data-motion="reduced"] .btn:hover {
 .ev-proj-tags { display: flex; flex-wrap: wrap; gap: 5px; }
 .ev-proj-tags span {
   padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(66, 133, 244, 0.14);
+  border-radius: 6px;
+  background: rgba(66, 133, 244, 0.12);
   color: #1a73e8;
   font: 600 11px/1.3 var(--gdg-font);
 }
 :root[data-theme="dark"] .ev-proj-tags span { color: #8ab4f8; }
+
+/* ==========================================================================
+   COHESIVE EDITORIAL POLISH — BUTTONS, PILLS & SPACING (ALL PUBLIC PAGES)
+   Replaces AI-looking neon glows, conic gradients, nested pills, and
+   stretched full-width CTAs with clean, balanced Google-style controls.
+   ========================================================================== */
+
+/* 1. Active nav lens & dot: crisp neutral pill, flat dot (no neon halo) */
+html:root[data-theme] body header#hd:not(#_):not(#__):not(#___) .lk .nav-lens {
+  background: var(--nav-link-active-bg) !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.10), inset 0 0 0 1px rgba(15, 23, 42, 0.06) !important;
+}
+html:root[data-theme="dark"] body header#hd:not(#_):not(#__):not(#___) .lk .nav-lens {
+  background: #2f3238 !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.10) !important;
+}
+html:root[data-theme] body header#hd:not(#_):not(#__):not(#___) .lk a.on:before {
+  width: 6px !important;
+  height: 6px !important;
+  margin-right: 7px !important;
+  box-shadow: none !important;
+}
+
+/* 2. Navbar Join button: clean solid blue, subtle shadow, no glow halo */
+html:root[data-theme] header#hd:not(#_):not(#__):not(#___) .btn.rg:not(#_) {
+  height: 38px !important;
+  padding: 0 6px 0 16px !important;
+  border-radius: 9999px !important;
+  background: #1a73e8 !important;
+  color: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12) !important;
+  border: 0 !important;
+  gap: 8px !important;
+}
+html:root[data-theme] header#hd:not(#_):not(#__):not(#___) .btn.rg:not(#_):hover {
+  background: #1557b0 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16) !important;
+  transform: translateY(-1px) !important;
+}
+html:root[data-theme] body header#hd:not(#_):not(#__):not(#___) .btn.rg i:not(#_) {
+  width: 26px !important;
+  height: 26px !important;
+  background: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+}
+html:root[data-theme] body header#hd:not(#_):not(#__):not(#___) .mn:not(#_) {
+  height: 38px !important;
+  padding: 0 14px 0 12px !important;
+  gap: 8px !important;
+}
+
+/* 3. Announcement bar: balanced badge & button padding and spacing */
+.gdg-announcement-wrap {
+  gap: 10px !important;
+  padding-inline: 16px !important;
+}
+.gdg-announcement-badge {
+  border-radius: 6px !important;
+  padding: 3px 8px !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.05em !important;
+  line-height: 1.2 !important;
+}
+.gdg-announcement-dot {
+  box-shadow: none !important;
+  width: 6px !important;
+  height: 6px !important;
+}
+.gdg-announcement-btn {
+  border-radius: 8px !important;
+  padding: 5px 12px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  box-shadow: none !important;
+  margin-left: 4px !important;
+}
+.gdg-announcement-close {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  min-height: 26px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  display: inline-grid !important;
+  place-items: center !important;
+}
+
+/* 4. Public button system: flat, crisp, consistent padding & shadows (no glow/offset slab) */
+html:root[data-theme] body:not(#_):not(#__):not(#___) main :is(.btn, a.btn, button.btn) {
+  min-height: 44px !important;
+  padding: 0 22px !important;
+  border-radius: 10px !important;
+  font-size: 14.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.005em !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  box-shadow: none !important;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease !important;
+}
+html:root[data-theme] body:not(#_):not(#__):not(#___) main :is(.btn.p, .btn.primary, .home-hero .btn:first-child, .halic-hero-actions .btn:not(.o)) {
+  background: #1a73e8 !important;
+  border: 1px solid #1a73e8 !important;
+  color: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.10) !important;
+}
+html:root[data-theme] body:not(#_):not(#__):not(#___) main :is(.btn.p, .btn.primary, .home-hero .btn:first-child, .halic-hero-actions .btn:not(.o)):hover {
+  background: #1557b0 !important;
+  border-color: #1557b0 !important;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.14) !important;
+  transform: translateY(-1px) !important;
+}
+html:root[data-theme] body:not(#_):not(#__):not(#___) main .btn.o {
+  background: var(--cd, #ffffff) !important;
+  border: 1px solid rgba(15, 23, 42, 0.16) !important;
+  color: var(--ink, #1f1f23) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html:root[data-theme="dark"] body:not(#_):not(#__):not(#___) main .btn.o {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: #f1f3f4 !important;
+}
+html:root[data-theme] body:not(#_):not(#__):not(#___) main .btn.o:hover {
+  border-color: #1a73e8 !important;
+  color: #1a73e8 !important;
+  box-shadow: none !important;
+  transform: translateY(-1px) !important;
+}
+html:root[data-theme="dark"] body:not(#_):not(#__):not(#___) main .btn.o:hover {
+  border-color: #8ab4f8 !important;
+  color: #8ab4f8 !important;
+}
+
+/* Home hero buttons: crisp side-by-side row on desktop, full width only on mobile */
+@media (min-width: 641px) {
+  html:root[data-theme] body .home-hero-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 12px !important;
+    margin-top: 24px !important;
+  }
+  html:root[data-theme] body .home-hero-actions .btn {
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 46px !important;
+    padding: 0 24px !important;
+    font-size: 15px !important;
+  }
+}
+@media (max-width: 640px) {
+  html:root[data-theme] body .home-hero-actions {
+    gap: 10px !important;
+  }
+  html:root[data-theme] body .home-hero-actions .btn {
+    width: 100% !important;
+  }
+}
+
+/* 5. Eyebrows, kickers, status badges: understated editorial labels instead of loud pill soup */
+html:root[data-theme] body .hero-eyebrow {
+  padding: 6px 12px !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+  letter-spacing: 0.12em !important;
+  gap: 8px !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  background: rgba(15, 23, 42, 0.03) !important;
+}
+html:root[data-theme="dark"] body .hero-eyebrow {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+.res-fresh-pill,
+.ev-outcome-banner {
+  border-radius: 6px !important;
+  padding: 3px 9px !important;
+  font-size: 11.5px !important;
+}
+.page-intro-eyebrow,
+.eyebrow,
+.event-feature-kicker {
+  border-radius: 6px !important;
+}
+
+/* 6. Registration page top bar breathing room under floating navbar */
+.reg-hero-bar {
+  margin-top: 24px !important;
+  padding-top: 4px !important;
+}
+.reg-hero-top {
+  margin-bottom: 18px !important;
+  gap: 12px !important;
+}
+.reg-back-link {
+  border-radius: 8px !important;
+  padding: 7px 13px !important;
+  font-size: 13px !important;
+}
+
+/* 7. Resources page filter row alignment & spacing */
+.res-toolbar,
+.resources-toolbar {
+  align-items: center !important;
+  gap: 12px !important;
+}
+.res-tab,
+.resources-tabs button {
+  border-radius: 8px !important;
+  padding: 9px 15px !important;
+}
+
 

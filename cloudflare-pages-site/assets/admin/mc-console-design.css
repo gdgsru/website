@@ -1459,6 +1459,184 @@ body.mc-studio-active .mc-studio-card-mount .g16-tk-btn {
   gap: 8px;
 }
 .pv-msg-box label { font-size: 13px; font-weight: 600; color: var(--ink); }
+/* ── PILL, BADGE, FILTER CHIP & STUDIO METADATA CLEANUP ── */
+.mc-sub-badge {
+  border-radius: 6px !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  padding: 0 7px !important;
+  height: 20px !important;
+  background: var(--surface2) !important;
+  border-color: var(--b1) !important;
+  color: var(--ink-3) !important;
+}
+
+/* Fix active filter chip count contrast (white-on-light-blue bug) */
+body.mc-app .mc-chip-btn {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 11px !important;
+  border-radius: 8px !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  gap: 7px !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+body.mc-app .mc-chip-btn .mc-chip-count {
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 5px !important;
+  border-radius: 5px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 18px !important;
+  background: var(--surface2) !important;
+  color: var(--ink-2) !important;
+}
+body.mc-app .mc-chip-btn[aria-pressed="true"] {
+  background: var(--p-soft) !important;
+  color: var(--p) !important;
+  border-color: color-mix(in srgb, var(--p) 38%, transparent) !important;
+  font-weight: 600 !important;
+}
+body.mc-app .mc-chip-btn[aria-pressed="true"] .mc-chip-count {
+  background: color-mix(in srgb, var(--p) 18%, transparent) !important;
+  color: var(--p) !important;
+}
+
+/* Editorial flat Studio property chips — fixes overflowing double-bordered custom-select */
+body.mc-studio-active .mc-studio-pills {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-bottom: 14px !important;
+}
+body.mc-studio-active .mc-pill-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0 !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--b1) !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  max-width: 100% !important;
+}
+body.mc-studio-active .mc-pill-chip:hover {
+  background: var(--surface2) !important;
+  border-color: var(--b3) !important;
+}
+body.mc-studio-active .mc-pill-chip:focus-within {
+  background: var(--surface) !important;
+  border-color: var(--p) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--p) 18%, transparent) !important;
+}
+body.mc-studio-active .mc-pill-chip label {
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  color: var(--ink-3) !important;
+  padding-right: 8px !important;
+  margin-right: 8px !important;
+  border-right: 1px solid var(--b2) !important;
+  line-height: 16px !important;
+  white-space: nowrap !important;
+}
+body.mc-studio-active .mc-pill-chip .gdg-sel {
+  display: inline-flex !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+body.mc-studio-active .mc-pill-chip .gdg-sel-btn {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 30px !important;
+  height: 30px !important;
+  padding: 0 2px !important;
+  gap: 6px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: var(--ink) !important;
+}
+body.mc-studio-active .mc-pill-chip .gdg-sel-btn:hover,
+body.mc-studio-active .mc-pill-chip .gdg-sel-btn:focus-visible,
+body.mc-studio-active .mc-pill-chip .gdg-sel.is-open .gdg-sel-btn {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+body.mc-studio-active .mc-pill-chip .gdg-sel-chev {
+  width: 14px !important;
+  height: 14px !important;
+}
+body.mc-studio-active .mc-pill-chip input[type="datetime-local"] {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--ink) !important;
+  max-width: 168px !important;
+}
+body.mc-studio-active .mc-pill-chip .mc-pill-inp {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+body.mc-studio-active .mc-studio-btn {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 13px !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
+  box-shadow: none !important;
+}
+body.mc-studio-active .mc-studio-btn-save {
+  padding: 0 15px !important;
+  box-shadow: none !important;
+}
+body.mc-studio-active .mc-studio-btn-save:hover {
+  box-shadow: none !important;
+}
+body.mc-studio-active .mc-studio-preview-tag {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  color: var(--ink-3) !important;
+}
+body.mc-app #mc-page-actions {
+  margin-bottom: 14px !important;
+  gap: 8px !important;
+}
+body.mc-app .mc-pipe .lab {
+  font-size: 11px !important;
+  line-height: 1.3 !important;
+  padding: 0 2px !important;
+}
+body.mc-app .mc-status,
+body.mc-app .tag,
+body.mc-app .status {
+  border-radius: 6px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  padding: 2px 7px !important;
+}
+
 .pv-save-bar {
   position: sticky;
   bottom: 0;
