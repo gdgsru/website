@@ -1877,8 +1877,8 @@ html:root[data-theme="dark"] body .hero-eyebrow {
    use screen width cleanly while keeping prose readable (65ch).
    ========================================================================== */
 :root {
-  --site-content: 1440px;
-  --site-max-width: 1440px;
+  --site-content: 1280px;
+  --site-max-width: 1280px;
 }
 
 @media (min-width: 1025px) {

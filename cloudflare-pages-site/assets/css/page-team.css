@@ -1781,6 +1781,54 @@ html:root[data-theme] body header#hd:not(#_):not(#__):not(#___) .lg{flex:0 0 aut
    TEAM MEMBER CARDS & SECTION HEADINGS - COMPLETE FIX
    ========================================================================== */
 
+/* Right-size leadership & core team portrait cards so they fit comfortably in one viewport */
+@media (min-width: 761px) {
+  html:root body .page-team .tm-sec-leadership .tm-grid {
+    grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)) !important;
+    gap: 18px !important;
+  }
+  html:root body .page-team .tm-card.tm-riso-card:not(#_) {
+    --tr: 20px;
+    max-width: 320px !important;
+    width: 100% !important;
+  }
+  html:root body .page-team .tm-riso-card:not(#_) .tm-riso-art {
+    aspect-ratio: 4 / 3.5 !important;
+    max-height: 260px !important;
+    margin: 8px 8px 0 !important;
+    width: calc(100% - 16px) !important;
+    border-radius: 14px !important;
+  }
+  html:root body .page-team .tm-riso-card:not(#_) .tm-riso-info {
+    padding: 12px 14px 14px !important;
+    gap: 8px !important;
+  }
+  html:root body .page-team .tm-riso-card:not(#_) .tm-riso-name {
+    font-size: 19px !important;
+    line-height: 1.12 !important;
+  }
+  html:root body .page-team .tm-riso-card:not(#_) .tm-riso-flipmark {
+    width: 28px !important;
+    height: 28px !important;
+  }
+  html:root body .page-team .tm-riso-card:not(#_) .tm-chip {
+    border-radius: 7px !important;
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+  }
+  html:root body .page-team .tm-riso-card:not(#_) .tm-chip i {
+    width: 15px !important;
+    height: 15px !important;
+  }
+  html:root body .page-team .tm-riso-card:not(#_) .tm-stats {
+    padding: 8px 0 0 !important;
+  }
+  html:root[data-theme] body .page-team:not(#_) .tm-sec-leadership > .tm-head h2 {
+    font-size: clamp(32px, 3.4vw, 48px) !important;
+    line-height: 1.05 !important;
+  }
+}
+
 /* Fix Heading Truncation: never clip "Chapter Leadership" to "Leadersh" */
 .page-team .tm-sec > .tm-head h2,
 .page-team .tm-sec-leadership > .tm-head h2,
