@@ -1871,4 +1871,108 @@ html:root[data-theme="dark"] body .hero-eyebrow {
   padding: 9px 15px !important;
 }
 
+/* ==========================================================================
+   FLUID 1440px LAYOUT + FULL-BLEED .page-intro BANDS
+   Replaces the narrow 1180px boxed layout so 1440px and 1920px monitors
+   use screen width cleanly while keeping prose readable (65ch).
+   ========================================================================== */
+:root {
+  --site-content: 1440px;
+  --site-max-width: 1440px;
+}
+
+@media (min-width: 1025px) {
+  /* Navbar aligns pixel-for-pixel with content edges below (beats 3-ID page-*.css rule) */
+  html:root[data-theme] body header#hd:not(#_):not(#__):not(#___):not(#____),
+  html:root[data-theme] body header#hd.fl:not(#_):not(#__):not(#___):not(#____),
+  html.nav-min:root[data-theme] body header#hd:not(#_):not(#__):not(#___):not(#____) {
+    width: min(calc(100% - 48px), var(--site-content)) !important;
+    max-width: var(--site-content) !important;
+  }
+  header#hd .nv {
+    max-width: none !important;
+  }
+
+  /* Unified wide fluid containers across every public page */
+  main#app,
+  .page-wrap,
+  .members-container,
+  .v18-foot-in,
+  .v18-base,
+  .pg {
+    width: 100% !important;
+    max-width: calc(var(--site-content) + 48px) !important;
+    padding-inline: 24px !important;
+  }
+  .pg-team .halic-inspired-hero,
+  .pg-team .team-hero,
+  .pg-team .tm-sec,
+  html:root[data-theme] body:not(#_):not(#__):not(#___) .hero-reference-copy {
+    width: 100% !important;
+    max-width: var(--site-content) !important;
+  }
+
+  /* Full-bleed edge-to-edge .page-intro editorial bands (no floating boxed card) */
+  .page-intro {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin: 18px 0 32px calc(50% - 50vw) !important;
+    padding-top: clamp(32px, 3.8vw, 48px) !important;
+    padding-bottom: clamp(32px, 3.8vw, 48px) !important;
+    padding-inline: max(24px, calc((100vw - min(calc(100vw - 48px), var(--site-content))) / 2)) !important;
+    border-radius: 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+  }
+  .page-intro .page-intro-index {
+    right: max(24px, calc((100vw - min(calc(100vw - 48px), var(--site-content))) / 2)) !important;
+  }
+  .page-intro .bd {
+    border-radius: 6px !important;
+    padding: 4px 10px !important;
+    font-size: 11.5px !important;
+  }
+  .page-intro:before {
+    right: max(-40px, calc((100vw - min(calc(100vw - 48px), var(--site-content))) / 2 - 48px)) !important;
+  }
+  .page-intro:after {
+    left: auto !important;
+    right: max(60px, calc((100vw - min(calc(100vw - 48px), var(--site-content))) / 2 + 64px)) !important;
+  }
+
+  /* Keep readable line lengths inside wide containers */
+  .page-intro .lead,
+  .pj-lead,
+  .event-feature-main > p {
+    max-width: 65ch !important;
+  }
+
+  /* Multi-column grids breathe naturally at 1440px */
+  .pg-team .tm-sec {
+    padding-inline: 0 !important;
+  }
+  .ev-proj-grid {
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)) !important;
+  }
+}
+
+/* Tablet (641px–1024px): crisp full-width subtle intro band too */
+@media (max-width: 1024px) and (min-width: 641px) {
+  html:root[data-theme] header#hd:not(#_),
+  html:root[data-theme] header#hd.fl:not(#_) {
+    width: calc(100% - 28px) !important;
+    max-width: none !important;
+  }
+  .page-intro {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin: 16px 0 26px calc(50% - 50vw) !important;
+    padding-inline: 20px !important;
+    border-radius: 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+  }
+}
+
+
 

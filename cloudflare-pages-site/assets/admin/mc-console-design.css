@@ -1628,6 +1628,10 @@ body.mc-app .mc-pipe .lab {
   line-height: 1.3 !important;
   padding: 0 2px !important;
 }
+/* Widen Studio workspace comfortably on desktop monitors */
+body.mc-studio-active .mc-studio-wrap {
+  max-width: 1360px !important;
+}
 body.mc-app .mc-status,
 body.mc-app .tag,
 body.mc-app .status {
