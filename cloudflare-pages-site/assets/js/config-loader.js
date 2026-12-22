@@ -1085,20 +1085,53 @@
       homeGrid.classList.add('g16-row');
       homeGrid.innerHTML = `<div class="blog-latest-empty"><b>The first stories are on their way.</b><p>Have a build log, a tutorial or a lesson worth sharing? Pitch it to the team and it could be the first one featured here.</p><a class="btn" href="mailto:${esc(email)}?subject=GDG%20SRU%20blog%20idea">Pitch a story ↗</a></div>`;
     };
-    if (!client) {
+    if (!window.GDG16) {
       renderEmpty();
       return;
     }
     try {
-      const view = await fetchBlogs(client);
-      if (view.error) { renderEmpty(); return; }
-      const rows = (view.data || []).filter(b => safeUrl(b.external_url));
-      if (rows.length) {
+      // Sync Home page topic cards with /blog/ Blog Series cards (same source & renderer)
+      const [seriesRes, blogsRes] = await Promise.all([
+        fetchBlogSeries(client),
+        fetchBlogs(client)
+      ]);
+      const seriesList = (seriesRes && !seriesRes.error && Array.isArray(seriesRes.data))
+        ? seriesRes.data
+        : DEFAULT_BLOG_SERIES;
+      const allBlogs = (blogsRes && !blogsRes.error && Array.isArray(blogsRes.data))
+        ? blogsRes.data.filter(b => safeUrl(b.external_url))
+        : [];
+
+      if (seriesList.length) {
+        const countBySeries = new Map();
+        seriesList.forEach(s => countBySeries.set(s.id, 0));
+        allBlogs.forEach(b => {
+          if (b.series_id && countBySeries.has(b.series_id)) {
+            countBySeries.set(b.series_id, countBySeries.get(b.series_id) + 1);
+            return;
+          }
+          const matched = seriesList.find(s =>
+            s.slug === b.series_id ||
+            (s.title && b.category && s.title.toLowerCase() === b.category.toLowerCase())
+          );
+          if (matched) countBySeries.set(matched.id, countBySeries.get(matched.id) + 1);
+        });
+
         homeGrid.classList.add('g16-row');
-        homeGrid.innerHTML = rows.slice(0,3).map((b,i)=>window.GDG16 ? GDG16.blog({key:['b','g','y'][i%3],tag:b.category||'Community',title:b.title,text:b.description||'Read the article on its original site.',author:b.author||'GDG SRU',meta:'Read story ↗',href:safeUrl(b.external_url),image:safeUrl(b.image_url)||'',external:true},i) : '').join('');
-      } else {
-        renderEmpty();
+        homeGrid.innerHTML = seriesList.slice(0, 3)
+          .map((s, i) => renderSeriesCard(s, i, countBySeries.get(s.id) || 0))
+          .join('');
+        $$('.g16-bp', homeGrid).forEach(card => card.classList.add('in'));
+        return;
       }
+
+      if (allBlogs.length) {
+        homeGrid.classList.add('g16-row');
+        homeGrid.innerHTML = allBlogs.slice(0, 3).map((b, i) => renderChildBlogCard(b, i)).join('');
+        $$('.g16-bp', homeGrid).forEach(card => card.classList.add('in'));
+        return;
+      }
+      renderEmpty();
     } catch {
       renderEmpty();
     }
