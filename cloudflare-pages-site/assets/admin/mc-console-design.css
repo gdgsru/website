@@ -1632,6 +1632,43 @@ body.mc-app .mc-pipe .lab {
 body.mc-studio-active .mc-studio-wrap {
   max-width: 1360px !important;
 }
+
+/* Home Page Blog Series selector bar & pin button */
+.mc-home-series-bar {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--b1);
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--ink-2);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mc-home-series-bar b { color: var(--ink); font-weight: 600; }
+body.mc-app .mc-home-pin-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 11px !important;
+  border-radius: 8px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+}
+body.mc-app .mc-home-pin-btn.is-on {
+  background: var(--p-soft) !important;
+  color: var(--p) !important;
+  border: 1px solid color-mix(in srgb, var(--p) 38%, transparent) !important;
+}
+body.mc-app .mc-home-pin-btn.is-on:hover {
+  background: color-mix(in srgb, var(--p) 18%, transparent) !important;
+}
 body.mc-app .mc-status,
 body.mc-app .tag,
 body.mc-app .status {

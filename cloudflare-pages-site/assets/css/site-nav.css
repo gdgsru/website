@@ -1974,5 +1974,168 @@ html:root[data-theme="dark"] body .hero-eyebrow {
   }
 }
 
+/* ==========================================================================
+   HYBRID BLOG SERIES CARD (.bs-spot)
+   Combines the iconic Blog Series geometric identity with the Spotlight
+   Resource card structure (dark beam stage, frosted chips, readable body,
+   matched accent action button). Shared across / and /blog/.
+   ========================================================================== */
+.bs-spot-grid,
+.blog-home-grid.bs-spot-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 275px), 1fr)) !important;
+  gap: 20px !important;
+  align-items: stretch !important;
+}
+.bs-spot {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none !important;
+  color: var(--ink, #1f1f23);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.10);
+  transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+:root[data-theme="dark"] .bs-spot {
+  background: #171a21;
+  border-color: rgba(255, 255, 255, 0.10);
+  color: #f1f3f4;
+  box-shadow: 0 8px 26px -12px rgba(0, 0, 0, 0.55);
+}
+.bs-spot:hover {
+  transform: translateY(-4px);
+  border-color: var(--bs-a, #4285f4);
+  box-shadow: 0 14px 32px -12px color-mix(in srgb, var(--bs-a, #4285f4) 35%, transparent);
+}
+.bs-spot-stage {
+  position: relative;
+  aspect-ratio: 300 / 184;
+  background: radial-gradient(80% 70% at 50% 25%, rgba(255, 255, 255, 0.08), transparent 70%), #2b2d31;
+  overflow: hidden;
+}
+.bs-spot-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.bs-spot-shapes {
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: 50% 55%;
+}
+.bs-spot:hover .bs-spot-shapes {
+  transform: scale(1.06) translateY(-2px);
+}
+.bs-spot-chip,
+.bs-spot-live {
+  position: absolute;
+  top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(20, 22, 26, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font: 600 11.5px/1.2 var(--gdg-font);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.bs-spot-chip { left: 12px; }
+.bs-spot-live { right: 12px; }
+.bs-spot-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34a853;
+}
+.bs-spot-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 16px 18px 18px;
+}
+.bs-spot-kind {
+  font: 600 11.5px/1.2 var(--gdg-font);
+  letter-spacing: 0.02em;
+  color: var(--mut, #5f6368);
+}
+:root[data-theme="dark"] .bs-spot-kind { color: #9aa0a6; }
+.bs-spot-body h3 {
+  margin: 0 !important;
+  font: 700 19px/1.22 var(--gdg-font) !important;
+  letter-spacing: -0.025em !important;
+  color: inherit !important;
+}
+.bs-spot-body p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--mut, #5f6368);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+:root[data-theme="dark"] .bs-spot-body p { color: #b0b5bc; }
+.bs-spot-foot {
+  margin-top: auto;
+  padding-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bs-spot-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: var(--bs-soft, rgba(66, 133, 244, 0.12));
+  color: var(--bs-ink, #1a73e8);
+  font: 600 13px/1 var(--gdg-font);
+  transition: background 0.16s ease, color 0.16s ease;
+}
+:root[data-theme="dark"] .bs-spot-cta {
+  color: var(--bs-ink-dk, #8ab4f8);
+}
+.bs-spot:hover .bs-spot-cta {
+  background: var(--bs-a, #1a73e8);
+  color: #111827;
+}
+.bs-spot-b:hover .bs-spot-cta,
+.bs-spot-g:hover .bs-spot-cta,
+.bs-spot-r:hover .bs-spot-cta {
+  color: #ffffff;
+}
+.bs-spot-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 12px/1 var(--gdg-font);
+  color: var(--mut, #5f6368);
+  white-space: nowrap;
+}
+:root[data-theme="dark"] .bs-spot-who { color: #9aa0a6; }
+.bs-spot-who i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bs-a, #4285f4);
+  color: #ffffff;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+}
+.bs-spot-y .bs-spot-who i { color: #111827; }
+
 
 

@@ -1090,10 +1090,11 @@
       return;
     }
     try {
-      // Sync Home page topic cards with /blog/ Blog Series cards (same source & renderer)
-      const [seriesRes, blogsRes] = await Promise.all([
+      // Sync Home page topic cards with /blog/ Blog Series + Mission Control home_blog_series selection
+      const [seriesRes, blogsRes, hsRes] = await Promise.all([
         fetchBlogSeries(client),
-        fetchBlogs(client)
+        fetchBlogs(client),
+        client ? client.from('public_site_settings').select('value').eq('key', 'home_blog_series').maybeSingle().then(r => r, () => ({ data: null })) : Promise.resolve({ data: null })
       ]);
       const seriesList = (seriesRes && !seriesRes.error && Array.isArray(seriesRes.data))
         ? seriesRes.data
@@ -1101,6 +1102,10 @@
       const allBlogs = (blogsRes && !blogsRes.error && Array.isArray(blogsRes.data))
         ? blogsRes.data.filter(b => safeUrl(b.external_url))
         : [];
+
+      let homeIds = hsRes?.data?.value;
+      if (typeof homeIds === 'string') { try { homeIds = JSON.parse(homeIds); } catch { homeIds = []; } }
+      homeIds = Array.isArray(homeIds) ? homeIds.map(String).filter(Boolean) : [];
 
       if (seriesList.length) {
         const countBySeries = new Map();
@@ -1117,11 +1122,19 @@
           if (matched) countBySeries.set(matched.id, countBySeries.get(matched.id) + 1);
         });
 
-        homeGrid.classList.add('g16-row');
-        homeGrid.innerHTML = seriesList.slice(0, 3)
+        let picked = [];
+        if (homeIds.length) {
+          picked = homeIds
+            .map(idOrSlug => seriesList.find(s => s.id === idOrSlug || s.slug === idOrSlug))
+            .filter(Boolean);
+        }
+        if (!picked.length) picked = seriesList.slice(0, 3);
+
+        homeGrid.classList.add('g16-row', 'bs-spot-grid');
+        homeGrid.innerHTML = picked
           .map((s, i) => renderSeriesCard(s, i, countBySeries.get(s.id) || 0))
           .join('');
-        $$('.g16-bp', homeGrid).forEach(card => card.classList.add('in'));
+        $$('.g16-bp, .bs-spot', homeGrid).forEach(card => card.classList.add('in'));
         return;
       }
 
@@ -1853,16 +1866,53 @@
 
   function renderSeriesCard(s, idx, postsCount) {
     const key = ['b', 'g', 'y', 'r'].includes(s.color) ? s.color : ['b', 'g', 'y', 'r'][idx % 4];
-    return GDG16.blog({
-      key,
-      tag: `Series ${String(idx + 1).padStart(2, '0')}`,
-      title: s.title,
-      text: s.description || 'Open this series to explore all stories and tutorials.',
-      author: 'GDG SRU',
-      meta: postsCount ? `${postsCount} ${postsCount === 1 ? 'story' : 'stories'} \u2197` : 'Open for stories \u2197',
-      href: `/blog/?series=${encodeURIComponent(s.slug || s.id)}`,
-      external: false
-    }, idx);
+    const palette = {
+      b: { a: '#4285f4', a2: '#669df6', deep: '#174ea6', soft: 'rgba(66,133,244,.12)', text: '#1a73e8', dkText: '#8ab4f8' },
+      g: { a: '#34a853', a2: '#5bb974', deep: '#137333', soft: 'rgba(52,168,83,.13)', text: '#137333', dkText: '#81c995' },
+      y: { a: '#fbbc04', a2: '#fdd663', deep: '#b06000', soft: 'rgba(251,188,4,.16)', text: '#8a5600', dkText: '#fdd663' },
+      r: { a: '#ea4335', a2: '#ee675c', deep: '#a50e0e', soft: 'rgba(234,67,53,.13)', text: '#c5221f', dkText: '#f28b82' }
+    }[key];
+    // Iconic Blog Series geometric shapes lit inside a Resource Spotlight-style beam stage
+    const shapes = {
+      b: `<circle cx="192" cy="96" r="40" fill="#fbbc04" opacity=".92"/><path d="M56 158a54 54 0 0 1 54-54v54z" fill="#ea4335" opacity=".9"/><rect x="74" y="42" width="26" height="26" rx="8" fill="#34a853" opacity=".88" transform="rotate(-12 87 55)"/>`,
+      g: `<rect x="170" y="54" width="52" height="52" rx="18" fill="#fbbc04" opacity=".92" transform="rotate(14 196 80)"/><path d="M68 158a48 48 0 0 1 48-48v48z" fill="#4285f4" opacity=".9"/><circle cx="104" cy="64" r="16" fill="#ea4335" opacity=".85"/>`,
+      y: `<circle cx="108" cy="96" r="40" fill="#34a853" opacity=".92"/><rect x="158" y="44" width="66" height="24" rx="12" fill="#ea4335" opacity=".9"/><path d="M168 158a44 44 0 0 1 88 0z" fill="#4285f4" opacity=".88"/>`,
+      r: `<circle cx="188" cy="92" r="38" fill="#4285f4" opacity=".92"/><rect x="64" y="52" width="54" height="54" rx="16" fill="#fbbc04" opacity=".9" transform="rotate(-10 91 79)"/><circle cx="136" cy="144" r="22" fill="#34a853" opacity=".88"/>`
+    }[key];
+    const uid = `bsg-${idx}-${key}`;
+    const countLabel = postsCount ? `${postsCount} ${postsCount === 1 ? 'story' : 'stories'}` : 'Open';
+    const desc = s.description || 'Explore all stories, guides, and tutorials in this series.';
+    const href = `/blog/?series=${encodeURIComponent(s.slug || s.id)}`;
+    return `<a class="bs-spot bs-spot-${key}" href="${esc(href)}" style="--bs-a:${palette.a};--bs-a2:${palette.a2};--bs-deep:${palette.deep};--bs-soft:${palette.soft};--bs-ink:${palette.text};--bs-ink-dk:${palette.dkText}">
+      <div class="bs-spot-stage">
+        <svg class="bs-spot-svg" viewBox="0 0 300 184" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="${uid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${palette.a}" stop-opacity=".46"/>
+              <stop offset="100%" stop-color="${palette.a}" stop-opacity=".06"/>
+            </linearGradient>
+          </defs>
+          <path d="M150 0v9" stroke="#6f7278" stroke-width="2"/>
+          <rect x="128" y="9" width="44" height="14" rx="7" fill="#6f7278"/>
+          <rect x="138" y="21" width="24" height="6" rx="3" fill="${palette.a2}"/>
+          <path d="M140 27h20l90 157H50z" fill="url(#${uid})"/>
+          <g class="bs-spot-shapes">${shapes}</g>
+          <ellipse cx="150" cy="172" rx="88" ry="8" fill="${palette.a}" opacity=".32"/>
+          <ellipse cx="150" cy="172" rx="46" ry="4" fill="#fff" opacity=".28"/>
+        </svg>
+        <span class="bs-spot-chip">Series ${String(idx + 1).padStart(2, '0')}</span>
+        <span class="bs-spot-live"><i aria-hidden="true"></i>${esc(countLabel)}</span>
+      </div>
+      <div class="bs-spot-body">
+        <span class="bs-spot-kind">Editorial series</span>
+        <h3>${esc(s.title)}</h3>
+        <p>${esc(desc)}</p>
+        <div class="bs-spot-foot">
+          <span class="bs-spot-cta">Explore series →</span>
+          <span class="bs-spot-who"><i aria-hidden="true">G</i>GDG SRU</span>
+        </div>
+      </div>
+    </a>`;
   }
 
   async function decorateBlogs(client, root) {
@@ -1962,16 +2012,16 @@
           </div>
           <p>Curated ongoing series from the chapter. Explore any series to read tutorials, build logs, and campus stories.</p>
         </div>
-        <div class="editorial-grid g16-row">
+        <div class="editorial-grid g16-row bs-spot-grid">
           ${cardsHtml}
         </div>
       </div>`;
 
       // Make cards visible immediately
-      $$('.g16-bp', hub).forEach(card => card.classList.add('in'));
+      $$('.g16-bp, .bs-spot', hub).forEach(card => card.classList.add('in'));
 
       // Attach SPA navigation handler to series cards
-      $$('.g16-bp[href*="series="]', hub).forEach(card => {
+      $$('.g16-bp[href*="series="], .bs-spot[href*="series="]', hub).forEach(card => {
         card.addEventListener('click', (e) => {
           if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
             e.preventDefault();

@@ -705,6 +705,75 @@
     const ws = $('#admin-workspace'), top = $('#mc-page-actions');
     const sf = $('#mc-series-filter', ws);
     if (sf) sf.addEventListener('change', () => { seriesFilter = sf.value; drawList(); });
+
+    // Home Page Blog Series toggle handler (auto-saves to site_settings.home_blog_series)
+    const updateHomeSeriesUI = (selectedIds) => {
+      const selSet = new Set(selectedIds);
+      $$('[data-toggle-home-series]', ws).forEach((btn) => {
+        const sid = btn.dataset.toggleHomeSeries;
+        const on = selSet.has(sid);
+        btn.setAttribute('aria-pressed', String(on));
+        btn.className = on ? 'mc-home-pin-btn is-on' : 'button-outline mc-home-pin-btn';
+        btn.innerHTML = on ? `${icon('check')}<span>On Home</span>` : `${icon('plus')}<span>Show on Home</span>`;
+      });
+      const bar = $('#mc-home-series-summary', ws);
+      if (bar) {
+        if (selectedIds.length) {
+          const names = selectedIds
+            .map((id) => rows.find((r) => r.id === id)?.title)
+            .filter(Boolean);
+          bar.innerHTML = `<b>Home page showing ${names.length} selected ${names.length === 1 ? 'series' : 'series'}:</b> ${esc(names.join(', '))} <button type="button" class="text-link" id="mc-home-series-reset" style="margin-left:8px">Reset to auto</button>`;
+        } else {
+          bar.innerHTML = `<b>Home page:</b> Automatic — showing the first 3 published series in display order. Toggle <b>Show on Home</b> on any series below to choose manually.`;
+        }
+      }
+    };
+
+    if (cfg.key === 'blog-series') {
+      let currentHomeIds = Array.isArray(extra?.homeSeriesIds) ? [...extra.homeSeriesIds] : [];
+      const banner = document.createElement('div');
+      banner.className = 'mc-home-series-bar';
+      banner.id = 'mc-home-series-summary';
+      const toolbar = $('.mc-toolbar', ws);
+      if (toolbar) toolbar.parentNode.insertBefore(banner, toolbar);
+      updateHomeSeriesUI(currentHomeIds);
+
+      const saveHomeIds = async (nextIds, btn) => {
+        if (btn) btn.disabled = true;
+        try {
+          const res = await sb().from('site_settings').upsert({
+            key: 'home_blog_series',
+            value: nextIds,
+            updated_at: new Date().toISOString()
+          });
+          if (res.error) { toast(authErrorText(res.error)); return; }
+          currentHomeIds = nextIds;
+          if (extra) extra.homeSeriesIds = nextIds;
+          await audit('update', 'site_settings', `home_blog_series (${nextIds.length})`);
+          updateHomeSeriesUI(currentHomeIds);
+          toast(nextIds.length ? `Home page updated (${nextIds.length} series pinned).` : 'Home page reset to automatic.', true);
+        } catch (err) {
+          toast(authErrorText(err));
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      };
+
+      ws.addEventListener('click', (e) => {
+        const pinBtn = e.target.closest('[data-toggle-home-series]');
+        if (pinBtn) {
+          const sid = pinBtn.dataset.toggleHomeSeries;
+          const next = currentHomeIds.includes(sid)
+            ? currentHomeIds.filter((x) => x !== sid)
+            : [...currentHomeIds, sid];
+          saveHomeIds(next, pinBtn);
+          return;
+        }
+        if (e.target.closest('#mc-home-series-reset')) {
+          saveHomeIds([], e.target.closest('#mc-home-series-reset'));
+        }
+      });
+    }
     const qIn = $('#mc-q'), qClear = $('#mc-q-clear');
     const debouncedSearch = (MC.debounce || ((fn) => fn))(() => {
       q = qIn.value.trim().toLowerCase();
@@ -1167,13 +1236,24 @@
 
   const seriesCfg = {
     key: 'blog-series', title: 'Blog Series', table: 'blog_series', defaults: DEFAULT_SERIES, titleKey: 'title', order: { col: 'sort_order' }, statuses: ['published', 'draft', 'archived'],
-    lead: 'Series group articles into collections on /blog/. Create, rename, reorder or retire series here — posts stay synced automatically.',
+    lead: 'Series group articles into collections on /blog/. Choose which series appear on the Home page too — posts stay synced automatically.',
     newLabel: 'New series', empty: 'No series yet. Create the first one.',
-    load: async () => ({ postCounts: await loadSeriesPostCounts() }),
+    load: async () => {
+      const [postCounts, hsRes] = await Promise.all([
+        loadSeriesPostCounts(),
+        sb().from('site_settings').select('value').eq('key', 'home_blog_series').maybeSingle().then((r) => r, () => ({ data: null }))
+      ]);
+      let raw = hsRes?.data?.value;
+      if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch { raw = []; } }
+      const homeSeriesIds = Array.isArray(raw) ? raw.map(String).filter(Boolean) : [];
+      return { postCounts, homeSeriesIds };
+    },
     row: (r, extra) => {
       const tone = { b: 'blue', g: 'green', y: 'yellow', r: 'red' }[r.color] || 'blue';
       const n = (extra && extra.postCounts && extra.postCounts[r.id]) || 0;
-      return `<li class="mc-item"><div class="mc-item-main"><b>${esc(r.title)}</b><small>${esc(r.description || 'No description')}</small><span class="mc-tags"><span class="tag ${tone}">${n} ${n === 1 ? 'post' : 'posts'}</span><span class="tag">/${esc(r.slug || '')}</span><span class="status s-${esc(r.status)}">${esc(r.status)}</span></span></div><div class="mc-item-actions"><a class="button-outline" href="#/blog?series=${encodeURIComponent(r.id)}">View posts</a><button type="button" class="button-outline" data-edit="${esc(r.id)}">${icon('edit')}Edit</button></div></li>`;
+      const homeIds = (extra && Array.isArray(extra.homeSeriesIds)) ? extra.homeSeriesIds : [];
+      const onHome = homeIds.includes(r.id);
+      return `<li class="mc-item"><div class="mc-item-main"><b>${esc(r.title)}</b><small>${esc(r.description || 'No description')}</small><span class="mc-tags"><span class="tag ${tone}">${n} ${n === 1 ? 'post' : 'posts'}</span><span class="tag">/${esc(r.slug || '')}</span><span class="status s-${esc(r.status)}">${esc(r.status)}</span></span></div><div class="mc-item-actions"><button type="button" class="${onHome ? 'mc-home-pin-btn is-on' : 'button-outline mc-home-pin-btn'}" data-toggle-home-series="${esc(r.id)}" aria-pressed="${onHome}" title="Show or hide this series on the Home page">${onHome ? `${icon('check')}<span>On Home</span>` : `${icon('plus')}<span>Show on Home</span>`}</button><a class="button-outline" href="#/blog?series=${encodeURIComponent(r.id)}">View posts</a><button type="button" class="button-outline" data-edit="${esc(r.id)}">${icon('edit')}Edit</button></div></li>`;
     },
     fields: [
       { key: 'title', label: 'Series name', required: true, full: true },
