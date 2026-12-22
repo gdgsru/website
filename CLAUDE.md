@@ -2,6 +2,8 @@
 
 This document provides architecture, conventions, and operational context for **GDG on Campus SR University** (`gdgsru`). When working on this codebase, follow these patterns strictly.
 
+> **Development Credit:** This entire platform was built using AI (**Antigravity**, **Gemini**, **Claude**, and **ChatGPT**) with extensive review and verification checks. Models used: **Flash 3.8**, **Sonnet 5.5**, **Opus**, **GPT**, **Gemini Carbon**, **Helium**, and **Hydrogen**. Sole human involved: **Narayan Bora**.
+
 ---
 
 ## 1. Project Philosophy & Tech Stack

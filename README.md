@@ -4,6 +4,10 @@ Official web platform for **Google Developer Groups on Campus at SR University, 
 
 [![Site CI Checks](https://github.com/gdgsru/website/actions/workflows/ci.yml/badge.svg)](https://github.com/gdgsru/website/actions/workflows/ci.yml)
 
+> **Built With AI & Extensive Review:** This entire platform was designed, built, audited, and refined using AI — **Antigravity**, **Gemini**, **Claude**, and **ChatGPT** — backed by extensive manual and automated review, CI checks, live RLS testing, and visual verification.
+> - **Models used:** Flash 3.8, Sonnet 5.5, Opus, GPT, Gemini Carbon, Helium, and Hydrogen
+> - **Sole human involved:** **Narayan Bora**
+
 ## Stack
 - **Frontend:** Zero-build static HTML5, CSS3, and ES6+ JavaScript under `cloudflare-pages-site/` (`site-base.css` shared base sheet + per-page CSS + `site-nav.css` + `custom-select.css`).
 - **Backend:** Supabase (PostgreSQL 15+, Row Level Security, Views, RPCs, Storage, Realtime, Edge Functions).
