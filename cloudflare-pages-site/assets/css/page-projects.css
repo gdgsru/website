@@ -318,3 +318,20 @@ a { color: inherit; }
   color: var(--mut);
   margin: 0 0 14px;
 }
+.pj-grid.g16-perks {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)) !important;
+  gap: 20px !important;
+  width: 100% !important;
+}
+.pj-grid.g16-perks > .pj-empty {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+}
+.pj-repo-link {
+  text-decoration: none;
+  margin-top: 2px;
+}
+.pj-repo-link:hover {
+  text-decoration: underline;
+}

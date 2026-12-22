@@ -1290,9 +1290,31 @@
             const linked = (pr?.data || []).filter((p) => p.event_id === event.id || (event.slug && p.event_slug === event.slug));
             const slot = $('#ev-linked-projects', detail);
             if (!slot || !linked.length) return;
-            slot.innerHTML = `<h3 style="margin:6px 0 10px">Projects Built at This Event</h3><div class="ev-proj-grid">${linked.map((p) => {
+            const useSpot = !!(window.GDG16 && typeof window.GDG16.perk === 'function');
+            slot.innerHTML = `<h3 style="margin:6px 0 12px">Projects Built at This Event</h3><div class="${useSpot ? 'g16-row g16-perks' : 'ev-proj-grid'}">${linked.map((p, i) => {
               const stack = Array.isArray(p.tech_stack) ? p.tech_stack : [];
-              return `<div class="ev-proj-mini"><b>${esc(p.title)}</b>${p.team_names ? `<small class="muted">By ${esc(p.team_names)}</small>` : ''}${p.summary ? `<p>${esc(p.summary)}</p>` : ''}${stack.length ? `<div class="ev-proj-tags">${stack.slice(0, 5).map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">${p.demo_url && safeUrl(p.demo_url) ? `<a class="btn sm" style="margin:0" href="${esc(safeUrl(p.demo_url))}" target="_blank" rel="noopener noreferrer">Demo ↗</a>` : ''}${p.repo_url && safeUrl(p.repo_url) ? `<a class="btn o sm" style="margin:0" href="${esc(safeUrl(p.repo_url))}" target="_blank" rel="noopener noreferrer">Code ↗</a>` : ''}</div></div>`;
+              const demo = safeUrl(p.demo_url), repo = safeUrl(p.repo_url), cover = safeUrl(p.cover_url);
+              if (useSpot) {
+                const steps = [];
+                if (p.team_names) steps.push(`Built by: ${p.team_names}`);
+                if (stack.length) steps.push(`Stack: ${stack.slice(0, 6).join(', ')}`);
+                if (repo && demo) steps.push(`Source code: ${repo}`);
+                if (!steps.length) steps.push('Built during this GDG on Campus SR University session.');
+                return `<div class="res-card-wrap">${window.GDG16.perk({
+                  kind: p.team_names ? `By ${p.team_names}` : 'Event build',
+                  title: p.title,
+                  text: p.summary || 'Project built during this event.',
+                  tags: stack.slice(0, 3),
+                  chip: 'Event build',
+                  live: p.featured ? 'Featured' : (repo ? 'Open source' : 'Student build'),
+                  url: demo || repo || '',
+                  cta: demo ? 'Live demo' : 'GitHub code',
+                  steps,
+                  image: cover || '',
+                  note: ''
+                }, i)}${repo && demo ? `<a class="res-fresh-pill is-verified pj-repo-link" href="${esc(repo)}" target="_blank" rel="noopener noreferrer">GitHub repo ↗</a>` : ''}</div>`;
+              }
+              return `<div class="ev-proj-mini"><b>${esc(p.title)}</b>${p.team_names ? `<small class="muted">By ${esc(p.team_names)}</small>` : ''}${p.summary ? `<p>${esc(p.summary)}</p>` : ''}${stack.length ? `<div class="ev-proj-tags">${stack.slice(0, 5).map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">${demo ? `<a class="btn sm" style="margin:0" href="${esc(demo)}" target="_blank" rel="noopener noreferrer">Demo ↗</a>` : ''}${repo ? `<a class="btn o sm" style="margin:0" href="${esc(repo)}" target="_blank" rel="noopener noreferrer">Code ↗</a>` : ''}</div></div>`;
             }).join('')}</div>`;
           }).catch(() => {});
         }

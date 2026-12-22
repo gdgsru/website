@@ -126,13 +126,49 @@
         return;
       }
 
-      grid.innerHTML = list.map((p) => {
+      const accentIdx = { blue: 0, yellow: 1, red: 2, green: 3 };
+      const useSpotlight = !!(window.GDG16 && typeof window.GDG16.perk === 'function');
+      grid.classList.toggle('g16-row', useSpotlight);
+      grid.classList.toggle('g16-perks', useSpotlight);
+
+      grid.innerHTML = list.map((p, idx) => {
         const stack = normalizeStack(p.tech_stack);
         const cover = safeUrl(p.cover_url);
         const demo = safeUrl(p.demo_url);
         const repo = safeUrl(p.repo_url);
         const accent = ['blue', 'green', 'yellow', 'red'].includes(p.accent_color) ? p.accent_color : 'blue';
         const evLink = p.event_slug ? `/event.html?slug=${encodeURIComponent(p.event_slug)}` : '';
+
+        if (useSpotlight) {
+          const steps = [];
+          if (p.description && p.description !== p.summary) steps.push(String(p.description).slice(0, 180));
+          if (p.team_names) steps.push(`Built by: ${p.team_names}`);
+          if (stack.length) steps.push(`Stack: ${stack.slice(0, 6).join(', ')}`);
+          if (p.event_title) steps.push(`Event: ${p.event_title}`);
+          if (repo && demo) steps.push(`Source code: ${repo}`);
+          if (!steps.length) steps.push('Explore the live build or source repository with the button above.');
+
+          const primaryUrl = demo || repo || evLink;
+          const primaryCta = demo ? 'Live demo' : (repo ? 'GitHub code' : 'View event');
+          const liveBadge = p.featured ? 'Featured' : (repo ? 'Open source' : 'Student build');
+          const cardIdx = p.accent_color in accentIdx ? accentIdx[p.accent_color] : idx;
+
+          const cardHtml = window.GDG16.perk({
+            kind: p.team_names ? `By ${p.team_names}` : 'Student project',
+            title: p.title,
+            text: p.summary || 'Student-built project from GDG on Campus SR University.',
+            tags: stack.slice(0, 3),
+            chip: p.event_title || 'Community build',
+            live: liveBadge,
+            url: primaryUrl,
+            cta: primaryCta,
+            steps,
+            image: cover || '',
+            note: ''
+          }, cardIdx);
+
+          return `<div class="res-card-wrap pj-spot-wrap">${cardHtml}${repo && demo ? `<a class="res-fresh-pill is-verified pj-repo-link" href="${esc(repo)}" target="_blank" rel="noopener noreferrer">GitHub repo ↗</a>` : ''}</div>`;
+        }
 
         return `<article class="pj-card">
           <div class="pj-cover" data-accent="${accent}">
