@@ -471,35 +471,6 @@ body.mc-studio-active #mc-page-actions {
   color: var(--ink) !important;
 }
 
-.mc-studio-crumb-badge {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  font-size: 11px !important;
-  font-weight: 600 !important;
-  color: var(--ink-3) !important;
-  background: var(--sunk) !important;
-  padding: 2px 8px !important;
-  border-radius: 999px !important;
-  border: 1px solid var(--line) !important;
-  margin-left: 2px !important;
-}
-
-.mc-studio-pulse-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #34a853;
-  box-shadow: 0 0 0 0 rgba(52, 168, 83, 0.4);
-  animation: mcStudioPulse 2s infinite ease-in-out;
-}
-
-@keyframes mcStudioPulse {
-  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52, 168, 83, 0.5); }
-  70% { transform: scale(1.15); box-shadow: 0 0 0 6px rgba(52, 168, 83, 0); }
-  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52, 168, 83, 0); }
-}
-
 /* Studio Action Buttons in Top Bar */
 .mc-studio-btn {
   display: inline-flex !important;
@@ -548,17 +519,6 @@ body.mc-studio-active #mc-page-actions {
   background: #1557b0 !important;
   border-color: #1557b0 !important;
   box-shadow: 0 2px 6px rgba(26, 115, 232, 0.35) !important;
-}
-
-.mc-studio-btn-save .mc-key-hint {
-  background: rgba(255, 255, 255, 0.22) !important;
-  color: #ffffff !important;
-  font-size: 10px !important;
-  padding: 2px 5px !important;
-  border-radius: 4px !important;
-  margin-left: 4px !important;
-  font-weight: 700 !important;
-  border: none !important;
 }
 
 /* Studio Canvas Wrap & Split-Pane Grid */
@@ -630,30 +590,6 @@ body.mc-studio-active .mc-studio-preview-tag {
   display: inline-flex !important;
   align-items: center !important;
   gap: 6px !important;
-}
-
-body.mc-studio-active .mc-studio-preview-tag .dot {
-  width: 6px !important;
-  height: 6px !important;
-  border-radius: 50% !important;
-  background: #34a853 !important;
-  display: inline-block !important;
-}
-
-body.mc-studio-active .mc-studio-preview-badge {
-  background: rgba(52, 168, 83, .12) !important;
-  color: #137333 !important;
-  border: 1px solid rgba(52, 168, 83, .25) !important;
-  padding: 2px 8px !important;
-  border-radius: 999px !important;
-  font-size: 10.5px !important;
-  font-weight: 600 !important;
-}
-
-html[data-theme='dark'] body.mc-studio-active .mc-studio-preview-badge {
-  background: rgba(52, 168, 83, .2) !important;
-  color: #81c995 !important;
-  border-color: rgba(52, 168, 83, .35) !important;
 }
 
 body.mc-studio-active .mc-studio-card-mount {
