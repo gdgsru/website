@@ -4,9 +4,11 @@ Mission Control uses **Auth0 via Supabase Third-Party Auth** with **strict white
 
 ---
 
-## Step 1 — Run the SQL Migration in Supabase
-Open **Supabase Dashboard → SQL Editor → New Query → Run**:
-- [supabase/migrations/20261221130000_admin_auth_whitelist.sql](../supabase/migrations/20261221130000_admin_auth_whitelist.sql)
+## Step 1 — Run the SQL Migrations in Supabase
+Open **Supabase Dashboard → SQL Editor → New Query → Run** in order:
+- [supabase/migrations/20261221130000_admin_auth_whitelist.sql](../supabase/migrations/20261221130000_admin_auth_whitelist.sql) (whitelist & Auth0 login)
+- [supabase/migrations/20261221140000_admin_rbac_permissions.sql](../supabase/migrations/20261221140000_admin_rbac_permissions.sql) (per-user RBAC checkboxes & `has_perm()`)
+- [supabase/migrations/20261221170000_fix_auth0_uuid_triggers.sql](../supabase/migrations/20261221170000_fix_auth0_uuid_triggers.sql) (`safe_auth_uid()` fix for Auth0 non-UUID `sub` IDs)
 
 Then whitelist your organizer email(s):
 ```sql

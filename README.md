@@ -5,30 +5,39 @@ Official web platform for **Google Developer Groups on Campus at SR University, 
 [![Site CI Checks](https://github.com/gdgsru/website/actions/workflows/ci.yml/badge.svg)](https://github.com/gdgsru/website/actions/workflows/ci.yml)
 
 ## Stack
-- **Frontend:** Static HTML5, CSS3, and ES6+ JavaScript under `cloudflare-pages-site/` (no bundler or build step required).
-- **Backend:** Supabase (PostgreSQL, Row Level Security, Auth, Storage, Edge Functions).
-- **Admin Auth:** Auth0 Third-Party Auth (OAuth 2.0 + PKCE) with Supabase RLS per-user RBAC checkboxes (`is_owner`, `permissions`), plus fallback email sign-in.
+- **Frontend:** Zero-build static HTML5, CSS3, and ES6+ JavaScript under `cloudflare-pages-site/` (`site-base.css` shared base sheet + per-page CSS + `site-nav.css` + `custom-select.css`).
+- **Backend:** Supabase (PostgreSQL 15+, Row Level Security, Views, RPCs, Storage, Realtime, Edge Functions).
+- **Admin Auth:** Auth0 Third-Party Auth (OAuth 2.0 + PKCE) with whitelist-only access and per-section RBAC (`is_owner`, `permissions`), plus fallback email sign-in.
 - **Hosting:** Cloudflare Pages (`cloudflare-pages-site/` with `_headers` and `_redirects`) + optional Cloudflare Worker (`worker.js` via `wrangler.toml` for dynamic OG cards).
+- **PWA / Caching:** Service Worker (`sw.js`, currently `gdg-sru-v92`) precaching core shells including `site-base.css` (`2.55 MB` precache).
+
+## Design & Layout Highlights
+- Unified **`1280px` fluid desktop grid** with **full-bleed edge-to-edge `.page-intro` bands** and `65ch` prose widths.
+- **Signature Spotlight cards (`GDG16.perk`)** on `/resources/` (Free Resources & GDG SRU Library), `/projects/`, and Event Outcome pages.
+- **Hybrid Blog Series cards (`.bs-spot`)** combining the geometric blog cover shapes with Spotlight beam framing on both `/` and `/blog/`.
+- **Synced Home Page Blog Series** controlled directly from **Mission Control → Blog → Series** (`site_settings.home_blog_series`).
+- **Site-wide custom dropdowns** (`custom-select.css` / `custom-select.js`) with Light and Dark themes.
+- **Right-sized 3-column Leadership grid** on `/team/`.
 
 ## Key Routes
 | Route | Description |
 |---|---|
-| `/` | Chapter homepage |
+| `/` | Chapter homepage (hero, next session, synced blog series, tracks) |
 | `/events/` | Upcoming & past events (List / Month Calendar + `.ics` export) |
 | `/events/register/` | On-site event registration form & digital QR boarding pass |
-| `/event.html?slug=...` | Event detail & permanent outcome/recap page |
-| `/projects/` | Student-built project showcase |
-| `/team/` | Leadership & community team directory |
-| `/blog/` | Blog series & stories |
-| `/resources/` | Student perks, learning links & freshness badges |
-| `/certificates/` | Instant certificate claim portal |
+| `/event.html?slug=...` | Event detail & permanent outcome/recap page (with linked Spotlight projects) |
+| `/projects/` | Student-built project showcase (Spotlight cards + single-row filter bar) |
+| `/team/` | Leadership & community team directory (3-across leadership cards) |
+| `/blog/` | Blog series & stories (hybrid Spotlight cards) |
+| `/resources/` | Student perks, learning links & freshness badges (Spotlight cards) |
+| `/certificates/` | Instant browser-side certificate claim portal |
 | `/verify/` | Public credential verification |
 | `/leaderboard/` | Community points & leaderboard |
 | `/member-badge/` | Passcode-gated member pass studio |
 | `/members/` | Member directory & `/u/:handle` public profiles |
 | `/join/` | Onboarding & chapter links |
 | `/easter-eggs/` & `/wheel/` | Launch-day hunt portal & live spin wheel |
-| `/admin/` | Mission Control console (events, registrations, check-in, certificates, blog, projects, resources, team, member profiles, page/nav/menu visibility, RBAC access & settings) |
+| `/admin/` | Mission Control console (editorial 3-column Light/Dark workstation: events, registrations, check-in, certificates, merged Blog Posts/Series + Home pinning, projects, resources, team, member profiles, 3-toggle Page/Nav/Menu visibility, RBAC access & settings) |
 | `/privacy/` | Chapter privacy policy |
 
 *(Any public page — as well as its top **Nav Bar** and **Menu** drawer links — can be toggled on/off live from **Mission Control → Page Visibility**.)*
@@ -36,26 +45,27 @@ Official web platform for **Google Developer Groups on Campus at SR University, 
 ## Repository Layout
 ```text
 cloudflare-pages-site/   Static web app, assets, Mission Control (/admin/), sw.js, _headers, _redirects
-  admin/                 Mission Control HTML shell
+  admin/                 Mission Control HTML shell (lazy-loads preview CSS only when Studio opens)
   assets/admin/          Mission Control console modules, editorial Light/Dark theme, Auth0 PKCE client
-  assets/css/            Page stylesheets, site-nav.css, custom-select.css
-  assets/js/             Public site scripts (config-loader, event-register, custom-select, page-visibility-guard, etc.)
-  data/                  Static public profile JSON & certificate template defaults
+  assets/css/            Shared site-base.css + trimmed page-*.css, site-nav.css, custom-select.css
+  assets/js/             Public site scripts (config-loader, card-system, projects, event-register, custom-select, page-visibility-guard, etc.)
+  assets/data/           Static public profile JSON & certificate template defaults
 supabase/
-  migrations/            Ordered SQL schema & RLS migrations (source of truth)
-  functions/             Supabase Edge Functions
+  migrations/            21 ordered SQL schema, RLS & Auth0 compatibility migrations (source of truth)
+  functions/             Supabase Edge Functions (claim-certificate, fetch-blog-metadata, purge-expired-certificate-data)
   README.md              Database setup & migration guide
 scripts/                 Reusable utilities (build_profiles.py, build_cert_fonts.py, cache_bust.js, git_push_helper.py, check_supabase_live.py, test_live_suite.py)
 docs/                    AUTH0_SETUP.md, FEATURES.md, MEMBER_PASS_GUIDE.md, WORKFLOWS_AND_ARCHITECTURE.md
-_src/                    Unminified reference copies of legacy stylesheets/scripts
 worker.js                Cloudflare Worker for dynamic SVG OG images & bot meta injection
 .github/                 CI workflow, PR template, and issue templates
 ```
 
 ## Documentation
 - **Production Setup & Deployment:** [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)
-- **System Architecture & Workflows:** [docs/WORKFLOWS_AND_ARCHITECTURE.md](docs/WORKFLOWS_AND_ARCHITECTURE.md)
+- **System Architecture & ERD:** [ARCHITECTURE.md](ARCHITECTURE.md)
+- **Connected Workflows:** [docs/WORKFLOWS_AND_ARCHITECTURE.md](docs/WORKFLOWS_AND_ARCHITECTURE.md)
 - **Complete Feature Inventory:** [docs/FEATURES.md](docs/FEATURES.md)
+- **Project Context & Conventions:** [CLAUDE.md](CLAUDE.md)
 - **Auth0 & Mission Control Setup:** [docs/AUTH0_SETUP.md](docs/AUTH0_SETUP.md)
 - **Member Pass Pipeline:** [docs/MEMBER_PASS_GUIDE.md](docs/MEMBER_PASS_GUIDE.md)
 - **Database & Migrations:** [supabase/README.md](supabase/README.md)
@@ -64,9 +74,9 @@ worker.js                Cloudflare Worker for dynamic SVG OG images & bot meta 
 ## Quick Checks
 ```bash
 # Cache-bust JS/CSS asset tags consistently across all HTML files
-node scripts/cache_bust.js 20261221-1
+node scripts/cache_bust.js 20261222-1
 
-# Syntax check site JS and worker
+# Syntax check worker & service worker
 node --check worker.js
 node --check cloudflare-pages-site/sw.js
 ```

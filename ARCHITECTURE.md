@@ -1,7 +1,7 @@
 # System Architecture & Technical Specification
 
-**Target:** GDG on Campus SR University Web Platform  
-**Architecture:** Serverless JAMstack + Supabase BaaS + Client-Side Generation Engine
+**Target:** GDG on Campus SR University Web Platform (`gdgsru.pages.dev`)  
+**Architecture:** Zero-Build JAMstack (Cloudflare Pages + Worker) + Supabase BaaS + Auth0 Third-Party Auth + Client-Side Certificate Engine
 
 ---
 
@@ -9,44 +9,59 @@
 
 ```mermaid
 flowchart TD
-    User["Public Visitors / Students"] -->|"HTTP GET"| CDN["Cloudflare Pages / Netlify / Vercel"]
-    Admin["Chapter Organizers"] -->|"HTTPS Login"| MC["Mission Control (/mission-control.html)"]
+    User["Public Visitors / Students"] -->|"HTTP GET"| CDN["Cloudflare Pages (cloudflare-pages-site/)"]
+    Bot["Link Crawlers"] -->|"GET /verify, /u/*"| Worker["Cloudflare Worker (worker.js)"]
+    Admin["Organizers & Team Members"] -->|"Auth0 PKCE (OAuth 2.0)"| MC["Mission Control (/admin/)"]
 
     subgraph Static Frontend
         CDN --> Home["Homepage (/)"]
-        CDN --> Events["Events (/events/)"]
+        CDN --> Events["Events (/events/ & /events/register/)"]
+        CDN --> Projects["Projects (/projects/)"]
         CDN --> Team["Team (/team/)"]
         CDN --> Blog["Blog (/blog/)"]
-        CDN --> Cert["Certificates (/certificates/)"]
-        CDN --> Verify["Verify (/verify/)"]
-        CDN --> Leaderboard["Leaderboard (/leaderboard/)"]
         CDN --> Perks["Resources (/resources/)"]
+        CDN --> Members["Members (/members/ & /u/:handle)"]
+        CDN --> Cert["Certificates (/certificates/ & /verify/)"]
+        CDN --> LB["Leaderboard (/leaderboard/)"]
+        CDN --> Hunt["Easter Eggs & Wheel (/easter-eggs/, /wheel/)"]
     end
 
-    subgraph Supabase Cloud Backend
-        Auth["Supabase Auth (Admin Users)"]
-        DB[("PostgreSQL 15 Database")]
-        Storage["Storage Buckets (site-assets, resource-files)"]
-        Edge["Edge Functions (claim-certificate)"]
+    subgraph Auth & Backend
+        Auth0["Auth0 Tenant (PKCE + Post-Login role claim)"]
+        DB[("Supabase PostgreSQL 15 + RLS")]
+        Storage["Storage Buckets (site-assets, resource-files, certificate-templates)"]
+        Edge["Edge Functions (claim-certificate, fetch-blog-metadata, purge-expired-certificate-data)"]
     end
 
-    Home & Events & Team & Blog & Leaderboard -->|"Public SELECT (anon key)"| DB
-    Cert -->|"RPC: list_certificate_events & claim"| DB
+    Home & Events & Projects & Team & Blog & Perks & Members & LB -->|"Public SELECT (views & RPCs)"| DB
+    Cert -->|"RPC + Edge Function"| Edge
+    Edge --> DB
     Verify -->|"SELECT public_certificate_verification"| DB
-    MC -->|"Authenticated Read/Write (JWT)"| DB
-    MC -->|"Uploads"| Storage
-    MC -->|"Auth Session"| Auth
+    MC -->|"OIDC Login"| Auth0
+    Auth0 -->|"JWT (role: authenticated)"| DB
+    MC -->|"RBAC-gated CRUD (has_perm / is_owner)"| DB
+    MC -->|"Asset Uploads"| Storage
 ```
 
 ---
 
-## 2. Database Schema & Entity Relationships
+## 2. Core Database Schema & Entity Relationships
 
 ```mermaid
 erDiagram
+    ADMIN_WHITELIST_EMAILS {
+        text email PK
+        boolean is_owner
+        jsonb permissions
+        text note
+    }
+
     ADMIN_USERS {
         uuid user_id PK
         text email
+        text auth_subject
+        boolean is_owner
+        jsonb permissions
         timestamptz created_at
     }
 
@@ -62,13 +77,40 @@ erDiagram
         text title
         text slug UK
         text category
-        text summary
-        text description
-        text venue
+        text event_tier
+        text event_mode
         text status
         timestamptz start_at
         timestamptz end_at
         boolean pinned_next_session
+        boolean registration_enabled
+        integer max_capacity
+        jsonb custom_questions
+    }
+
+    EVENT_REGISTRATIONS {
+        uuid id PK
+        uuid event_id FK
+        text full_name
+        text email
+        text pass_code UK
+        text status
+        jsonb answers
+        timestamptz checked_in_at
+    }
+
+    PROJECTS {
+        uuid id PK
+        uuid event_id FK
+        text title
+        text slug UK
+        text[] tech_stack
+        text demo_url
+        text repo_url
+        text cover_url
+        text accent_color
+        boolean featured
+        text status
     }
 
     ATTENDANCE_RECORDS {
@@ -76,7 +118,6 @@ erDiagram
         uuid event_id FK
         text student_name
         text student_identifier
-        text identifier_type
         timestamptz verified_at
     }
 
@@ -85,7 +126,6 @@ erDiagram
         uuid event_id FK
         text credential_id UK
         text student_name
-        text student_identifier
         jsonb fields
         timestamptz issued_at
         text status
@@ -109,6 +149,15 @@ erDiagram
         jsonb social_links
     }
 
+    BLOG_SERIES {
+        uuid id PK
+        text title
+        text slug UK
+        text color
+        text status
+        integer sort_order
+    }
+
     BLOG_ENTRIES {
         uuid id PK
         uuid series_id FK
@@ -119,15 +168,8 @@ erDiagram
         text status
     }
 
-    BLOG_SERIES {
-        uuid id PK
-        text title
-        text slug UK
-        text color
-        text status
-        integer sort_order
-    }
-
+    EVENTS ||--o{ EVENT_REGISTRATIONS : "registers"
+    EVENTS ||--o{ PROJECTS : "showcases"
     EVENTS ||--o{ ATTENDANCE_RECORDS : "records"
     EVENTS ||--o{ CERTIFICATES : "issues"
     EVENTS ||--o| CERTIFICATE_CONFIGS : "configures"
@@ -136,26 +178,36 @@ erDiagram
 
 ---
 
-## 3. Security Definers & Access Control
+## 3. Authentication, RBAC & Row Level Security
 
-1. **`private.is_admin()` / `public.is_admin()`:**
-   - Security Definer function checking if `auth.uid()` matches an ID in `public.admin_users`.
-   - Execution privilege granted **strictly to authenticated users**.
-   - **Never used in policies that apply to `anon`**.
-2. **Row Level Security (RLS):**
-   - Enabled on every table.
-   - Public read policies are constrained to `status = 'published'` or `visible = true`.
-   - Write operations (`INSERT`, `UPDATE`, `DELETE`) require `private.is_admin() = true`.
-3. **Public Views (Security Invoker):**
-   - `public_site_settings`: Exposes only whitelisted public keys (`social_links`, `contact_email`, `homepage_copy`, `brand_logo_url`, `team_page`).
-   - `public_team_list`: Exposes only published team members with safe fields.
-   - `public_event_list`: Exposes only published events.
-   - `public_blog_list`: Exposes only published blogs.
-   - `public_certificate_verification`: Exposes only `credential_id`, `event_title`, `recipient_name`, `issued_at`, and `status`.
+1. **Auth0 Third-Party Auth (PKCE):**
+   - Mission Control (`/admin/`) signs in via Auth0 SPA (`assets/admin/mc-auth0.js`) with a Post-Login Action setting `role: 'authenticated'`.
+   - Because Auth0 `sub` values are text (e.g. `google-oauth2|...`) rather than UUIDs, **all SQL triggers, policies, and RPCs use `public.safe_auth_uid()`** instead of raw `auth.uid()` (migration `20261221170000_fix_auth0_uuid_triggers.sql`).
+2. **Whitelist & Granular RBAC:**
+   - Access is restricted to emails present in `public.admin_whitelist_emails` and linked in `public.admin_users`.
+   - Per-section permissions are enforced by `public.has_perm('<section>')`, `public.is_owner()`, and `public.is_admin()`.
+   - **Never call admin check functions in `anon` read policies.**
+3. **Public Views (Allowlisted Columns/Keys Only):**
+   - `public_site_settings`: Strictly allowlists public keys (`social_links`, `contact_email`, `secondary_contact_email`, `community_intro`, `homepage_copy`, `brand_logo_url`, `announcement_bar`, `event_categories`, `member_profile_overrides`, `page_visibility`, `leaderboard_enabled`, `home_tracks`, `events_placeholder`, `team_page`, `home_blog_series`). Private keys like `member_badge_passcodes` are **never** exposed.
+   - `public_event_list`, `public_projects`, `public_team_list`, `public_blog_series`, `public_blog_list`, `public_resource_list` (includes `review_status`, `last_verified_at`, `updated_at`), `public_certificate_verification`.
+   - Easter Egg Wheel uses `get_easter_egg_wheel_numbers()` RPC instead of exposing `easter_egg_participants` rows/PII.
 
 ---
 
-## 4. Certificate Generation Lifecycle
+## 4. Shared Frontend Architecture
+
+- **CSS Deduplication:** Common styles live in `assets/css/site-base.css` (`435.4 KB`, precached by `sw.js`), followed by trimmed `page-*.css` files, `site-nav.css` (unified `1280px` fluid grid, full-bleed `.page-intro` bands, button/pill tokens, hybrid `.bs-spot` series cards), and `custom-select.css`.
+- **Card Systems (`assets/js/card-system.js`):**
+  - `GDG16.perk()` — interactive **Spotlight card** used on `/resources/` (Free Resources & Library), `/projects/`, and Event Outcome linked builds.
+  - Hybrid `.bs-spot` series card (`config-loader.js`) — geometric blog identity framed in a Spotlight beam stage, synced across `/` and `/blog/`.
+- **Mission Control Lazy Loading (`/admin/`):**
+  - Public `page-*.css` sheets are **not** loaded upfront on `/admin/` (Overview loads 0 public page stylesheets). `site-base.css` and preview CSS are injected lazily only when opening an Editor Studio.
+- **Page / Nav / Menu Visibility (`page-visibility-guard.js` + `config-loader.js`):**
+  - Reads `public_site_settings.page_visibility` with 3 independent toggles per page (`Public`, `Nav Bar`, `Menu`). Hidden pages display a notice and inject `<meta name="robots" content="noindex,nofollow">`.
+
+---
+
+## 5. Certificate Generation Lifecycle
 
 ```mermaid
 sequenceDiagram
@@ -167,19 +219,16 @@ sequenceDiagram
 
     Attendee->>Portal: Opens /certificates/
     Portal->>DB: rpc('list_certificate_events')
-    DB-->>Portal: List of published events with certificates enabled
-    Portal->>Attendee: Displays event dropdown
-    Attendee->>Portal: Selects event & enters name (e.g. "K. Shravan Kumar")
-    Portal->>DB: Checks attendance roster (RPC / table check)
-    alt Attendee NOT in Attendance Roster
+    DB-->>Portal: Events with certificates enabled
+    Attendee->>Portal: Selects event & enters name/identifier
+    Portal->>DB: Verifies attendance roster (Edge Function / RPC)
+    alt Not Found
         DB-->>Portal: Record not found
-        Portal-->>Attendee: Shows "Name not found in attendance list for this event"
-    else Attendee Found in Roster
-        DB-->>Portal: Confirmed attendance + fetches certificate_configs for event
+        Portal-->>Attendee: Shows clear status message
+    else Verified Attendee
+        DB-->>Portal: Confirmed attendance + certificate_configs
         Portal->>Engine: GDGCert.buildDocument(template, context)
-        Engine->>Engine: Replaces placeholders (name, track, tags, dossier, QR, signatures)
-        Engine->>Engine: Sanitizes HTML & injects strict iframe CSP
-        Engine-->>Portal: Renders live certificate in preview iframe
-        Portal-->>Attendee: Certificate displayed with Download PNG / PDF / Copy actions
+        Engine->>Engine: Injects placeholders, QR code, signatures & strict CSP
+        Engine-->>Portal: Live preview iframe + PNG / PDF / Copy export
     end
 ```

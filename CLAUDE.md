@@ -1,99 +1,87 @@
-# CLAUDE.md — Project Guide & Context for Claude
+# CLAUDE.md — Project Guide & Context
 
-This document provides complete architecture, conventions, and operational context for **GDG on Campus SR University** (`gdg-sru`). When working on this codebase, adhere strictly to these patterns.
+This document provides architecture, conventions, and operational context for **GDG on Campus SR University** (`gdgsru`). When working on this codebase, follow these patterns strictly.
 
 ---
 
 ## 1. Project Philosophy & Tech Stack
 
-- **Zero-Build Architecture:** No Vite, Webpack, Babel, or npm compilation steps. Pure, standards-compliant modern HTML5, CSS3, and ES6+ JavaScript.
-- **Hosting:** Static file hosting on Cloudflare Pages / Netlify / Vercel with clean URL rewrite rules (`_redirects` and `_headers`).
-- **Backend & Database:** [Supabase](https://supabase.com) (PostgreSQL 15+, PostgREST, Supabase Auth, Row Level Security, Edge Functions, Storage).
-- **Design System:** Google Sans Flex typography, Google four-colour accent palette (`#4285F4` Blue, `#EA4335` Red, `#FBBC04` Yellow, `#34A853` Green), smooth micro-interactions, dark/light theme toggle.
+- **Zero-Build Architecture:** No Vite, Webpack, Babel, or npm compilation steps. Pure HTML5, CSS3, and ES6+ JavaScript under `cloudflare-pages-site/`.
+- **Hosting:** Cloudflare Pages (`cloudflare-pages-site/` with `_headers` and `_redirects`) + optional Cloudflare Worker (`worker.js` for dynamic SVG OG images and crawler meta tags).
+- **Backend & Database:** [Supabase](https://supabase.com) (PostgreSQL 15+, PostgREST, RLS, Views, RPCs, Edge Functions, Storage, Realtime).
+- **Admin Authentication:** Auth0 Third-Party Auth (OAuth 2.0 + PKCE) via `assets/admin/mc-auth0.js`, whitelist-only (`public.admin_whitelist_emails`), granular RBAC (`has_perm()`, `is_owner()`), plus fallback email login.
+- **Design System:** Google Sans Flex typography, Google four-colour palette (`#4285F4`, `#EA4335`, `#FBBC04`, `#34A853`), `1280px` fluid desktop grid, full-bleed `.page-intro` bands, Light/Dark themes, flat editorial buttons & chips, shared custom dropdowns (`custom-select.css`/`.js`).
 
 ---
 
 ## 2. Directory Structure
 
-```
-
-├── CLAUDE.md                # This context guide
-├── ARCHITECTURE.md          # Comprehensive technical spec & ERD
-├── DEPLOYMENT_GUIDE.md      # Step-by-step setup guide for humans & DevOps
+```text
+├── README.md                  # Project overview, routes & quick checks
+├── ARCHITECTURE.md            # System architecture, ERD & RLS specification
+├── DEPLOYMENT_GUIDE.md        # Step-by-step setup & deployment guide
+├── CONTRIBUTING.md            # Branching, cache-busting & PR conventions
+├── CLAUDE.md                  # This context guide
+├── worker.js                  # Optional Cloudflare Worker (OG images & bot meta)
+├── wrangler.toml              # Cloudflare Worker config
 │
-├── website/                 # Public web application & Mission Control
-│   ├── assets/              # Production static assets
-│   │   ├── admin/           # Mission Control modular scripts & styles
-│   │   ├── css/             # Scoped stylesheets for each page
-│   │   ├── data/            # Master certificate template HTML & seed JSON
-│   │   ├── fonts/           # Local Google Sans Flex & Code WOFF2 fonts
-│   │   └── js/              # Runtime engines (cert-engine.js, app.js, config-loader.js)
-│   ├── blog/                # Blog stories
-│   ├── certificates/        # Public on-demand certificate claim portal
-│   ├── events/              # Events listing & filters
-│   ├── join/                # Community onboarding
-│   ├── leaderboard/         # Student contributions & points
-│   ├── member-badge/        # Interactive SVG/canvas member pass generator
-│   ├── privacy/             # Chapter privacy policy
-│   ├── resources/           # Student resource hub & perks
-│   ├── team/                # Leadership cards rendered dynamically from Supabase
-│   ├── verify/              # Public cryptographic certificate verification portal
-│   ├── config.js            # Supabase credentials & site defaults
-│   ├── mission-control.html # Organizer administration portal
-│   └── _redirects           # Routing rewrites for clean paths
+├── cloudflare-pages-site/     # Production static web app & Mission Control
+│   ├── admin/index.html       # Mission Control shell (3-column editorial console)
+│   ├── assets/
+│   │   ├── admin/             # Mission Control modules (mc-content, mc-extra, mc-profiles, mc-access, mc-auth0, mc-console-design.css, etc.)
+│   │   ├── css/               # site-base.css (shared), trimmed page-*.css, site-nav.css, custom-select.css, page-projects.css
+│   │   ├── data/              # Master certificate template HTML & seed defaults
+│   │   ├── fonts/             # Self-hosted Google Sans Flex & Code WOFF2 fonts
+│   │   └── js/                # config-loader.js, card-system.js, projects.js, event-register.js, cert-engine.js, custom-select.js, page-visibility-guard.js
+│   ├── blog/                  # Blog series & stories (hybrid Spotlight cards)
+│   ├── certificates/          # On-demand browser certificate claim portal
+│   ├── easter-eggs/ & wheel/  # Launch-day hunt & live spin wheel
+│   ├── events/ & events/register/  # Event calendar/list + registration & QR pass
+│   ├── join/                  # Community onboarding
+│   ├── leaderboard/           # Points & community ranking
+│   ├── member-badge/          # Passcode-gated member pass studio
+│   ├── members/               # Member directory (+ /u/:handle via profile.html)
+│   ├── privacy/               # Chapter privacy policy
+│   ├── projects/              # Student Project Showcase (Spotlight cards)
+│   ├── resources/             # Resource Hub & Library (Spotlight cards + freshness badges)
+│   ├── team/                  # Leadership (3-column) & team directory
+│   ├── verify/                # Public credential verification
+│   ├── config.js              # Public Supabase URL/anon key & Auth0 SPA config
+│   ├── sw.js                  # Service worker (currently gdg-sru-v92)
+│   └── _redirects / _headers  # Cloudflare Pages routing & security headers
 │
-└── supabase/                # Database migrations & configuration
-    ├── FULL_SUPABASE_SETUP.sql  # 1-click consolidated setup for SQL Editor (hardened & deduplicated)
-    ├── config.toml          # Supabase CLI configuration (open signups disabled)
-    ├── migrations/          # 16 sequential versioned migrations
-    └── functions/           # Edge Functions (claim-certificate, fetch-blog-metadata)
+├── supabase/
+│   ├── FULL_SUPABASE_SETUP.sql # Bootstrap script for fresh projects only
+│   ├── migrations/             # 21 sequential timestamped SQL migrations (source of truth)
+│   ├── functions/              # claim-certificate, fetch-blog-metadata, purge-expired-certificate-data
+│   └── README.md               # Migration & RLS notes
+│
+├── scripts/                    # Reusable utilities (build_profiles.py, build_cert_fonts.py, cache_bust.js, git_push_helper.py, check_supabase_live.py, test_live_suite.py)
+└── docs/                       # AUTH0_SETUP.md, FEATURES.md, MEMBER_PASS_GUIDE.md, WORKFLOWS_AND_ARCHITECTURE.md
 ```
 
 ---
 
 ## 3. Core Architectural Subsystems
 
-### A. Certificate Engine (`assets/js/cert-engine.js` & `assets/admin/certificates-admin.js`)
-- **Generation Model:** On-demand browser-side rendering. Certificates are NOT stored as static image files in the cloud. Instead, attendee records are verified against the attendance roster in Supabase, and the browser generates the certificate via `GDGCert.buildDocument()`.
-- **Master Artwork Template:** Stored in `assets/data/certificate-default-template.html` and synced to Supabase `certificate_configs`. Contains the exact geometric frame, dossier cards, QR verification code, watermark, and signatures.
-- **Configurable Fields (2-Way Synced with Mission Control):**
-  - `track`: Track Name (e.g., `AI & Cloud`)
-  - `skills`: Skill pills (`Vertex AI, Gemini, Python`)
-  - `syllabus`: Curriculum / Topic overview paragraph
-  - `dev_tag`: Tech badge sticker (default `#GoogleDeveloper`)
-  - `node_pill`: Active node badge (`NODE_ACTIVE // 2026`)
-  - `partner_sticker`: Partner sticker pill (`#SRU_ACM // CO-HOST`)
-  - `dossier_tag`: Terminal dossier sticker (`BUILD_WITH_AI`)
-  - `signatories`: Array of signature images, titles, and scale offsets.
-- **Export Formats:**
-  - `downloadPng()`: Uses `html2canvas` at 2x pixel ratio for crisp 1123×794 resolution.
-  - `downloadPdf()`: Uses `jspdf` to generate an A4 landscape PDF.
-  - `copyPngToClipboard()`: Direct `navigator.clipboard.write()` with `image/png` blob.
-
-### B. Dynamic Content & Config Loader (`assets/js/config-loader.js`)
-- Automatically initializes the Supabase client without blocking page load.
-- Fetches dynamic settings (`public_site_settings`), upcoming pinned events (`updateNextSession`), published team members (`public_team_list`), resources, and certificates.
-- Fallback safe: if Supabase credentials are missing or offline, the site renders graceful offline defaults from `GDG_SITE_DEFAULTS` without crashing.
-
-### C. Mission Control Admin Portal (`mission-control.html` & `assets/admin/`)
-- Protected by Supabase Auth + an allowlist check in table `public.admin_users`.
-- Row Level Security (RLS) is the authority. Unauthenticated users cannot read non-published content or write to any table.
-- 60-minute inactivity auto-logout timer for security.
-- Features: Event manager, Attendance roster CSV/text importer, Team member editor with live card preview, Certificate studio with live iframe preview, Leaderboard manager, Site settings & branding.
+- **Shared CSS & Performance:** `site-base.css` holds 2,192 cascade-safe common rules extracted from the 11 `page-*.css` files (precached by `sw.js`). `/admin/` lazy-loads `site-base.css` and preview CSS only when opening an editor Studio.
+- **Spotlight & Hybrid Cards:**
+  - `GDG16.perk()` (`assets/js/card-system.js`) renders Spotlight cards on `/resources/`, `/projects/`, and Event Outcome pages.
+  - `renderSeriesCard()` (`assets/js/config-loader.js`) renders hybrid `.bs-spot` Blog Series cards shared across `/` and `/blog/`.
+- **Home Page Series Sync:** Mission Control → Blog → Series toggles pin specific series to `/` via `site_settings.home_blog_series` (exposed by `public_site_settings`).
+- **Dynamic Config & Visibility:** `config-loader.js` + `page-visibility-guard.js` apply `site_settings.page_visibility` (independent `Public`, `Nav Bar`, and `Menu` toggles per page).
+- **Certificate Engine:** On-demand browser rendering via `assets/js/cert-engine.js` and master template `assets/data/certificate-default-template.html`. Never replace the master artwork with generic HTML.
+- **Mission Control (`/admin/`):** 3-column editorial Light/Dark workstation with Auth0 PKCE login, RBAC permissions, Event/Blog Studio with live attendee preview, 3-toggle Page Visibility, and auto-logout.
 
 ---
 
 ## 4. Key Conventions & Pitfalls to Avoid
 
-1. **Do NOT add npm build steps:** Everything must remain run-time executable in standard browsers. External libraries (Supabase JS, html2canvas, jspdf) are loaded via CDN or local vendor scripts.
-2. **Never call `private.is_admin()` in `anon` RLS policies:**
-   - The PostgreSQL function `is_admin()` is strictly restricted to authenticated administrators.
-   - For public `anon` read policies, ONLY use simple status checks (e.g. `using (status = 'published')` or `using (visible = true)`).
-3. **Preserve Master Certificate Artwork:**
-   - The certificate template in `assets/data/certificate-default-template.html` must remain identical to the master design. Never replace it with generic HTML templates.
-4. **Cross-Site Scripting (XSS) Prevention:**
-   - Always sanitize dynamic HTML with `esc()` or `GDGCert.sanitize()`.
-   - The certificate preview iframe enforces a strict Content Security Policy (`default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:`).
-5. **Clean Links:**
-   - Use clean relative paths (e.g. `/events/`, `/team/`, `/certificates/`, `/verify/`).
-   - All `target="_blank"` anchor tags must include `rel="noopener noreferrer"`.
+1. **Do NOT add npm build steps:** Everything runs natively in the browser.
+2. **Do NOT touch the homepage startup intro** (`intro.js`, `startup-intro.css`, inline `gi-on` in `index.html`).
+3. **Auth0 non-UUID `sub`:** Always use `public.safe_auth_uid()` in SQL (never raw `auth.uid()`). On the client, validate UUID format before writing `created_by` / `updated_by`.
+4. **Never call admin functions in `anon` RLS policies:** Keep public policies restricted to simple status/visibility checks or allowlisted views.
+5. **Preserve Master Certificate Artwork:** Keep `assets/data/certificate-default-template.html` intact.
+6. **Cache-Busting & CI:** All HTML references to the same CSS/JS file must share the exact same `?v=...` string (enforced by `.github/workflows/ci.yml`). Bump `CACHE_NAME` in `sw.js` when changing core shells or shared assets.
+7. **Links & XSS:** Escape dynamic HTML with `esc()`. Add `rel="noopener noreferrer"` on external `target="_blank"` links.
+8. **Use shared custom dropdowns:** Rely on `custom-select.css`/`.js` instead of unstyled native selects.

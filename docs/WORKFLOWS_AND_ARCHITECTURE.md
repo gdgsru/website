@@ -48,6 +48,11 @@ flowchart TD
 | **Events Studio** (`mc-content.js`) | Homepage, `/events/`, `/event.html`, `/events/register/` | `events` → `public_event_list` view + `pinned_next_session` + `registration_enabled` + `custom_questions` |
 | **Event Registration** (`event-register.js`) | Seat bar, Digital Boarding Pass, Registrations Admin | `register_for_event` RPC + `get_event_registration_counts` RPC + `qr-svg.js` + `1280×520` Canvas PNG + `localStorage` |
 | **Event Registrations Admin** (`mc-registrations.js`) | Attendance & Certificates | `admin_check_in_registration` RPC + `sync_registrations_to_attendance` RPC + CSV export |
+| **Auth0 + RBAC** (`mc-auth0.js`, `mc-access.js`) | Mission Control (`/admin/`) | Auth0 PKCE OIDC + `role: 'authenticated'` claim + `admin_whitelist_emails` + `has_perm()` / `is_owner()` + `public.safe_auth_uid()` |
+| **Page/Nav/Menu Visibility** (`mc-extra.js`) | All public pages, `#hd`, `#mo` | `site_settings.page_visibility` → `public_site_settings` → `page-visibility-guard.js` & `config-loader.js` |
+| **Blog Series Home Sync** (`mc-content.js`) | Homepage `#home-blogs` & `/blog/` | `site_settings.home_blog_series` → `public_site_settings` → `renderSeriesCard()` (`.bs-spot` hybrid cards) |
+| **Project Showcase** (`projects.js`) | `/projects/` & Event Outcomes | `public_projects` → `GDG16.perk()` Spotlight cards |
+| **Shared CSS Shell** (`site-base.css`) | All 17 public pages + MC Studio | 2,192 common rules precached by `sw.js` (`gdg-sru-v92`); lazy-loaded in `/admin/` Studio only |
 | **Attendance & Live QR Scanner** (`certificates-admin.js`) | Certificates Claim Portal & Email Dispatch | `import_attendance_roster` RPC + `attendance_records` + Mail-Merge CSV / BCC list |
 | **Certificate Studio** (`certificates-admin.js`) | `/certificates/`, Storage | `event_certificates`, `event_partners`, `certificate_global_settings`, `certificate-logos` bucket, `GDGCert` engine |
 | **Certificate Claim** (`config-loader.js` + `cert-engine.js`) | `/verify/`, Retention Purge | `claim-certificate` Edge Function (fallback `claim_certificate` RPC) → `credential_receipts` + `claim_attempts` |

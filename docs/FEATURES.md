@@ -4,6 +4,13 @@ Full list of features across the public website, interactive systems, **Mission 
 
 *(Source of truth: [cloudflare-pages-site/](../cloudflare-pages-site/), [supabase/](../supabase/), [worker.js](../worker.js), and [scripts/](../scripts/).)*
 
+> **Latest Platform Additions (Dec 2026):**
+> - **Mission Control 3-Column Editorial Console (`/admin/`):** Light/Dark workstation with lazy-loaded preview CSS, Auth0 Third-Party Auth (PKCE + whitelist + per-section RBAC via `has_perm()`/`is_owner()` + `safe_auth_uid()` triggers), and simplified login for organizers & team members.
+> - **3-Toggle Public Visibility Manager (`#/pages`):** Independent **Public**, **Nav Bar**, and **Menu** toggles per page (`site_settings.page_visibility`), live nav/drawer syncing, and `<meta name="robots" content="noindex,nofollow">` on hidden pages.
+> - **Merged Blog Manager + Home Series Selector (`#/blog` & `#/blog-series`):** Single sidebar **Blog** tab with **Posts | Series** subtabs, live counts, and **`+ Show on Home` / `✓ On Home`** toggles synced to `site_settings.home_blog_series`.
+> - **Unified Design & Card Systems:** `1280px` fluid grid with full-bleed `.page-intro` bands, flat editorial buttons/chips, site-wide `custom-select` dropdowns, **Spotlight cards (`GDG16.perk`)** on `/resources/`, `/projects/`, and Event Outcomes, **hybrid Blog Series cards (`.bs-spot`)** on `/` and `/blog/`, 3-across Leadership grid on `/team/`, and shared `site-base.css` (`435.4 KB`, precached by `sw.js` `gdg-sru-v92`).
+> - **Restored Member Profiles (`/members/` & `/u/:handle`):** Controlled live via Page Visibility.
+
 ---
 
 ## 1. Public Pages & Core Content

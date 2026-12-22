@@ -9,6 +9,7 @@ https://gdgsru.pages.dev/verify/
 https://gdgsru.pages.dev/leaderboard/
 https://gdgsru.pages.dev/resources/
 https://gdgsru.pages.dev/projects/
+https://gdgsru.pages.dev/members/
 https://gdgsru.pages.dev/member-badge/
 https://gdgsru.pages.dev/privacy/
 https://gdgsru.pages.dev/easter-eggs/
