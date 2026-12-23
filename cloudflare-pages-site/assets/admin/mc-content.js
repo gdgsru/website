@@ -38,45 +38,54 @@
   ];
 
   const DEFAULT_BLOGS = (window.GDG_SITE_DEFAULTS && window.GDG_SITE_DEFAULTS.blogEntries) || [
-    {
-      id: '22222222-2222-2222-2222-222222222201',
-      series_id: '11111111-1111-1111-1111-111111111101',
-      title: 'Architecting GDG SRU: From Zero to Cloudflare & Supabase',
-      description: 'How we designed the modern platform, real-time leaderboard, and service worker shell.',
-      author: 'Narayan Bora',
-      category: 'Architecture',
-      external_url: 'https://github.com/gdgsru',
-      featured: true,
-      tag: 'Part 01',
-      sort_order: 1,
-      status: 'published'
-    },
-    {
-      id: '22222222-2222-2222-2222-222222222202',
-      series_id: '11111111-1111-1111-1111-111111111101',
-      title: 'Designing the Dynamic Certificate Studio Engine',
-      description: 'Generating cryptographically signed certificates on-the-fly with HTML5 Canvas and QR validation.',
-      author: 'Tech Team',
-      category: 'Design Systems',
-      external_url: 'https://gdgsru.pages.dev/certificates/',
-      featured: false,
-      tag: 'Part 02',
-      sort_order: 2,
-      status: 'published'
-    },
-    {
-      id: '22222222-2222-2222-2222-222222222203',
-      series_id: '11111111-1111-1111-1111-111111111101',
-      title: 'Offline-First PWA on Campus Wi-Fi',
-      description: 'Caching core shells and assets so attendees never lose access during workshops.',
-      author: 'Shivank',
-      category: 'Web Performance',
-      external_url: 'https://gdgsru.pages.dev/',
-      featured: false,
-      tag: 'Part 03',
-      sort_order: 3,
-      status: 'published'
-    }
+      {
+          "id": "22222222-2222-2222-2222-222222222201",
+          "series_id": "11111111-1111-1111-1111-111111111101",
+          "slug": "architecting-gdg-sru",
+          "title": "Architecting GDG SRU: From Zero to Cloudflare & Supabase",
+          "description": "How we designed the modern platform, real-time leaderboard, and service worker shell.",
+          "author": "Narayan Bora",
+          "category": "Architecture",
+          "external_url": "https://github.com/gdgsru",
+          "reading_time_min": 6,
+          "published_at": "2026-12-01T10:00:00Z",
+          "featured": true,
+          "sort_order": 1,
+          "status": "published",
+          "body_md": "Running a university developer chapter means handling sharp bursts of traffic. Most days a handful of students browse past workshops or learning links; on launch day or hackathon morning, hundreds of students open the site at the exact same second on shaky lecture-hall Wi-Fi to RSVP, pull up a QR boarding pass, or claim a certificate.\n\nWe wanted a stack that stays fast under spikes, costs next to nothing to run, and lets student organizers update content without touching Git or begging someone to redeploy. Here is the exact architecture behind `gdgsru.pages.dev`.\n\n## Why Static Pages + Supabase?\n\nInstead of maintaining a 24/7 application server, we split the platform cleanly into two halves:\n\n- **Static edge delivery on Cloudflare Pages** (`cloudflare-pages-site/`): Every public route ships as plain HTML, CSS, and vanilla JavaScript with strict security headers in `_headers` and clean URL rewrites in `_redirects`.\n- **Managed Postgres & APIs on Supabase**: All dynamic chapter state—events, registrations, certificates, blog posts, projects, resource links, and leaderboard scores—lives in Postgres protected by Row-Level Security (RLS).\n\n> If Supabase is briefly slow or campus Wi-Fi drops, static page shells still load immediately from the edge and service worker cache.\n\n## Public Views Over Raw Tables\n\nPublic visitors never query admin tables directly. Instead, every public screen reads from a dedicated read-only view declared with `security_invoker = true`:\n\n- `public_event_list` — published events, seat limits, prerequisites, and outcome recaps\n- `public_blog_list` — published series stories and native Markdown articles\n- `public_team_list` — leadership, advisors, and department cards\n- `public_resource_list` — student perks with freshness labels\n- `public_projects` — student showcase builds linked back to their events\n- `public_main_leaderboard` — names, points, and ranks only (never emails or roll numbers)\n\n```sql\ncreate or replace view public.public_blog_list with (security_invoker = true) as\n  select\n    id, title, author, description, image_url, category,\n    external_url, series_id, featured, sort_order, created_at,\n    slug, body_md, reading_time_min, published_at\n  from public.blog_entries\n  where status = 'published';\n```\n\n## Concurrency-Safe Event Registrations\n\nOne subtle bug in naive RSVP forms is overbooking: two students hit Submit on the last seat at the same moment and both get a ticket. Our `register_for_event` Postgres RPC locks the event row inside the transaction using `FOR UPDATE`, verifies capacity, checks duplicate emails and roll numbers, and returns a generic `ALREADY_REGISTERED` failure without ever leaking another attendee's name, roll number, or ticket code.\n\nWhen an event hits capacity, students can join the **waitlist** via `join_event_waitlist` instead of hitting a dead end.\n\n## Mission Control: Auth0 + Per-User Checkboxes\n\nChapter leads shouldn't share one master password. Mission Control (`/admin/`) uses **Auth0** integrated with Supabase Third-Party Auth so each organizer signs in with their own verified email.\n\nAuthorization happens inside Postgres via `public.has_perm(p_perm)`—not by hiding buttons in the browser. A check-in volunteer can get **Registrations** and **Attendance** only, a content lead can get **Blog**, **Projects**, and **Resources**, and only Owners can manage **Access & Roles**.\n\n## A Quick Note on How We Built It\n\nThis platform was built transparently with heavy AI collaboration (Antigravity, Gemini, Claude, and ChatGPT) across architecture, migrations, UI, and audits—with sole human direction, review, testing, and final decisions by **Narayan Bora**.\n\n## What We'd Improve Next\n\nMoving our blog natively onto `/blog/post.html` was a big step away from bouncing readers off-site. Next up on the roadmap: tightening Content Security Policy headers further, automated smoke tests in CI, and richer post-event outcome pages for every completed workshop.\n\nIf you're a student at SR University and want to contribute—writing code, docs, or your first story—check out the [GitHub org](https://github.com/gdgsru) or tap **Write a Blog** on the Blog page."
+      },
+      {
+          "id": "22222222-2222-2222-2222-222222222202",
+          "series_id": "11111111-1111-1111-1111-111111111101",
+          "slug": "dynamic-certificate-studio-engine",
+          "title": "Designing the Dynamic Certificate Studio Engine",
+          "description": "Generating verified certificates on-the-fly with HTML5 Canvas and QR validation.",
+          "author": "Tech Team",
+          "category": "Design Systems",
+          "external_url": "https://gdgsru.pages.dev/certificates/",
+          "reading_time_min": 5,
+          "published_at": "2026-12-08T10:00:00Z",
+          "featured": false,
+          "sort_order": 2,
+          "status": "published",
+          "body_md": "After a 120-student workshop, organizers used to spend an entire weekend generating PNG certificates in a design tool, uploading them one by one to Google Drive, and fixing misspelled names over DM for the next two weeks.\n\nWe replaced that entire manual pipeline with an **on-demand certificate engine** (`assets/js/cert-engine.js`) that runs right inside the attendee's browser. Nothing is pre-rendered, and no static certificate image files are stored on our servers.\n\n## The Core Idea: Deterministic On-Demand Rendering\n\nEvery certificate is simply a pure function:\n\n```text\n(template HTML + event details + verified attendee record) -> certificate\n```\n\nWhen a student visits `/certificates/` and submits their name plus roll number or email:\n\n1. The browser calls our `claim-certificate` Supabase Edge Function, which checks the confirmed attendance roster published by organizers.\n2. If verified, it returns the attendee's exact name, event title, event date, and unique credential ID.\n3. `cert-engine.js` loads the master template (`certificate-default-template.html`), substitutes placeholders, sanitizes the HTML, and mounts it inside a **sandboxed iframe**.\n4. From that preview, the student can download a high-resolution **PNG**, print/save a **PDF**, copy the verification URL, or click **Add to LinkedIn Profile** with the credential pre-filled.\n\n> Fix a typo in the attendance roster once, and the attendee gets a corrected certificate immediately on their next click—zero re-uploads required.\n\n## Treating Templates as Untrusted Input\n\nBecause Mission Control lets authorized organizers preview and customize HTML certificate templates, our engine treats every template as untrusted text and runs a three-layer safety pipeline:\n\n- **Escaped substitution**: Simple `{{key}}` placeholders HTML-escape every value. URL fields like `logo_url` run through an explicit allowlist allowing only `https://`, `http://`, `blob:`, or `data:image/`.\n- **Allowlist sanitizer**: Before mounting, the output passes through a DOM sanitizer that strips scripts, inline event handlers, forms, and nested iframes.\n- **Sandboxed preview**: The rendered document lives inside a sandboxed `<iframe>` with its own restrictive Content Security Policy.\n\n```js\nconst okUrl = (u) => {\n  const t = String(u || '').trim();\n  if (!t) return false;\n  if (t.startsWith('#')) return true;\n  if (t.startsWith('blob:') || t.startsWith('data:image/')) return true;\n  return /^https?:\\/\\/[^\\s\"'<>]+$/i.test(t);\n};\n```\n\n## Self-Hosted Fonts That Don't Flake Out\n\nNothing ruins a freshly downloaded certificate faster than a web font failing to load and silently falling back to Times New Roman inside canvas export.\n\nWe self-host the certificate font files via `/assets/fonts/cert-fonts.css` and embed them cleanly during rendering so downloads look identical on Chrome, Edge, mobile Safari, and slow campus networks.\n\n## Public Verification & LinkedIn Integration\n\nEvery credential carries a unique ID pointing to `/verify/?code=<CREDENTIAL_ID>`. Anyone—recruiters, faculty, or peers—can confirm whether a certificate is **active & authentic** or **revoked**, and students get a one-click **Add to LinkedIn Profile** button that pre-populates the organization name, issue date, credential ID, and verification link.\n\n## Lessons Learned\n\n- **One shared renderer eliminates drift.** Both the public `/certificates/` page and the Mission Control live preview call `window.GDGCert.buildDocument()`, so what organizers preview is pixel-for-pixel what students download.\n- **Clear status expectations reduce DMs.** Adding a 4-step status guide (*Check in → Roster published → Claim → Share & verify*) and a *Not finding my certificate?* checklist right under the claim form saves organizers dozens of repetitive messages after every session."
+      },
+      {
+          "id": "22222222-2222-2222-2222-222222222203",
+          "series_id": "11111111-1111-1111-1111-111111111101",
+          "slug": "offline-first-pwa-campus-wifi",
+          "title": "Offline-First PWA on Campus Wi-Fi",
+          "description": "Caching core shells and assets so attendees never lose access during workshops.",
+          "author": "Shivank",
+          "category": "Web Performance",
+          "external_url": "https://gdgsru.pages.dev/",
+          "reading_time_min": 5,
+          "published_at": "2026-12-15T10:00:00Z",
+          "featured": false,
+          "sort_order": 3,
+          "status": "published",
+          "body_md": "Every campus developer club learns this lesson the hard way: the website feels blazing fast in your dorm room, and then **120 students walk into a seminar hall** and everyone opens their QR check-in pass at the exact same moment. The Wi-Fi stalls, requests hang, and a line forms out the door.\n\nHere is how we tuned GDG SRU's service worker (`sw.js`), HTTP cache headers (`_headers`), and local boarding pass storage so attendees never get stranded offline.\n\n## Three Caching Tiers Instead of One Blanket Rule\n\nNot every file should be cached the same way. Treating an HTML page like a font file causes stale bugs; treating a font like an HTML page wastes megabytes on repeat visits. In `sw.js`, we split same-origin requests into three clear lanes:\n\n1. **Network-First for HTML, `config.js`, JS & CSS**: Deployments and Mission Control edits appear right away without asking visitors to hard-refresh—while automatically falling back to the cached shell if the network drops.\n2. **Cache-First for immutable fonts & vendor files**: WOFF2 font files under `/assets/fonts/` never change mid-flight, so we serve them straight from cache and avoid multi-megabyte refetches.\n3. **Stale-While-Revalidate for images & icons**: Avatars, brand marks, and hero art paint instantaneously from cache while refreshing quietly in the background.\n\nAnd for Mission Control (`/admin/` and `/assets/admin/`), requests always go **Network-First** with zero stale admin mutations served offline.\n\n## The Subtle Trap: Immutable CSS + Service Worker Precaching\n\nWhile optimizing our Lighthouse scores, we raised `/assets/css/*` in Cloudflare Pages `_headers` to:\n\n```text\n/assets/css/*\n  Cache-Control: public, max-age=31536000, immutable\n```\n\nThat made repeat page loads nearly instant—but it introduced a sneaky edge case during service worker upgrades: calling `cache.add(url)` on a cached immutable URL can read an older copy out of the browser's HTTP cache instead of fetching fresh bytes from the edge.\n\nThe fix in `sw.js` was a single line:\n\n```js\ncache.add(new Request(url, { cache: 'reload' }))\n```\n\nNow every time `CACHE_NAME` bumps (we verify consistency with a small CI audit script across all HTML files), the service worker bypasses the HTTP cache cleanly and guarantees every cached page shell matches the exact `?v=...` version deployed.\n\n## Offline Boarding Passes (and Shared Lab PCs)\n\nThe single most important offline moment is the **check-in desk**. When a student registers for an event:\n\n- Their ticket metadata and SVG QR code (`qr-svg.js`, zero external image dependency!) are saved inside `localStorage` under `gdg_reg_pass_v1_<eventId>`.\n- Reopening `/events/` or `/events/register/` offline shows an **Offline ready — saved on this device** badge and lets them pull up their QR pass immediately—even in airplane mode.\n- Because students also register from shared college lab computers, the pass toolbar includes a one-tap **Clear from this device** button so the next person at that desk never sees someone else's ticket.\n\n## Measuring What Actually Matters\n\nFast on paper isn't fast for students. Alongside service worker tuning, we also measured and trimmed real bottlenecks:\n\n- Reserving `main#app { min-height: 100svh; }` cut Cumulative Layout Shift (CLS) by **91–98%** across routes like `/join/` (`1.05 → 0.09`) and `/` (`0.89 → 0.02`).\n- Batching DOM reads and writes in scroll listeners eliminated forced reflows on mobile.\n- Deleting dead legacy CSS rules and respecting the persistent **Reduce motion** toggle keeps older budget Android phones snappy.\n\nNext time you're standing in line before a workshop, try toggling airplane mode—your boarding pass, saved bookmarks, and core pages will still be right there."
+      }
   ];
 
   const DEFAULT_RESOURCES = (window.GDG_SITE_DEFAULTS && window.GDG_SITE_DEFAULTS.resources) || [
@@ -249,7 +258,7 @@
         return `<div class="mc-studio-field"><label for="${id}"><b>${esc(f.label)}</b></label><select name="${f.key}" id="${id}">${opts.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select>${f.help ? `<small class="muted">${esc(f.help)}</small>` : ''}</div>`;
       }
       if (f.key === 'external_url') {
-        return `<div class="mc-studio-field full" data-field="external_url"><div class="mc-field-header-row"><label for="${id}"><b>${esc(f.label)}</b>${f.required ? ' <span class="req" style="color:var(--red,#ea4335)">*</span>' : ''}</label><button type="button" class="mc-btn-fetch" id="mc-btn-fetch">${icon('cloud')}<span>Fetch article details</span></button></div><input name="${f.key}" id="${id}" type="url"${req} placeholder="${esc(f.placeholder || 'https://')}"><small class="muted">Paste an article link (Dev.to, Medium, GitHub, blog) to auto-fill title, author, description, and preview image.</small></div>`;
+        return `<div class="mc-studio-field full" data-field="external_url"><div class="mc-field-header-row"><label for="${id}"><b>${esc(f.label)}</b>${f.required ? ' <span class="req" style="color:var(--red,#ea4335)">*</span>' : ''}</label><button type="button" class="mc-btn-fetch" id="mc-btn-fetch">${icon('cloud')}<span>Fetch article details</span></button></div><input name="${f.key}" id="${id}" type="url"${req} placeholder="${esc(f.placeholder || 'https://')}"><small class="muted">Optional for native GDG SRU articles. Paste an external link only to auto-fill metadata or attribute a cross-post.</small></div>`;
       }
       if (f.type === 'custom_questions') {
         return `<div class="mc-studio-field full" data-field="custom_questions"><div class="mc-field-header-row"><label><b>${esc(f.label)}</b></label><button type="button" class="mc-btn-fetch" id="mc-add-question">${icon('plus')}<span>Add question</span></button></div><input type="hidden" name="${f.key}" id="${id}"><div class="mc-q-list" id="mc-q-list"></div><small class="muted">${esc(f.help || 'Custom questions shown on the built-in event registration page (Full Name, Email, and Roll Number are included automatically).')}</small></div>`;
@@ -458,16 +467,19 @@
       } else if (cfg.key === 'blog') {
         const sId = form.elements.series_id?.value;
         const seriesObj = blogSeries.find((s) => s.id === sId);
+        const bodyMd = String(form.elements.body_md?.value || '').trim();
+        const minsVal = Number(form.elements.reading_time_min?.value || 0) || (bodyMd ? Math.max(1, Math.round(bodyMd.split(/\s+/).filter(Boolean).length / 200)) : 0);
+        const slugVal = String(form.elements.slug?.value || '').trim() || slugify(previewTitle || '');
         const pData = {
           title: previewTitle,
-          text: form.elements.description?.value || '',
+          text: form.elements.description?.value || (bodyMd ? 'Read this story directly on GDG SRU.' : ''),
           image: form.elements.image_url?.value || '',
           tag: seriesObj ? seriesObj.title : (form.elements.category?.value || 'Article'),
           author: form.elements.author?.value || 'GDG SRU',
-          href: form.elements.external_url?.value || '#',
+          href: slugVal ? `/blog/post.html?slug=${encodeURIComponent(slugVal)}` : '#',
           key: (seriesObj && seriesObj.color) || 'b',
-          external: true,
-          meta: 'Read story ↗'
+          external: false,
+          meta: minsVal ? `${minsVal} min read →` : 'Read story →'
         };
         mount.innerHTML = GDG16.blog(pData, 0);
       } else if (cfg.key === 'resources') {
@@ -602,7 +614,7 @@
         let usedLegacyFallback = false;
         if (r.error && (r.error.code === '42703' || /column .* does not exist|schema cache/i.test(r.error.message || ''))) {
           const legacyPayload = { ...f };
-          const newCols = ['event_tier', 'event_mode', 'accent_color', 'banner_url', 'speakers', 'rsvp_url', 'rsvp_platform', 'join_link', 'syllabus_url', 'discord_channel_url', 'program_milestones', 'resource_url', 'calendar_enabled', 'certificates_ready', 'registration_enabled', 'max_capacity', 'custom_questions'];
+          const newCols = ['event_tier', 'event_mode', 'accent_color', 'banner_url', 'speakers', 'rsvp_url', 'rsvp_platform', 'join_link', 'syllabus_url', 'discord_channel_url', 'program_milestones', 'resource_url', 'calendar_enabled', 'certificates_ready', 'registration_enabled', 'max_capacity', 'custom_questions', 'prerequisites', 'slug', 'body_md', 'reading_time_min', 'published_at'];
           newCols.forEach((k) => delete legacyPayload[k]);
           if (f.speakers) legacyPayload.speaker = f.speakers;
           if (f.rsvp_url) legacyPayload.registration_url = f.rsvp_url;
@@ -620,7 +632,9 @@
         await audit(id ? 'update' : 'create', cfg.table, id || f[cfg.titleKey]);
         MC.dropCache();
         const saveMsg = usedLegacyFallback
-          ? 'Saved! (Note: Run the SQL migration in Supabase to enable custom poster banners and tier accents).'
+          ? (cfg.table === 'blog_entries'
+            ? 'Saved metadata! (Run 20261223130000_native_blog_posts.sql in Supabase to save native Markdown articles & slugs.)'
+            : 'Saved! (Note: Run the latest SQL migration in Supabase to enable all new fields.)')
           : (f.status && f.status !== 'published' && cfg.table !== 'events' ? `Saved as ${f.status}. Not visible to the public until it is Published.` : f.status === 'published' || !f.status ? 'Saved.' : `Saved as ${f.status}. Not visible to the public until Status is Published.`);
         toast(saveMsg, true);
         go(cfg.key);

@@ -59,12 +59,20 @@
               </span>
             </div>
             <div class="mc-item-actions">
+              ${r.kind === 'blog' ? `<button type="button" class="button-outline" data-sub-copy="${esc(r.id)}">Copy Draft</button>` : ''}
               ${r.status !== 'approved' ? `<button type="button" class="button-outline" data-sub-act="approved" data-id="${esc(r.id)}">Approve</button>` : ''}
               ${r.status !== 'rejected' ? `<button type="button" class="button-outline danger" data-sub-act="rejected" data-id="${esc(r.id)}">Reject</button>` : ''}
               <button type="button" class="mc-icon-btn" data-sub-del="${esc(r.id)}" title="Delete">✕</button>
             </div>
           </li>`).join('')}</ul>`;
 
+        $$('[data-sub-copy]').forEach((b) => b.addEventListener('click', async () => {
+          const item = data.find((x) => x.id === b.dataset.subCopy);
+          if (!item) return;
+          const draft = `# ${item.title}\n\nBy ${item.author_name}\n\n${item.description}${item.url ? `\n\nReference: ${item.url}` : ''}`;
+          try { await navigator.clipboard.writeText(draft); toast('Copied Markdown draft! Open Blog → New blog post to paste & publish.', true); }
+          catch { toast('Could not copy to clipboard.'); }
+        }));
         $$('[data-sub-act]').forEach((b) => b.addEventListener('click', async () => {
           const st = b.dataset.subAct, id = b.dataset.id;
           const { error: uErr } = await sb().from('community_submissions').update({ status: st, reviewed_at: new Date().toISOString() }).eq('id', id);
