@@ -124,7 +124,7 @@
 
     (data.blogs || []).forEach((b) => {
       if (!b || !b.title) return;
-      const extUrl = safeHref(b.external_url);
+      const slug = String(b.slug || '').trim() || String(b.id || '').trim() || String(b.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       out.push({
         id: `bl-${b.id || b.slug || b.title}`,
         scope: 'blogs',
@@ -134,8 +134,8 @@
         desc: [b.author || 'GDG SRU', b.category || b.tag || '', b.description || ''].filter(Boolean).join(' · '),
         badge: 'Article',
         badgeCls: 'muted',
-        url: extUrl || '/blog/',
-        external: !!extUrl && !extUrl.startsWith('/'),
+        url: slug ? `/post.html?slug=${encodeURIComponent(slug)}` : '/blog/',
+        external: false,
         keywords: `${b.author || ''} ${b.category || ''} ${b.tag || ''} ${b.description || ''} blog article`
       });
     });
