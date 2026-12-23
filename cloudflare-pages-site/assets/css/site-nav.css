@@ -2137,5 +2137,134 @@ html:root[data-theme="dark"] body .hero-eyebrow {
 }
 .bs-spot-y .bs-spot-who i { color: #111827; }
 
+/* ==========================================================================
+   RUNTIME PERFORMANCE & 60 FPS SCROLL OPTIMIZATIONS
+   Preserves visual identity while eliminating heavy GPU blur layers,
+   background-attachment: fixed, full-viewport drift animations, and idle
+   infinite SVG/CSS loops that caused ~34 FPS scrolling on / and /resources/.
+   Does NOT touch the homepage startup intro.
+   ========================================================================== */
+
+/* 1. Stop full-viewport background-attachment: fixed repaint thrashing */
+body {
+  background-attachment: scroll !important;
+}
+
+/* 2. Keep the soft aurora backdrop static (no continuous full-screen GPU drift) */
+html:root[data-theme] body:not(#_):not(#__):not(#___):before {
+  animation: none !important;
+  will-change: auto !important;
+}
+
+/* 3. Remove unnecessary continuous background/icon animations */
+html:root[data-theme] body header#hd:after,
+html:root[data-theme] body header#hd:before {
+  animation: none !important;
+}
+html:root[data-theme] body .hero-proof-spark,
+html:root[data-theme] body .about-manifesto:after,
+html:root[data-theme] body .gdg-shapes span,
+html:root[data-theme] body .pk-bld-glow:not(#_),
+html:root[data-theme] body .pk-bld:after,
+html:root[data-theme] body .pk-bld-img:not(#_),
+html:root[data-theme] body .pk-bld-d,
+html:root[data-theme] body .pk-spark,
+html:root[data-theme] body .orbit-one,
+html:root[data-theme] body .orbit-two {
+  animation: none !important;
+}
+
+/* 4. Pause Spotlight card infinite SVG animations when idle; play smoothly on hover */
+.g16-pk-svg .g16-umb,
+.g16-pk-svg .g16-pt,
+.g16-pk-svg .g16-bn,
+.g16-pk-svg .g16-bn2 {
+  animation-play-state: paused !important;
+}
+.g16-pk:hover .g16-pk-svg .g16-umb,
+.g16-pk:hover .g16-pk-svg .g16-pt,
+.g16-pk:hover .g16-pk-svg .g16-bn,
+.g16-pk:hover .g16-pk-svg .g16-bn2 {
+  animation-play-state: running !important;
+}
+.g16-pk-live i {
+  animation: none !important;
+}
+
+/* 5. Replace expensive nested backdrop-filter blur layers with crisp translucent fills
+      (keep frosted glass only on sticky header#hd and #mo menu drawer) */
+html:root[data-theme] body header#hd:not(#_) {
+  -webkit-backdrop-filter: blur(10px) saturate(140%) !important;
+  backdrop-filter: blur(10px) saturate(140%) !important;
+}
+html:root[data-theme] body #mo:not(#_) {
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+}
+.g16-pk-chip,
+.g16-pk-live,
+.bs-spot-chip,
+.bs-spot-live,
+.gdg-announcement-badge,
+.hero-social-proof,
+.hero-art-label,
+.pj-pill-glass {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.g16-pk-chip,
+.g16-pk-live,
+.bs-spot-chip,
+.bs-spot-live {
+  background: rgba(20, 22, 26, 0.72) !important;
+}
+
+/* 6. Trim excessive off-screen filter: blur() & GPU layer promotion */
+html:root[data-theme] body .pk-bld-glow:not(#_),
+html:root[data-theme] body .pk-bld-floor {
+  filter: none !important;
+}
+.g16-tl-card,
+.g16-tk-card,
+.g16-bp,
+.g16-pk,
+.lt-w,
+.curtain__band,
+.curtain__word {
+  will-change: auto !important;
+}
+.g16-pk:hover,
+.g16-bp:hover,
+.bs-spot:hover,
+.g16-tl-card:hover {
+  will-change: transform !important;
+}
+
+/* 7. Hide full-screen pointer-trail canvas (saves ~20MB GPU texture + compositing) */
+#v29-trail {
+  display: none !important;
+}
+
+/* 8. Skip layout/paint of offscreen heavy sections (big boost on /team/ 2,973 DOM nodes) */
+.page-team .tm-sec,
+footer.v18-foot {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 560px;
+}
+
+/* 9. Strip blur() reveal transitions on scroll-reveal blocks (use crisp opacity + transform) */
+html.v18-js .v18-rv {
+  filter: none !important;
+  transition: opacity 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+html.v18-js .v18-rv.v18-in {
+  filter: none !important;
+}
+
+/* 10. Clean hardware-friendly scroll */
+html {
+  scroll-behavior: auto;
+}
+
 
 
