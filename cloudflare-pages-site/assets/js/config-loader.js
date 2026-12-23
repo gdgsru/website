@@ -72,6 +72,7 @@
     {
       id: '22222222-2222-2222-2222-222222222201',
       slug: 'architecting-gdg-sru',
+      reading_time_min: 6,
       series_id: '11111111-1111-1111-1111-111111111101',
       title: 'Architecting GDG SRU: From Zero to Cloudflare & Supabase',
       description: 'How we designed the modern platform, real-time leaderboard, and service worker shell.',
@@ -86,6 +87,7 @@
     {
       id: '22222222-2222-2222-2222-222222222202',
       slug: 'dynamic-certificate-studio-engine',
+      reading_time_min: 5,
       series_id: '11111111-1111-1111-1111-111111111101',
       title: 'Designing the Dynamic Certificate Studio Engine',
       description: 'Generating cryptographically signed certificates on-the-fly with HTML5 Canvas and QR validation.',
@@ -100,6 +102,7 @@
     {
       id: '22222222-2222-2222-2222-222222222203',
       slug: 'offline-first-pwa-campus-wifi',
+      reading_time_min: 5,
       series_id: '11111111-1111-1111-1111-111111111101',
       title: 'Offline-First PWA on Campus Wi-Fi',
       description: 'Caching core shells and assets so attendees never lose access during workshops.',
