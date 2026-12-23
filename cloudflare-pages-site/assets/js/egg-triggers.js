@@ -963,14 +963,22 @@
     const inner = document.querySelector('.v18-foot-in');
     if (!inner || inner.querySelector('.egg-dots')) return;
     const colours = ['#4285f4', '#ea4335', '#fbbc04', '#34a853'];
+    const labels = [
+      'Play note 1 (Blue)',
+      'Play note 2 (Red)',
+      'Play note 3 (Yellow)',
+      'Play note 4 (Green)'
+    ];
     const wrap = document.createElement('span');
     wrap.className = 'egg-dots';
+    wrap.setAttribute('role', 'group');
     wrap.setAttribute('aria-label', 'Google colours synth piano');
     colours.forEach((c, i) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'egg-dot';
       b.dataset.i = String(i);
+      b.setAttribute('aria-label', labels[i]);
       b.style.background = c;
       wrap.appendChild(b);
     });

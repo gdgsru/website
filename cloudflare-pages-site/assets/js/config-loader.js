@@ -1867,7 +1867,7 @@
   function renderSeriesCard(s, idx, postsCount) {
     const key = ['b', 'g', 'y', 'r'].includes(s.color) ? s.color : ['b', 'g', 'y', 'r'][idx % 4];
     const palette = {
-      b: { a: '#4285f4', a2: '#669df6', deep: '#174ea6', soft: 'rgba(66,133,244,.12)', text: '#1a73e8', dkText: '#8ab4f8' },
+      b: { a: '#4285f4', a2: '#669df6', deep: '#174ea6', soft: 'rgba(66,133,244,.12)', text: '#1557b0', dkText: '#8ab4f8' },
       g: { a: '#34a853', a2: '#5bb974', deep: '#137333', soft: 'rgba(52,168,83,.13)', text: '#137333', dkText: '#81c995' },
       y: { a: '#fbbc04', a2: '#fdd663', deep: '#b06000', soft: 'rgba(251,188,4,.16)', text: '#8a5600', dkText: '#fdd663' },
       r: { a: '#ea4335', a2: '#ee675c', deep: '#a50e0e', soft: 'rgba(234,67,53,.13)', text: '#c5221f', dkText: '#f28b82' }
