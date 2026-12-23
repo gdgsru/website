@@ -37,6 +37,8 @@
 /verify/:code /verify/?code=:code 200
 /blog/series/:slug /blog/?series=:slug 200
 /blog/series /blog/ 301
+/blog/read/:slug /blog/post?slug=:slug 200
+/blog/post /blog/post.html 200
 /blog/:slug /blog/?series=:slug 200
 
 

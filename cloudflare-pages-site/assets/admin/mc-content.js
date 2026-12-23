@@ -1268,15 +1268,19 @@
 
   const blogCfg = {
     key: 'blog', title: 'Blog Posts', table: 'blog_entries', defaults: DEFAULT_BLOGS, titleKey: 'title', order: { col: 'sort_order' }, statuses: ['published', 'draft', 'archived'],
-    lead: 'Individual blog stories and tutorials. Each article belongs to a parent series and is nested under it on the public blog page.',
-    newLabel: 'New blog post', empty: 'No posts yet. Add the link to your first article.',
+    lead: 'Write and publish native articles right on GDG SRU using Markdown — or optionally attach an external cross-post URL.',
+    newLabel: 'New blog post', empty: 'No posts yet. Write your first native article or paste a link to import metadata.',
     fields: [
-      { key: 'external_url', label: 'Original article link', type: 'url', required: true, full: true, placeholder: 'https://' },
       { key: 'title', label: 'Article title', required: true, full: true },
-      { key: 'author', label: 'Author', full: true }, { key: 'category', label: 'Category' },
+      { key: 'slug', label: 'URL slug (auto-generated from title)', placeholder: 'e.g. building-rag-with-gemini', help: 'Opens natively at /blog/post.html?slug=...' },
+      { key: 'author', label: 'Author' },
+      { key: 'category', label: 'Category' },
       { key: 'series_id', label: 'Parent Series', type: 'select', nullable: true, help: 'Select the parent series this article belongs to.', options: (current) => seriesOptions(current) },
-      { key: 'description', label: 'Short description', type: 'textarea', full: true, preview: true, rows: 5 },
-      { key: 'image_url', label: 'Preview image link', type: 'url', nullable: true, full: true, placeholder: 'https://' },
+      { key: 'description', label: 'Short summary / excerpt', type: 'textarea', full: true, rows: 3, help: 'Shown on cards and below the headline.' },
+      { key: 'body_md', label: 'Full Article (Markdown)', type: 'textarea', full: true, preview: true, rows: 14, placeholder: 'Write your full story here...\n\n## Heading\n\nUse **bold**, `inline code`, fenced ```code``` blocks, lists, and > quotes.' },
+      { key: 'external_url', label: 'External source / cross-post URL (optional)', type: 'url', nullable: true, full: true, placeholder: 'https:// (optional — leave blank for native GDG SRU posts)' },
+      { key: 'reading_time_min', label: 'Reading time (minutes, optional)', type: 'number', nullable: true, placeholder: 'Auto-calculated if blank' },
+      { key: 'image_url', label: 'Cover image link', type: 'url', nullable: true, full: true, placeholder: 'https://' },
       { key: 'status', label: 'Status', type: 'select', default: 'draft', options: STATUS },
       { key: 'sort_order', label: 'Display order', type: 'number', default: 0, help: 'Lower numbers come first.' },
       { key: 'featured', label: 'Featured', type: 'checkbox' }
@@ -1284,10 +1288,36 @@
     row: (r) => {
       const sObj = blogSeries.find((s) => s.id === r.series_id);
       const sTag = sObj ? `<span class="tag ${sObj.color ? ({b:'blue',g:'green',y:'yellow',r:'red'}[sObj.color]||'blue') : 'blue'}">↳ ${esc(sObj.title)}</span>` : '<span class="tag">Standalone</span>';
-      return `<li class="mc-item">${safeUrl(r.image_url) ? `<div class="mc-item-thumb"><img src="${esc(safeUrl(r.image_url))}" alt="" loading="lazy"></div>` : ''}<div class="mc-item-main"><b>${esc(r.title)}</b><small>${esc(r.author || 'No author')} · ${esc(r.category || 'No category')}</small><span class="mc-tags">${sTag}${r.featured ? '<span class="tag">Featured</span>' : ''}<span class="status s-${esc(r.status)}">${esc(r.status)}</span></span></div><div class="mc-item-actions"><button type="button" class="button-outline" data-edit="${esc(r.id)}">${icon('edit')}Edit</button>${safeUrl(r.external_url) ? `<a class="mc-icon-btn" href="${esc(safeUrl(r.external_url))}" target="_blank" rel="noopener" aria-label="Open article" title="Open article">${icon('ext')}</a>` : ''}</div></li>`;
+      const modeTag = r.body_md ? '<span class="tag green">Native article</span>' : (safeUrl(r.external_url) ? '<span class="tag">External link</span>' : '');
+      const readSlug = r.slug || r.id;
+      return `<li class="mc-item">${safeUrl(r.image_url) ? `<div class="mc-item-thumb"><img src="${esc(safeUrl(r.image_url))}" alt="" loading="lazy"></div>` : ''}<div class="mc-item-main"><b>${esc(r.title)}</b><small>${esc(r.author || 'No author')} · ${esc(r.category || 'No category')}</small><span class="mc-tags">${sTag}${modeTag}${r.featured ? '<span class="tag">Featured</span>' : ''}<span class="status s-${esc(r.status)}">${esc(r.status)}</span></span></div><div class="mc-item-actions"><button type="button" class="button-outline" data-edit="${esc(r.id)}">${icon('edit')}Edit</button>${r.status === 'published' ? `<a class="mc-icon-btn" href="/blog/post.html?slug=${esc(encodeURIComponent(readSlug))}" target="_blank" rel="noopener" aria-label="Read on site" title="Read on GDG SRU">${icon('ext')}</a>` : ''}</div></li>`;
     },
-    validate: (f) => safeUrl(f.external_url) ? '' : 'Enter a valid http:// or https:// article link.',
+    validate: (f) => {
+      const hasBody = !!String(f.body_md || '').trim();
+      const hasUrl = !!String(f.external_url || '').trim();
+      if (!hasBody && !hasUrl) return 'Write the full article in Markdown OR provide an optional external link.';
+      if (hasUrl && !safeUrl(f.external_url)) return 'External URL must begin with http:// or https://.';
+      return '';
+    },
+    before: (f) => {
+      if (!f.slug && f.title) f.slug = slugify(f.title);
+      else if (f.slug) f.slug = slugify(f.slug);
+      if (f.body_md && !f.reading_time_min) {
+        const words = String(f.body_md).trim().split(/\s+/).filter(Boolean).length;
+        f.reading_time_min = Math.max(1, Math.min(180, Math.round(words / 200)));
+      }
+      if (f.status === 'published' && !f.published_at) f.published_at = new Date().toISOString();
+      if (!f.external_url) f.external_url = null;
+      return '';
+    },
     wire: (form, row, d) => {
+      form.addEventListener('input', (e) => {
+        if (e.target.name === 'title' && form.elements.slug && !form.elements.slug.dataset.manual && !form.elements.id?.value) {
+          form.elements.slug.value = slugify(e.target.value);
+        }
+        if (e.target.name === 'slug' && form.elements.slug) form.elements.slug.dataset.manual = '1';
+      });
+      if (form.elements.id?.value && form.elements.slug) form.elements.slug.dataset.manual = '1';
       const url = form.elements.external_url;
       const parentField = url.closest('.mc-studio-field') || url.closest('label') || url.parentElement;
       let b = form.querySelector('#mc-btn-fetch') || form.querySelector('.mc-btn-fetch');

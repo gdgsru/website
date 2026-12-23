@@ -71,6 +71,7 @@
   const SEED_BLOG_ENTRIES = (window.GDG_SITE_DEFAULTS && window.GDG_SITE_DEFAULTS.blogEntries) || [
     {
       id: '22222222-2222-2222-2222-222222222201',
+      slug: 'architecting-gdg-sru',
       series_id: '11111111-1111-1111-1111-111111111101',
       title: 'Architecting GDG SRU: From Zero to Cloudflare & Supabase',
       description: 'How we designed the modern platform, real-time leaderboard, and service worker shell.',
@@ -84,6 +85,7 @@
     },
     {
       id: '22222222-2222-2222-2222-222222222202',
+      slug: 'dynamic-certificate-studio-engine',
       series_id: '11111111-1111-1111-1111-111111111101',
       title: 'Designing the Dynamic Certificate Studio Engine',
       description: 'Generating cryptographically signed certificates on-the-fly with HTML5 Canvas and QR validation.',
@@ -97,6 +99,7 @@
     },
     {
       id: '22222222-2222-2222-2222-222222222203',
+      slug: 'offline-first-pwa-campus-wifi',
       series_id: '11111111-1111-1111-1111-111111111101',
       title: 'Offline-First PWA on Campus Wi-Fi',
       description: 'Caching core shells and assets so attendees never lose access during workshops.',
@@ -191,17 +194,27 @@
   function fetchBlogs(client) {
     if (!client) return Promise.resolve({ data: SEED_BLOG_ENTRIES, error: null });
     return fetchCached('blogs', async () => {
+      const fullCols = 'id,title,author,description,image_url,category,external_url,series_id,featured,sort_order,created_at,slug,body_md,reading_time_min,published_at';
+      const legacyCols = 'id,title,author,description,image_url,category,external_url,series_id,featured,sort_order,created_at';
       try {
         const r = await client.from('public_blog_list')
-          .select('id,title,author,description,image_url,category,external_url,series_id,featured,sort_order,created_at')
+          .select(fullCols)
           .order('featured', { ascending: false })
           .order('sort_order')
           .order('created_at', { ascending: false });
         if (!r.error && Array.isArray(r.data)) return r;
+        if (r.error && (r.error.code === '42703' || /column .* does not exist|schema cache/i.test(r.error.message || ''))) {
+          const rLeg = await client.from('public_blog_list')
+            .select(legacyCols)
+            .order('featured', { ascending: false })
+            .order('sort_order')
+            .order('created_at', { ascending: false });
+          if (!rLeg.error && Array.isArray(rLeg.data)) return rLeg;
+        }
       } catch (e) {}
       try {
         const r2 = await client.from('blog_entries')
-          .select('id,title,author,description,image_url,category,external_url,series_id,featured,sort_order,created_at')
+          .select(legacyCols)
           .eq('status', 'published')
           .order('featured', { ascending: false })
           .order('sort_order')
@@ -1852,18 +1865,30 @@
     $('[data-runtime-category]', section).addEventListener('change', render);
     render();
   }
+  function blogPostHref(b) {
+    const slug = String(b.slug || '').trim() || String(b.id || '').trim() || String(b.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    return `/blog/post.html?slug=${encodeURIComponent(slug)}`;
+  }
+  function blogReadMeta(b) {
+    if (b.reading_time_min) return `${Number(b.reading_time_min)} min read →`;
+    if (b.body_md && String(b.body_md).trim()) {
+      const words = String(b.body_md).trim().split(/\s+/).filter(Boolean).length;
+      return `${Math.max(1, Math.round(words / 200))} min read →`;
+    }
+    return 'Read story →';
+  }
   function renderChildBlogCard(b, pIdx, seriesColor) {
     const key = ['b', 'g', 'y', 'r'].includes(seriesColor) ? seriesColor : ['b', 'g', 'y', 'r'][pIdx % 4];
     return GDG16.blog({
       key,
       tag: b.tag || (b.category ? b.category : `Part ${String(pIdx + 1).padStart(2, '0')}`),
       title: b.title,
-      text: b.description || 'Open the original article to read the full story.',
+      text: b.description || 'Read this story directly on GDG SRU.',
       author: b.author || 'GDG SRU',
-      meta: 'Read story \u2197',
-      href: safeUrl(b.external_url),
+      meta: blogReadMeta(b),
+      href: blogPostHref(b),
       image: safeUrl(b.image_url) || '',
-      external: true
+      external: false
     }, pIdx);
   }
 
@@ -1932,7 +1957,7 @@
       ]);
       if (seriesRes && !seriesRes.error && Array.isArray(seriesRes.data)) seriesList = seriesRes.data;
       if (blogsRes && !blogsRes.error && Array.isArray(blogsRes.data)) {
-        allBlogs = blogsRes.data.filter(b => safeUrl(b.external_url));
+        allBlogs = blogsRes.data.filter(b => b.body_md || b.slug || b.id || safeUrl(b.external_url));
       }
     } catch (e) {
       console.warn('Error fetching blogs/series:', e);
@@ -2105,12 +2130,12 @@
         key: ['b', 'g', 'y'][i % 3],
         tag: b.category || 'Community',
         title: b.title,
-        text: b.description || 'Read the article on its original site.',
+        text: b.description || 'Read this story directly on GDG SRU.',
         author: b.author || 'GDG SRU',
-        meta: 'Read story \u2197',
-        href: safeUrl(b.external_url),
+        meta: blogReadMeta(b),
+        href: blogPostHref(b),
         image: safeUrl(b.image_url) || '',
-        external: true
+        external: false
       }, i)).join('');
     }
   }

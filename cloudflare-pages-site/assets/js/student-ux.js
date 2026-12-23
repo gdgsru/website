@@ -972,7 +972,8 @@
     try {
       const [{ data: evs }, { data: blogs }] = await Promise.all([
         sb.from('public_event_list').select('title,slug,speakers,speaker').limit(100),
-        sb.from('public_blog_list').select('title,author,external_url').limit(100)
+        sb.from('public_blog_list').select('id,title,author,external_url,slug').limit(100)
+          .then((r) => r.error ? sb.from('public_blog_list').select('id,title,author,external_url').limit(100) : r)
       ]);
       const attach = () => {
         document.querySelectorAll('.tm-card').forEach((card) => {
@@ -996,7 +997,7 @@
           wrap.className = 'sux-team-work';
           wrap.innerHTML = `<span class="sux-team-work-label">Talks &amp; Stories</span>` +
             talks.map((t) => `<a href="/event.html?slug=${encodeURIComponent(t.slug)}">Workshop: ${esc(t.title)}</a>`).join('') +
-            posts.map((p) => `<a href="${esc(safeUrl(p.external_url) || '/blog/')}" ${/^https?:/.test(p.external_url || '') ? 'target="_blank" rel="noopener noreferrer"' : ''}>Story: ${esc(p.title)}</a>`).join('');
+            posts.map((p) => `<a href="/blog/post.html?slug=${encodeURIComponent(p.slug || p.id || p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}">Story: ${esc(p.title)}</a>`).join('');
           back.appendChild(wrap);
         });
       };
