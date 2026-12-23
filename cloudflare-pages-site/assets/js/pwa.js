@@ -23,10 +23,11 @@
       });
     });
 
-    // When new service worker activates and claims clients, reload once to show fresh assets
+    // Only reload when replacing an existing controller (never interrupt a first-time visitor's startup intro)
+    const hadController = !!navigator.serviceWorker.controller;
     let isReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!isReloading) {
+      if (hadController && !isReloading) {
         isReloading = true;
         window.location.reload();
       }
