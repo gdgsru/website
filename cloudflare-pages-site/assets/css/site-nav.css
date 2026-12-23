@@ -2272,5 +2272,23 @@ main#app {
   min-height: 100svh;
 }
 
+/* 12. Remove the broken flat 3px rainbow line sticking at the top of the pill navbar on scroll
+   (conic-gradient #hd::before collapsed to height:3px on html.nav-min) and remove #hd::after tint. */
+html:root[data-theme] body header#hd:not(#_):not(#__):not(#___):not(#____)::before,
+html.nav-min:root[data-theme] body header#hd:not(#_):not(#__):not(#___):not(#____)::before,
+html:root[data-theme] body header#hd:not(#_):not(#__):not(#___):not(#____)::after {
+  display: none !important;
+  content: none !important;
+  opacity: 0 !important;
+}
+
+/* Keep the viewport-top scroll progress line razor-sharp (2px, no blurry neon glow) */
+html:root[data-theme] body #scroll-progress:not(#_) {
+  height: 2px !important;
+}
+html:root[data-theme] body #scroll-progress:not(#_) span {
+  box-shadow: none !important;
+}
+
 
 
