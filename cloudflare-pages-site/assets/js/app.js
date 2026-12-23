@@ -926,6 +926,7 @@ function nav() {
     WL.forEach((e) => e.getAnimations().forEach((e) => e.cancel())));
   const t = $("#wp"),
     a = $("#wp-title");
+  if (!t || !a || !WL.length) return (render(), void enter());
   ((a.textContent = pageLabel(e)),
     t.classList.add("on"),
     a.animate(
