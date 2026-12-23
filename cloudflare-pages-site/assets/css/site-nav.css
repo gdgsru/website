@@ -2266,5 +2266,11 @@ html {
   scroll-behavior: auto;
 }
 
+/* 11. Reserve viewport height on empty <main id="app"> shells before client hydration
+   so #gdg-lotus and footer start below the fold (fixes 0.717–0.89 CLS across routes). */
+main#app {
+  min-height: 100svh;
+}
+
 
 

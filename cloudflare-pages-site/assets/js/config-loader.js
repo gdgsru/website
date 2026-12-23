@@ -944,7 +944,7 @@
     ['#lgs', '.brand-dots', '.menu-mark', '.v18-dots'].forEach(selector => {
       $$(selector).forEach(el => {
         if (el.querySelector('img[data-gdg-brand-logo]')) return;
-        const img = document.createElement('img'); img.src = url; img.alt = 'GDG SRU'; img.dataset.gdgBrandLogo = '1';
+        const img = document.createElement('img'); img.src = url; img.alt = 'GDG SRU'; img.width = 44; img.height = 44; img.decoding = 'async'; img.dataset.gdgBrandLogo = '1';
         img.style.cssText = 'width:100%;height:100%;max-width:44px;max-height:44px;object-fit:contain;display:block';
         el.replaceChildren(img);
       });

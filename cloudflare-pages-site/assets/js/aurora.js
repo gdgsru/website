@@ -90,13 +90,18 @@
         if (e.isIntersecting) { e.target.classList.add("v18-in"); io.unobserve(e.target); }
       });
     }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    var pending = [];
     els.forEach(function (el) {
       if (el.dataset.v18rv) return;
       el.dataset.v18rv = "1";
-      el.classList.add("v18-rv");
-      var r = el.getBoundingClientRect();
-      if (r.top < innerHeight * 0.92) { el.classList.add("v18-in"); return; }
-      io.observe(el);
+      pending.push({ el: el, top: el.getBoundingClientRect().top });
+    });
+    if (!pending.length) return;
+    var fold = innerHeight * 0.92;
+    pending.forEach(function (item) {
+      item.el.classList.add("v18-rv");
+      if (item.top < fold) { item.el.classList.add("v18-in"); return; }
+      io.observe(item.el);
     });
     /* safety net: never leave content hidden */
     setTimeout(function () {

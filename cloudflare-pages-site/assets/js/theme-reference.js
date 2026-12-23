@@ -13,7 +13,7 @@ function navLine(){
  if(!h||h.querySelector(".gdg-nav-line"))return;
  const l=document.createElement("i");l.className="gdg-nav-line";h.appendChild(l);
  const f=()=>{const m=document.documentElement.scrollHeight-innerHeight;l.style.setProperty("--p",m>0?Math.min(1,scrollY/m):0)};
- addEventListener("scroll",f,{passive:true});f();
+ addEventListener("scroll",f,{passive:true});requestAnimationFrame(f);
 }
 
 function dots(cv){
