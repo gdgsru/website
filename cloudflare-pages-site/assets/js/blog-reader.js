@@ -297,7 +297,7 @@ Next time you're standing in line before a workshop, try toggling airplane mode‚
         }
         i++; // skip closing fence
         const codeText = buf.join('\n');
-        out.push(`<div class="br-code-wrap"><div class="br-code-head"><span class="br-code-left"><span class="br-code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="br-code-lang">${esc(lang)}</span></span><button type="button" class="br-copy-code">Copy</button></div><pre><code>${esc(codeText)}</code></pre></div>`);
+        out.push(`<div class="br-code-wrap"><div class="br-code-head"><span class="br-code-lang">${esc(lang)}</span><button type="button" class="br-copy-code">Copy</button></div><pre><code>${esc(codeText)}</code></pre></div>`);
         continue;
       }
 
@@ -483,18 +483,6 @@ Next time you're standing in line before a workshop, try toggling airplane mode‚
 
     const matchedSeries = series.find((s) => s.id === post.series_id || s.slug === post.series_id);
     const colorKey = ['b', 'g', 'y', 'r'].includes(matchedSeries?.color) ? matchedSeries.color : 'b';
-    const palette = {
-      b: { a: '#4285f4', a2: '#669df6' },
-      g: { a: '#34a853', a2: '#5bb974' },
-      y: { a: '#fbbc04', a2: '#fdd663' },
-      r: { a: '#ea4335', a2: '#ee675c' }
-    }[colorKey];
-    const heroShapes = {
-      b: `<circle cx="290" cy="175" r="68" fill="#fbbc04" opacity=".88"/><path d="M120 340a96 96 0 0 1 96-96v96z" fill="#ea4335" opacity=".86"/><rect x="148" y="88" width="46" height="46" rx="14" fill="#34a853" opacity=".88" transform="rotate(-14 171 111)"/>`,
-      g: `<rect x="255" y="120" width="84" height="84" rx="26" fill="#fbbc04" opacity=".88" transform="rotate(14 297 162)"/><path d="M135 330a78 78 0 0 1 78-78v78z" fill="#4285f4" opacity=".9"/><circle cx="178" cy="112" r="28" fill="#ea4335" opacity=".85"/>`,
-      y: `<circle cx="185" cy="195" r="66" fill="#34a853" opacity=".88"/><rect x="235" y="102" width="110" height="42" rx="21" fill="#ea4335" opacity=".88"/><path d="M225 335a72 72 0 0 1 144 0z" fill="#4285f4" opacity=".86"/>`,
-      r: `<circle cx="290" cy="170" r="66" fill="#4285f4" opacity=".88"/><rect x="135" y="110" width="86" height="86" rx="24" fill="#fbbc04" opacity=".88" transform="rotate(-11 178 153)"/><circle cx="220" cy="272" r="36" fill="#34a853" opacity=".88"/>`
-    }[colorKey];
     const hasNativeBody = !!String(post.body_md || '').trim();
     const { html: bodyHtml, toc } = hasNativeBody ? renderMarkdown(post.body_md) : { html: '', toc: [] };
     const readMins = Number(post.reading_time_min) || (hasNativeBody ? estimateMinutes(post.body_md) : 0);
@@ -529,43 +517,24 @@ Next time you're standing in line before a workshop, try toggling airplane mode‚
       try { return (JSON.parse(localStorage.getItem('gdg_bookmarks_v1') || '[]') || []).some((x) => x.id === bmId); }
       catch { return false; }
     };
-    const relPalette = ['#4285f4', '#34a853', '#fbbc04', '#ea4335'];
+    const metaParts = [
+      matchedSeries ? `<a class="br-series-link" href="/blog/?series=${encodeURIComponent(matchedSeries.slug || matchedSeries.id)}"><i class="br-series-dot" aria-hidden="true"></i>${esc(matchedSeries.title)}</a>` : '',
+      post.category ? `<span>${esc(post.category)}</span>` : '',
+      dateText ? `<span>${esc(dateText)}</span>` : '',
+      readMins ? `<span>${readMins} min read</span>` : ''
+    ].filter(Boolean).join('<span class="br-meta-sep" aria-hidden="true">/</span>');
 
     main.innerHTML = `
       <article class="br-shell" data-c="${colorKey}">
         <div class="br-back-row">
           <div class="br-crumbs">
             <a class="br-back" href="/blog/">‚Üê All stories</a>
-            ${matchedSeries ? `<span class="br-crumb-sep" aria-hidden="true">/</span><a class="br-back" href="/blog/?series=${encodeURIComponent(matchedSeries.slug || matchedSeries.id)}">${esc(matchedSeries.title)}</a>` : ''}
           </div>
         </div>
 
         <header class="br-hero">
-          ${cover ? `<div class="br-hero-cover"><img src="${esc(cover)}" alt="${esc(post.title)}" loading="eager" decoding="async"></div>` : `
-            <div class="br-hero-grid-bg" aria-hidden="true"></div>
-            <div class="br-hero-art" aria-hidden="true">
-              <svg viewBox="0 0 420 380" preserveAspectRatio="xMaxYMid slice">
-                <defs>
-                  <linearGradient id="brBeam" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="${palette.a}" stop-opacity=".55"/>
-                    <stop offset="100%" stop-color="${palette.a}" stop-opacity=".04"/>
-                  </linearGradient>
-                </defs>
-                <path d="M235 0v18" stroke="#64748b" stroke-width="3"/>
-                <rect x="200" y="18" width="70" height="20" rx="10" fill="#475569"/>
-                <rect x="218" y="36" width="34" height="8" rx="4" fill="${palette.a2}"/>
-                <path d="M220 44h30l170 336H50z" fill="url(#brBeam)"/>
-                ${heroShapes}
-                <ellipse cx="235" cy="348" rx="135" ry="12" fill="${palette.a}" opacity=".28"/>
-              </svg>
-            </div>`}
           <div class="br-hero-inner">
-            <div class="br-badges">
-              ${matchedSeries ? `<a class="br-pill br-pill-accent" href="/blog/?series=${encodeURIComponent(matchedSeries.slug || matchedSeries.id)}">${esc(matchedSeries.title)}</a>` : ''}
-              ${post.category ? `<span class="br-pill br-pill-glass"><i class="br-pill-dot" aria-hidden="true"></i>${esc(post.category)}</span>` : ''}
-              ${readMins ? `<span class="br-pill br-pill-glass">${readMins} min read</span>` : ''}
-              ${dateText ? `<span class="br-pill br-pill-glass">${esc(dateText)}</span>` : ''}
-            </div>
+            ${metaParts ? `<div class="br-meta-line">${metaParts}</div>` : ''}
             <h1 class="br-title">${esc(post.title)}</h1>
             ${post.description ? `<p class="br-lead">${esc(post.description)}</p>` : ''}
           </div>
@@ -578,10 +547,11 @@ Next time you're standing in line before a workshop, try toggling airplane mode‚
               </div>
             </div>
             <div class="br-actions">
-              <button type="button" class="br-action-btn${readBm() ? ' is-saved' : ''}" id="br-save-btn">${readBm() ? '‚úì Saved' : 'üîñ Save'}</button>
+              <button type="button" class="br-action-btn${readBm() ? ' is-saved' : ''}" id="br-save-btn">${readBm() ? 'Saved' : 'Save'}</button>
               <button type="button" class="br-action-btn" id="br-copy-link">Copy link</button>
             </div>
           </div>
+          ${cover ? `<figure class="br-hero-cover"><img src="${esc(cover)}" alt="${esc(post.title)}" loading="eager" decoding="async"></figure>` : ''}
         </header>
 
         <div class="br-layout${tocDesktopHtml ? ' has-toc' : ''}">
@@ -625,8 +595,8 @@ Next time you're standing in line before a workshop, try toggling airplane mode‚
           <section class="br-related">
             <h3>More from GDG SRU</h3>
             <div class="br-related-grid">
-              ${related.map((r, ri) => `
-                <a class="br-rel-card" href="${postHref(r)}" style="--rel-c:${relPalette[ri % 4]}">
+              ${related.map((r) => `
+                <a class="br-rel-card" href="${postHref(r)}">
                   <small>${esc(r.category || 'Story')}</small>
                   <b>${esc(r.title)}</b>
                   <span>${esc(r.description || 'Read this story on GDG SRU.')}</span>
@@ -688,7 +658,7 @@ Next time you're standing in line before a workshop, try toggling airplane mode‚
           url: postHref(post)
         });
         btn.classList.toggle('is-saved', saved);
-        btn.textContent = saved ? '‚úì Saved' : 'üîñ Save';
+        btn.textContent = saved ? 'Saved' : 'Save';
       }
     });
 
