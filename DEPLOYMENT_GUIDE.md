@@ -16,8 +16,8 @@ This guide covers everything required to deploy the static website, configure Au
 
 1. Open your project in the [Supabase Dashboard](https://supabase.com/dashboard).
 2. Go to **SQL Editor** → **New query**.
-3. On a **brand-new** project only, paste and run [`supabase/FULL_SUPABASE_SETUP.sql`](supabase/FULL_SUPABASE_SETUP.sql).
-   - **Never re-run `FULL_SUPABASE_SETUP.sql` on an existing production database** (it throws `42P16` if newer columns exist on live views).
+3. On a **brand-new** project only, paste and run [`supabase/full-setup.sql`](supabase/full-setup.sql).
+   - **Never re-run `full-setup.sql` on an existing production database** (it throws `42P16` if newer columns exist on live views).
 4. Apply all newer migrations in [`supabase/migrations/`](supabase/migrations/) in chronological filename order — currently **21 migrations**, latest key additions include:
    - `20261215120000_event_registrations.sql` — Event registration form, QR passes & seat counts
    - `20261221120000_phase2_features.sql` — Projects showcase, event outcomes & resource freshness columns
@@ -33,7 +33,7 @@ This guide covers everything required to deploy the static website, configure Au
 
 ## Step 2: Auth0 & Mission Control Access Setup
 
-Follow the full walkthrough in [`docs/AUTH0_SETUP.md`](docs/AUTH0_SETUP.md):
+Follow the full walkthrough in [`docs/auth0-setup.md`](docs/auth0-setup.md):
 1. Whitelist organizer/team emails in `public.admin_whitelist_emails`.
 2. Create an Auth0 **Single Page Web Application** with callback/logout URLs set to `https://gdgsru.pages.dev/admin/`.
 3. Add the **Post-Login Action** that enforces the email whitelist and sets the `role: 'authenticated'` claim.

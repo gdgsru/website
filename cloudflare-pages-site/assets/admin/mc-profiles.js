@@ -79,7 +79,7 @@
   async function load() {
     let idxRes = null;
     try {
-      const res = await fetch('/data/profiles_index.json?v=' + Date.now(), { cache: 'no-store' });
+      const res = await fetch('/data/profiles-index.json?v=' + Date.now(), { cache: 'no-store' });
       if (res.ok) idxRes = await res.json();
     } catch (_) {}
 
@@ -424,7 +424,7 @@
   }
 
   function listHtml() {
-    if (!rows.length) return '<p class="admin-empty">No member passes yet. Click <b>+ Add Member</b> above or run <code>build_profiles.py</code>.</p>';
+    if (!rows.length) return '<p class="admin-empty">No member passes yet. Click <b>+ Add Member</b> above or run <code>build-profiles.py</code>.</p>';
     const list = visibleRows();
     if (!list.length) return '<p class="admin-empty">Nothing matches.</p>';
     return `<div class="table-wrap"><table class="mp-table"><thead><tr>
@@ -1398,7 +1398,7 @@
     `;
     setWorkspace('Member profiles', `
       <p class="admin-lead" style="margin:0 0 14px">Public member passes at <code>/u/handle</code>. Click any member to edit every entry, manage action button toggles, and preview changes in real time.</p>
-      ${meta.indexMissing ? '<p class="mp-note" style="margin:0 0 14px">Couldn’t load <code>/data/profiles_index.json</code>. Run <code>build_profiles.py</code> and push it.</p>' : ''}
+      ${meta.indexMissing ? '<p class="mp-note" style="margin:0 0 14px">Couldn’t load <code>/data/profiles-index.json</code>. Run <code>build-profiles.py</code> and push it.</p>' : ''}
       ${meta.dbWarning ? `<p class="mp-note" style="margin:0 0 14px;background:#fef7e0;color:#b06000;border:1px solid #fde293;">⚠️ ${esc(meta.dbWarning)} — Run <code>supabase/migrations/20261028210000_member_profiles_editor.sql</code> in the Supabase SQL editor to enable database-backed profiles.</p>` : ''}
       ${summaryHtml()}
       <section class="admin-panel">
@@ -1413,7 +1413,7 @@
         <h2>Publishing a new batch</h2>
         <ol class="mp-steps">
           <li>In the sheet, set <code>Approved = TRUE</code> for members whose attendance you verified, then export the CSV.</li>
-          <li>Run <code>python scripts/build_profiles.py verified_responses.csv</code> and fix any username collisions it prints.</li>
+          <li>Run <code>python scripts/build-profiles.py verified_responses.csv</code> and fix any username collisions it prints.</li>
           <li>Paste <code>build/members_seed.sql</code> into the Supabase SQL Editor and run it. Hidden passes stay hidden.</li>
           <li>Commit and push <code>cloudflare-pages-site/data</code>. Cloudflare deploys in about a minute.</li>
         </ol>

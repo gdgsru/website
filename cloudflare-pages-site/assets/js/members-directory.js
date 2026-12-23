@@ -1,5 +1,5 @@
 /* GDG SRU · Member Directory & Official Card Showcase
-   Zero-auth: static profiles_index.json + optional Supabase live layer
+   Zero-auth: static profiles-index.json + optional Supabase live layer
    Uses the signature GDG SRU home page card design (.g16-mcard / .g16-tl)
    featuring dynamic Google color halos, radar orbit ripples, 3D tilt, and verified badges.
 */
@@ -200,7 +200,7 @@
 
   async function loadData() {
     try {
-      const res = await fetch(`/data/profiles_index.json?v=${Date.now()}`);
+      const res = await fetch(`/data/profiles-index.json?v=${Date.now()}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       allMembers = Array.isArray(data.profiles) ? data.profiles : (Array.isArray(data) ? data : []);
@@ -285,7 +285,7 @@
       renderTopBuilders(allMembers);
       renderGrid(allMembers);
     } catch (err) {
-      console.warn('[GDG SRU] Could not load profiles_index.json:', err);
+      console.warn('[GDG SRU] Could not load profiles-index.json:', err);
       // Mock fallbacks
       allMembers = [
         { u: 'narayan', n: 'Narayan Bora', d: 'CSE (AI & ML)', c: '2024', a: 'avatar-03', t: 'google-yellow', s: ['Next.js', 'Supabase', 'Python'], b: 'Chapter Organizer & Web Architect.' },

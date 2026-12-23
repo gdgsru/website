@@ -154,7 +154,7 @@ Full list of features across the public website, interactive systems, **Mission 
 - **Member Pass Studio Shortcut** (`member-pass.js`)
   - Launchable via the Command Palette (`openMemberPassStudio`)
 - **Member Directory & Public Profiles** (`/members/`, `/profiles`, `/directory`, `/u/*`, `/profile.html`) — *Temporarily redirected to `/` in `_redirects` until post-launch*
-  - Static JSON profile index (`data/profiles_index.json` + `data/profiles/*.json`) + live Supabase stats (`get_member_stats` RPC)
+  - Static JSON profile index (`data/profiles-index.json` + `data/profiles/*.json`) + live Supabase stats (`get_member_stats` RPC)
   - 4 progression levels (`Explorer`, `Builder`, `Innovator`, `Vanguard`)
   - 5 card skins (`Google Blue`, `Google Red`, `Google Yellow`, `Google Green`, `Terminal Dark`)
   - 30 curated SVG avatars (`assets/avatars/avatar-01.svg`–`30.svg`) plus custom photo support
@@ -170,7 +170,7 @@ Full list of features across the public website, interactive systems, **Mission 
   - Prepared hook for member directory search (currently paused until `/members/` launches)
 - **Light & Dark Theme Toggle** (`theme-carousel.js`)
   - Persistent theme preference across public pages and separate admin theme (`mc_admin_theme`) inside Mission Control
-- **Navigation & Motion System** (`menu.js`, `nav-effects.js`, `polish.js`, `title-transition.js`, `card-tilt.js`, `card-system.js`, `fixes.js`)
+- **Navigation & Motion System** (`menu.js`, `nav-effects.js`, `page-transitions.js`, `title-transition.js`, `card-tilt.js`, `card-system.js`, `fixes.js`)
   - Gliding lens highlight under nav links
   - Scroll-condensing / auto-hiding sticky header with cursor-following light effect
   - Radial Menu button reveal with staggered link animation, backdrop dismiss, and bfcache safety
@@ -195,7 +195,7 @@ Secured by **Supabase Auth + `admin_users` allowlist + PostgreSQL RLS** (client 
 - IST (`Asia/Kolkata`) timezone conversion helpers (`istToIso`, `isoToIst`)
 - On-demand lazy loading of admin screen modules
 
-### Overview & Activity Log (`mc-overview.js`, `mc-extra.js`)
+### Overview & Activity Log (`mc-overview.js`, `mc-settings.js`)
 - Live chapter KPI cards (Published Events, drafts, Certificates Open, team count, blog/resource counts, Easter Egg stats)
 - Actionable **"Needs attention"** queue (events missing registration links, upcoming drafts, past events missing attendance, unconfigured certificates, team members missing photos, draft team profiles)
 - Audit / Activity Log tracking `create`, `update`, `delete`, `check_in`, `sync_registrations`, `import_html_team`, `sync_team`, and `reorder` actions
@@ -241,7 +241,7 @@ Secured by **Supabase Auth + `admin_users` allowlist + PostgreSQL RLS** (client 
 - **In-browser photo cropper & repositioner** (pointer drag + zoom slider, exports `webp` at 0.9 quality) + upload/remove photo
 - **Drag-and-drop reordering** inside departments
 
-### Member Badges & Member Profiles Studio (`mc-extra.js`, `mc-profiles.js`)
+### Member Badges & Member Profiles Studio (`mc-settings.js`, `mc-profiles.js`)
 - **Member Badges**: Create, view, and manage active passcodes unlocking `/member-badge/`
 - **Member Profiles Studio**: Full editor for every member profile (studio-only or synced), 30-avatar picker, 5 skins, bio/skills/workshops editor, section/export visibility toggles, hide/withdraw/delete RPCs (`admin_set_member_hidden`, `admin_delete_member_profile`, `admin_update_member_profile`, `admin_member_overview`), real-time preview, and deep-linking (`?edit=:handle`)
 
@@ -252,13 +252,13 @@ Secured by **Supabase Auth + `admin_users` allowlist + PostgreSQL RLS** (client 
   - **Prizes**: Create, order, and track prize availability/winners
   - **Setup**: Rules text editor & countdown timer configuration (title, IST end time, enable toggle)
 
-### Leaderboard Manager (`mc-extra.js`)
+### Leaderboard Manager (`mc-settings.js`)
 - Create/publish/pause/delete academic periods (`leaderboard_periods`)
 - Manage fixed activity point rules (`point_rules`)
 - Manage separate sponsored-programme leaderboards (`sponsored_leaderboards`)
 - Award community points (with automatic email hashing) and inspect recent point entries
 
-### Site Settings & Backup (`mc-extra.js`)
+### Site Settings & Backup (`mc-settings.js`)
 - **Announcement Bar** editor with live preview and version bump
 - **Official Contact** emails (primary privacy contact + secondary chapter email)
 - **Social Links** manager (6 defaults + add/remove custom platforms with label, URL, icon mark, description, visibility toggle, and display order)
@@ -295,13 +295,13 @@ Secured by **Supabase Auth + `admin_users` allowlist + PostgreSQL RLS** (client 
   - `claim-certificate` — Certificate claim handling
   - `fetch-blog-metadata` — Safe size-limited HTML metadata scraper (with entity decoding & HTTPS URL validation)
   - `purge-expired-certificate-data` — Cron-secret protected cleanup of expired certificate rows & storage objects *(present in repo, not yet deployed live)*
-- **SQL Bootstrap & Sample Scripts**: `FULL_SUPABASE_SETUP.sql`, `SAMPLE_EVENT_SETUP.sql`, `SYNC_PUBLIC_SITE_DATA.sql`, `RUN_IN_SUPABASE_SQL_EDITOR.sql`
+- **SQL Bootstrap & Sample Scripts**: `full-setup.sql`, `sample-event-setup.sql`, `sync-public-site-data.sql`, `run-in-sql-editor.sql`
 
 ### CI & Repository Tooling (`.github/workflows/ci.yml`, `scripts/`)
 - **GitHub Actions CI**: Automated JS syntax checks, broken-link checks, security attribute checks, and asset cache-version consistency checks
 - **Key Scripts**:
-  - `scripts/cache_bust.js` — Consistent `?v=...` cache-busting across HTML files
-  - `scripts/build_profiles.py` — Member profile JSON generator pipeline
-  - `scripts/build_cert_fonts.py` / `scripts/download_cert_fonts.ps1` — Certificate embedded font builder
-  - `scripts/check_supabase_live.py` — Live Supabase health check
-  - `scripts/git_push_helper.py` — Git commit/push helper
+  - `scripts/cache-bust.js` — Consistent `?v=...` cache-busting across HTML files
+  - `scripts/build-profiles.py` — Member profile JSON generator pipeline
+  - `scripts/build-cert-fonts.py` / `scripts/download-cert-fonts.ps1` — Certificate embedded font builder
+  - `scripts/check-supabase-live.py` — Live Supabase health check
+  - `scripts/git-push-helper.py` — Git commit/push helper

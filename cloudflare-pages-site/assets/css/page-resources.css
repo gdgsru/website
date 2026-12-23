@@ -1,4 +1,4 @@
-/* page-perks.css — page-specific styles (requires site-base.css loaded before it) */
+/* page-resources.css — page-specific styles (requires site-base.css loaded before it) */
 .page-perks .page-intro{--page-accent:var(--v8-red)}
 .page-404 .page-intro{--page-accent:#7b8491}
 .page-perks [data-fs]>.fb{gap:8px;margin:0 0 22px}

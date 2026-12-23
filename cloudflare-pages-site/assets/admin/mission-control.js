@@ -1,7 +1,7 @@
 /* Mission Control — private administration for GDG SRU.
  * This file is the shell: sign-in, navigation, routing, the command palette, drawers, dialogs and
  * the helpers every screen shares (exposed as window.MC). Screens load on demand:
- *   mc-overview.js  mc-content.js (events, blog, resources)  mc-team.js  mc-extra.js (leaderboard, settings)
+ *   mc-overview.js  mc-content.js (events, blog, resources)  mc-team.js  mc-settings.js (leaderboard, settings)
  *   certificates-admin.js (attendance, certificates)
  * Access is enforced by Supabase Auth + the admin_users allowlist and row-level security, never by this UI.
  */
@@ -695,13 +695,13 @@
     resources: 'mc-content.js',
     team: 'mc-team.js',
     'community-queue': 'mc-queue.js',
-    pages: 'mc-extra.js',
-    badges: 'mc-extra.js',
-    leaderboard: 'mc-extra.js',
-    announcement: 'mc-extra.js',
+    pages: 'mc-settings.js',
+    badges: 'mc-settings.js',
+    leaderboard: 'mc-settings.js',
+    announcement: 'mc-settings.js',
     access: 'mc-access.js',
-    settings: 'mc-extra.js',
-    audit: 'mc-extra.js',
+    settings: 'mc-settings.js',
+    audit: 'mc-settings.js',
     'easter-eggs': 'mc-easter.js',
     'member-profiles': 'mc-profiles.js'
   };

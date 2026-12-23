@@ -49,7 +49,7 @@ flowchart TD
 | **Event Registration** (`event-register.js`) | Seat bar, Digital Boarding Pass, Registrations Admin | `register_for_event` RPC + `get_event_registration_counts` RPC + `qr-svg.js` + `1280×520` Canvas PNG + `localStorage` |
 | **Event Registrations Admin** (`mc-registrations.js`) | Attendance & Certificates | `admin_check_in_registration` RPC + `sync_registrations_to_attendance` RPC + CSV export |
 | **Auth0 + RBAC** (`mc-auth0.js`, `mc-access.js`) | Mission Control (`/admin/`) | Auth0 PKCE OIDC + `role: 'authenticated'` claim + `admin_whitelist_emails` + `has_perm()` / `is_owner()` + `public.safe_auth_uid()` |
-| **Page/Nav/Menu Visibility** (`mc-extra.js`) | All public pages, `#hd`, `#mo` | `site_settings.page_visibility` → `public_site_settings` → `page-visibility-guard.js` & `config-loader.js` |
+| **Page/Nav/Menu Visibility** (`mc-settings.js`) | All public pages, `#hd`, `#mo` | `site_settings.page_visibility` → `public_site_settings` → `page-visibility-guard.js` & `config-loader.js` |
 | **Blog Series Home Sync** (`mc-content.js`) | Homepage `#home-blogs` & `/blog/` | `site_settings.home_blog_series` → `public_site_settings` → `renderSeriesCard()` (`.bs-spot` hybrid cards) |
 | **Project Showcase** (`projects.js`) | `/projects/` & Event Outcomes | `public_projects` → `GDG16.perk()` Spotlight cards |
 | **Shared CSS Shell** (`site-base.css`) | All 17 public pages + MC Studio | 2,192 common rules precached by `sw.js` (`gdg-sru-v92`); lazy-loaded in `/admin/` Studio only |
@@ -61,13 +61,13 @@ flowchart TD
 | **Blog Posts Studio** (`mc-content.js`) | `/blog/`, Blog Series | `fetch-blog-metadata` Edge Function → `blog_entries` / `blog_series` → `GDG16` cards |
 | **Team Manager** (`mc-team.js`) | `/team/`, Live Card Preview | `team-card-preview.html` iframe (`postMessage`) + WebP cropper upload → Storage → `team_members` |
 | **Easter Egg Hunt Console** (`mc-easter.js`) | `/wheel/` Live Prize Wheel | `easter_egg_wheel_state` + `easter_egg_wheel_stop` / `redraw` / `reset` RPCs + Supabase Realtime channels |
-| **Leaderboard Manager** (`mc-extra.js`) | `/leaderboard/`, Member Profiles | `record_community_activity` RPC (hashes email) → `community_points` → `public_main_leaderboard` view |
+| **Leaderboard Manager** (`mc-settings.js`) | `/leaderboard/`, Member Profiles | `record_community_activity` RPC (hashes email) → `community_points` → `public_main_leaderboard` view |
 | **Member Profiles Studio** (`mc-profiles.js`) | Leaderboard Points, Staged `/u/:handle`, `/api/og/profile` | `admin_member_overview` / `admin_update_member_profile` / `admin_set_member_hidden` / `admin_delete_member_profile` / `record_community_activity` / `get_member_stats` RPCs + `site_settings` (`member_profile_overrides`) |
-| **Member Badges Admin** (`mc-extra.js`) | `/member-badge/` | Active passcode config → unlocks digital badge export |
-| **Site Settings** (`mc-extra.js`) | Every public page (`config-loader.js`) | `site_settings` → `public_site_settings` view (`announcement_bar` w/ versioned `announcement_id`, `social_links`, `contact_email`, `homepage_copy`) |
-| **Overview & Audit Log** (`mc-overview.js`, `mc-extra.js`) | All admin modules | Reads live counts across Events/Team/Blog/Resources/Certs/Easter Eggs + logs `create`/`update`/`delete`/`check_in`/`sync_*`/`reorder` |
+| **Member Badges Admin** (`mc-settings.js`) | `/member-badge/` | Active passcode config → unlocks digital badge export |
+| **Site Settings** (`mc-settings.js`) | Every public page (`config-loader.js`) | `site_settings` → `public_site_settings` view (`announcement_bar` w/ versioned `announcement_id`, `social_links`, `contact_email`, `homepage_copy`) |
+| **Overview & Audit Log** (`mc-overview.js`, `mc-settings.js`) | All admin modules | Reads live counts across Events/Team/Blog/Resources/Certs/Easter Eggs + logs `create`/`update`/`delete`/`check_in`/`sync_*`/`reorder` |
 | **Command Palette** (`command-palette.js`) | All routes, Easter eggs, Member Pass Studio, Admin | Calls `window.gdg.confetti()`, `window.gdg.matrix()`, `window.openMemberPassStudio()`, and route navigation |
-| **Cache Busting & PWA** (`cache_bust.js`, `sw.js`, `pwa.js`) | All HTML entry points & offline browsing | Syncs `?v=` query strings, updates `CACHE_NAME` in `sw.js`, verified by `.github/workflows/ci.yml` |
+| **Cache Busting & PWA** (`cache-bust.js`, `sw.js`, `pwa.js`) | All HTML entry points & offline browsing | Syncs `?v=` query strings, updates `CACHE_NAME` in `sw.js`, verified by `.github/workflows/ci.yml` |
 
 ---
 
@@ -146,7 +146,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    LBAdmin["Mission Control · Leaderboard (mc-extra.js)"] -->|"Award points"| RPC["rpc('record_community_activity')"]
+    LBAdmin["Mission Control · Leaderboard (mc-settings.js)"] -->|"Award points"| RPC["rpc('record_community_activity')"]
     ProfAdmin["Mission Control · Member Profiles (mc-profiles.js)"] -->|"Award points / edit profile"| RPC
     RPC -->|"Hashes email"| Points[("community_points + point_rules")]
     Points --> View["public_main_leaderboard view"]
@@ -162,7 +162,7 @@ flowchart LR
 ### Workflow E — Authentic Live Previews (Admin ↔ Public Component Reuse)
 
 There are **two** live preview bridges so organizers see exactly what students see:
-1. **In-page `GDG16` preview (`mc-content.js`):** Events, Blog Series, Blog Posts, and Resources share the exact same `card-system.js` (`GDG16`) renderer and public stylesheets (`page-events.css`, `page-blogs.css`, `page-perks.css`).
+1. **In-page `GDG16` preview (`mc-content.js`):** Events, Blog Series, Blog Posts, and Resources share the exact same `card-system.js` (`GDG16`) renderer and public stylesheets (`page-events.css`, `page-blogs.css`, `page-resources.css`).
 2. **Iframe `postMessage` preview (`mc-team.js`):** Team Member editor embeds `/team-card-preview.html` (permitted by `X-Frame-Options: SAMEORIGIN` and `frame-src 'self'` in `_headers`). The iframe sends `card-preview-ready` and `card-preview-height`, and `mc-team.js` streams live edits into it after cropping photos to WebP in-browser.
 
 ---
@@ -171,7 +171,7 @@ There are **two** live preview bridges so organizers see exactly what students s
 
 ```mermaid
 flowchart LR
-    Settings["Mission Control · Settings (mc-extra.js)"] -->|"Upsert JSON"| DB[("site_settings")]
+    Settings["Mission Control · Settings (mc-settings.js)"] -->|"Upsert JSON"| DB[("site_settings")]
     DB --> View["public_site_settings (security_invoker = true)"]
     View --> Loader["config-loader.js (60s TTL cache)"]
     Loader --> Bar["Announcement Bar (auto-bumped announcement_id overrides dismiss)"]
@@ -187,7 +187,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    Edit["Code / Asset Changes"] --> Bust["node scripts/cache_bust.js <ver>"]
+    Edit["Code / Asset Changes"] --> Bust["node scripts/cache-bust.js <ver>"]
     Bust --> HTML["Updates ?v= across HTML files"]
     Bust --> SW["Bumps CACHE_NAME in sw.js"]
     HTML & SW --> CI[".github/workflows/ci.yml (syntax, links, security attrs, version sync)"]

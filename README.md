@@ -58,8 +58,8 @@ supabase/
   migrations/            23 ordered SQL schema, RLS & security migrations (source of truth)
   functions/             Supabase Edge Functions (claim-certificate, fetch-blog-metadata, purge-expired-certificate-data)
   README.md              Database setup & migration guide
-scripts/                 Reusable utilities (build_profiles.py, build_cert_fonts.py, cache_bust.js, git_push_helper.py, check_supabase_live.py, test_live_suite.py)
-docs/                    AUTH0_SETUP.md, FEATURES.md, MEMBER_PASS_GUIDE.md, WORKFLOWS_AND_ARCHITECTURE.md
+scripts/                 Reusable utilities (build-profiles.py, build-cert-fonts.py, cache-bust.js, git-push-helper.py, check-supabase-live.py, test-live-suite.py)
+docs/                    auth0-setup.md, features.md, member-pass-guide.md, workflows-and-architecture.md
 worker.js                Cloudflare Worker for dynamic SVG OG images & bot meta injection
 .github/                 CI workflow, PR template, and issue templates
 ```
@@ -67,18 +67,18 @@ worker.js                Cloudflare Worker for dynamic SVG OG images & bot meta 
 ## Documentation
 - **Production Setup & Deployment:** [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)
 - **System Architecture & ERD:** [ARCHITECTURE.md](ARCHITECTURE.md)
-- **Connected Workflows:** [docs/WORKFLOWS_AND_ARCHITECTURE.md](docs/WORKFLOWS_AND_ARCHITECTURE.md)
-- **Complete Feature Inventory:** [docs/FEATURES.md](docs/FEATURES.md)
+- **Connected Workflows:** [docs/workflows-and-architecture.md](docs/workflows-and-architecture.md)
+- **Complete Feature Inventory:** [docs/features.md](docs/features.md)
 - **Project Context & Conventions:** [CLAUDE.md](CLAUDE.md)
-- **Auth0 & Mission Control Setup:** [docs/AUTH0_SETUP.md](docs/AUTH0_SETUP.md)
-- **Member Pass Pipeline:** [docs/MEMBER_PASS_GUIDE.md](docs/MEMBER_PASS_GUIDE.md)
+- **Auth0 & Mission Control Setup:** [docs/auth0-setup.md](docs/auth0-setup.md)
+- **Member Pass Pipeline:** [docs/member-pass-guide.md](docs/member-pass-guide.md)
 - **Database & Migrations:** [supabase/README.md](supabase/README.md)
 - **Contributing Guide:** [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Quick Checks
 ```bash
 # Cache-bust JS/CSS asset tags consistently across all HTML files
-node scripts/cache_bust.js 20261222-1
+node scripts/cache-bust.js 20261222-1
 
 # Syntax check worker & service worker
 node --check worker.js

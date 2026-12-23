@@ -21,7 +21,7 @@ def load_public_config():
     return m_url.group(1).rstrip('/'), m_key.group(1)
 
 
-with open('supabase/FULL_SUPABASE_SETUP.sql', 'r', encoding='utf-8') as f:
+with open('supabase/full-setup.sql', 'r', encoding='utf-8') as f:
     text = f.read()
 
 tables = re.findall(r'CREATE TABLE (?:IF NOT EXISTS )?public\.([a-zA-Z0-9_]+)', text, re.IGNORECASE)

@@ -4,7 +4,7 @@ window.SUPABASE_URL = "https://isfhqbytrbilceqddnll.supabase.co";
 window.SUPABASE_ANON_KEY = "sb_publishable_PcPHXjghyj7QuRkvMkLKCQ_drxZXhyb";
 
 // Auth0 Third-Party Auth configuration for Mission Control (/admin/).
-// Public SPA values only (never place a Client Secret here; see docs/AUTH0_SETUP.md).
+// Public SPA values only (never place a Client Secret here; see docs/auth0-setup.md).
 window.AUTH0_DOMAIN = "dev-nseavgymbqm1nddx.us.auth0.com";
 window.AUTH0_CLIENT_ID = "4czX725lnwWkfZeOjz5ccd42G2h82nVN";
 window.AUTH0_AUDIENCE = "";   // leave blank to use Auth0 ID token with Supabase Third-Party Auth

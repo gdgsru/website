@@ -4,7 +4,7 @@ Everything here mirrors your repo layout. Copy folders over the repo root (the t
 
 | File | What it is |
 |---|---|
-| `scripts/build_profiles.py` | Offline generator. CSV in, static JSON out, plus a private SQL seed |
+| `scripts/build-profiles.py` | Offline generator. CSV in, static JSON out, plus a private SQL seed |
 | `supabase/migrations/20261027120000_member_profiles.sql` | Private `member_profiles` table + public `get_member_stats(handle)` RPC |
 | `supabase/migrations/20261028090000_member_profiles_admin.sql` | **Run second.** Adds the `hidden` flag, makes the public RPC hidden-aware, adds 3 admin-only RPCs |
 | `cloudflare-pages-site/assets/admin/mc-profiles.js` | Mission Control tab: **Member profiles** |
@@ -24,7 +24,7 @@ Everything here mirrors your repo layout. Copy folders over the repo root (the t
 
 ## Every time you onboard a batch
 1. In the Google Sheet, set `Approved = TRUE` for members whose workshop attendance you verified. Export as CSV to `verified_responses.csv`.
-2. `python scripts/build_profiles.py verified_responses.csv` (add `--dayfirst` if your sheet dates are DD/MM/YYYY).
+2. `python scripts/build-profiles.py verified_responses.csv` (add `--dayfirst` if your sheet dates are DD/MM/YYYY).
 3. Fix any username collisions it prints (edit the handle in the sheet, re-run). Colliding students are held back, not guessed.
 4. Paste `build/members_seed.sql` into the Supabase SQL Editor and run it. It mirrors the sheet (adds, updates, removes) and keeps each member's **hidden** setting. An empty export produces a no-op file, never a wipe.
 5. `git add cloudflare-pages-site/data && git commit && git push`. Cloudflare Pages deploys.
@@ -36,7 +36,7 @@ Sidebar: *Certificates & passes -> Member profiles*. It lists every pass with li
 - **Live**: published and connected to the database.
 - **Hidden**: the pass page says "This pass isn't available" and no points or certificates are returned. Instant, no rebuild. Unhide at any time.
 - **Not in database**: published but missing from the seed. Run the newest `members_seed.sql`.
-- **Not published**: in the database but no profile file. Re-run `build_profiles.py` and push.
+- **Not published**: in the database but no profile file. Re-run `build-profiles.py` and push.
 
 Also: search, filters, copy link, remove from database, CSV download. Hide/unhide/remove are logged in the Activity log. Everything is checked server-side with `is_admin()`.
 

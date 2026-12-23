@@ -5,10 +5,10 @@ This folder holds the schema, Row Level Security (RLS) policies, RPC functions, 
 ## Folder Contents
 - **`migrations/`** — **23** ordered, timestamped SQL migrations (source of truth). Run new migrations in chronological order inside **Supabase → SQL Editor**.
 - **`functions/`** — Supabase Edge Functions (`claim-certificate`, `fetch-blog-metadata`, `purge-expired-certificate-data`).
-- **`FULL_SUPABASE_SETUP.sql`** — Bootstrap script for a brand-new Supabase project (apply newer migrations in `migrations/` afterward).
-- **`RUN_IN_SUPABASE_SQL_EDITOR.sql`** — Consolidated historical helper snapshot.
-- **`SAMPLE_EVENT_SETUP.sql`** — Optional sample workshop + registration schema helper.
-- **`SYNC_PUBLIC_SITE_DATA.sql`** — Optional content sync helper for seeding public defaults.
+- **`full-setup.sql`** — Bootstrap script for a brand-new Supabase project (apply newer migrations in `migrations/` afterward).
+- **`run-in-sql-editor.sql`** — Consolidated historical helper snapshot.
+- **`sample-event-setup.sql`** — Optional sample workshop + registration schema helper.
+- **`sync-public-site-data.sql`** — Optional content sync helper for seeding public defaults.
 
 ## Key Security & Auth0 Rules
 - All `public` tables enforce **Row Level Security (RLS)**.

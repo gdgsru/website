@@ -210,7 +210,7 @@
       projects: '/assets/css/page-events.css?v=20261221-p2',
       blog: '/assets/css/page-blogs.css?v=20261221-p2',
       'blog-series': '/assets/css/page-blogs.css?v=20261221-p2',
-      resources: '/assets/css/page-perks.css?v=20261221-p2'
+      resources: '/assets/css/page-resources.css?v=20261221-p2'
     };
     const href = map[cfgKey];
     if (!href) return;

@@ -1,5 +1,5 @@
 // Cache-bust script and CSS asset tags consistently across all HTML pages.
-// Usage: node scripts/cache_bust.js [version-tag]
+// Usage: node scripts/cache-bust.js [version-tag]
 const fs = require('fs');
 const path = require('path');
 

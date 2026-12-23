@@ -53,13 +53,13 @@ This document provides architecture, conventions, and operational context for **
 │   └── _redirects / _headers  # Cloudflare Pages routing & security headers
 │
 ├── supabase/
-│   ├── FULL_SUPABASE_SETUP.sql # Bootstrap script for fresh projects only
+│   ├── full-setup.sql # Bootstrap script for fresh projects only
 │   ├── migrations/             # 23 sequential timestamped SQL migrations (source of truth)
 │   ├── functions/              # claim-certificate, fetch-blog-metadata, purge-expired-certificate-data
 │   └── README.md               # Migration & RLS notes
 │
-├── scripts/                    # Reusable utilities (build_profiles.py, build_cert_fonts.py, cache_bust.js, git_push_helper.py, check_supabase_live.py, test_live_suite.py)
-└── docs/                       # AUTH0_SETUP.md, FEATURES.md, MEMBER_PASS_GUIDE.md, WORKFLOWS_AND_ARCHITECTURE.md
+├── scripts/                    # Reusable utilities (build-profiles.py, build-cert-fonts.py, cache-bust.js, git-push-helper.py, check-supabase-live.py, test-live-suite.py)
+└── docs/                       # auth0-setup.md, features.md, member-pass-guide.md, workflows-and-architecture.md
 ```
 
 ---
