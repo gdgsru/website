@@ -1870,7 +1870,7 @@
   }
   function blogPostHref(b) {
     const slug = String(b.slug || '').trim() || String(b.id || '').trim() || String(b.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    return `/blog/post.html?slug=${encodeURIComponent(slug)}`;
+    return `/post.html?slug=${encodeURIComponent(slug)}`;
   }
   function blogReadMeta(b) {
     if (b.reading_time_min) return `${Number(b.reading_time_min)} min read →`;
@@ -1993,7 +1993,7 @@
       let s = url.searchParams.get('series') || url.searchParams.get('slug');
       if (!s) {
         const m = location.pathname.match(/\/blog\/(?:series\/)?([^/]+)\/?$/);
-        if (m && m[1] && m[1] !== 'blog') s = decodeURIComponent(m[1]);
+        if (m && m[1] && !['blog', 'post', 'post.html', 'read', 'series'].includes(m[1].toLowerCase())) s = decodeURIComponent(m[1]);
       }
       return s ? s.toLowerCase() : null;
     }

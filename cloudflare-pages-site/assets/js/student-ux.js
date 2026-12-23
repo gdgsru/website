@@ -997,7 +997,7 @@
           wrap.className = 'sux-team-work';
           wrap.innerHTML = `<span class="sux-team-work-label">Talks &amp; Stories</span>` +
             talks.map((t) => `<a href="/event.html?slug=${encodeURIComponent(t.slug)}">Workshop: ${esc(t.title)}</a>`).join('') +
-            posts.map((p) => `<a href="/blog/post.html?slug=${encodeURIComponent(p.slug || p.id || p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}">Story: ${esc(p.title)}</a>`).join('');
+            posts.map((p) => `<a href="/post.html?slug=${encodeURIComponent(p.slug || p.id || p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}">Story: ${esc(p.title)}</a>`).join('');
           back.appendChild(wrap);
         });
       };

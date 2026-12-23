@@ -77,7 +77,7 @@ This platform was built transparently with heavy AI collaboration (Antigravity, 
 
 ## What We'd Improve Next
 
-Moving our blog natively onto `/blog/post.html` was a big step away from bouncing readers off-site. Next up on the roadmap: tightening Content Security Policy headers further, automated smoke tests in CI, and richer post-event outcome pages for every completed workshop.
+Moving our blog natively onto `/post.html` was a big step away from bouncing readers off-site. Next up on the roadmap: tightening Content Security Policy headers further, automated smoke tests in CI, and richer post-event outcome pages for every completed workshop.
 
 If you're a student at SR University and want to contribute—writing code, docs, or your first story—check out the [GitHub org](https://github.com/gdgsru) or tap **Write a Blog** on the Blog page.$gdgmd$
   ),

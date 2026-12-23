@@ -476,7 +476,7 @@
           image: form.elements.image_url?.value || '',
           tag: seriesObj ? seriesObj.title : (form.elements.category?.value || 'Article'),
           author: form.elements.author?.value || 'GDG SRU',
-          href: slugVal ? `/blog/post.html?slug=${encodeURIComponent(slugVal)}` : '#',
+          href: slugVal ? `/post.html?slug=${encodeURIComponent(slugVal)}` : '#',
           key: (seriesObj && seriesObj.color) || 'b',
           external: false,
           meta: minsVal ? `${minsVal} min read →` : 'Read story →'
@@ -1286,7 +1286,7 @@
     newLabel: 'New blog post', empty: 'No posts yet. Write your first native article or paste a link to import metadata.',
     fields: [
       { key: 'title', label: 'Article title', required: true, full: true },
-      { key: 'slug', label: 'URL slug (auto-generated from title)', placeholder: 'e.g. building-rag-with-gemini', help: 'Opens natively at /blog/post.html?slug=...' },
+      { key: 'slug', label: 'URL slug (auto-generated from title)', placeholder: 'e.g. building-rag-with-gemini', help: 'Opens natively at /post.html?slug=...' },
       { key: 'author', label: 'Author' },
       { key: 'category', label: 'Category' },
       { key: 'series_id', label: 'Parent Series', type: 'select', nullable: true, help: 'Select the parent series this article belongs to.', options: (current) => seriesOptions(current) },
@@ -1304,7 +1304,7 @@
       const sTag = sObj ? `<span class="tag ${sObj.color ? ({b:'blue',g:'green',y:'yellow',r:'red'}[sObj.color]||'blue') : 'blue'}">↳ ${esc(sObj.title)}</span>` : '<span class="tag">Standalone</span>';
       const modeTag = r.body_md ? '<span class="tag green">Native article</span>' : (safeUrl(r.external_url) ? '<span class="tag">External link</span>' : '');
       const readSlug = r.slug || r.id;
-      return `<li class="mc-item">${safeUrl(r.image_url) ? `<div class="mc-item-thumb"><img src="${esc(safeUrl(r.image_url))}" alt="" loading="lazy"></div>` : ''}<div class="mc-item-main"><b>${esc(r.title)}</b><small>${esc(r.author || 'No author')} · ${esc(r.category || 'No category')}</small><span class="mc-tags">${sTag}${modeTag}${r.featured ? '<span class="tag">Featured</span>' : ''}<span class="status s-${esc(r.status)}">${esc(r.status)}</span></span></div><div class="mc-item-actions"><button type="button" class="button-outline" data-edit="${esc(r.id)}">${icon('edit')}Edit</button>${r.status === 'published' ? `<a class="mc-icon-btn" href="/blog/post.html?slug=${esc(encodeURIComponent(readSlug))}" target="_blank" rel="noopener" aria-label="Read on site" title="Read on GDG SRU">${icon('ext')}</a>` : ''}</div></li>`;
+      return `<li class="mc-item">${safeUrl(r.image_url) ? `<div class="mc-item-thumb"><img src="${esc(safeUrl(r.image_url))}" alt="" loading="lazy"></div>` : ''}<div class="mc-item-main"><b>${esc(r.title)}</b><small>${esc(r.author || 'No author')} · ${esc(r.category || 'No category')}</small><span class="mc-tags">${sTag}${modeTag}${r.featured ? '<span class="tag">Featured</span>' : ''}<span class="status s-${esc(r.status)}">${esc(r.status)}</span></span></div><div class="mc-item-actions"><button type="button" class="button-outline" data-edit="${esc(r.id)}">${icon('edit')}Edit</button>${r.status === 'published' ? `<a class="mc-icon-btn" href="/post.html?slug=${esc(encodeURIComponent(readSlug))}" target="_blank" rel="noopener" aria-label="Read on site" title="Read on GDG SRU">${icon('ext')}</a>` : ''}</div></li>`;
     },
     validate: (f) => {
       const hasBody = !!String(f.body_md || '').trim();

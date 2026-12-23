@@ -1,4 +1,4 @@
-/* GDG SRU · Native Editorial Blog Reader (/blog/post.html?slug=...)
+/* GDG SRU · Native Editorial Blog Reader (/post.html?slug=...)
  * Renders full Markdown blog articles directly on GDG SRU with strict XSS escaping,
  * auto Table of Contents, code copy buttons, reading progress bar, prev/next series links,
  * and graceful fallback for legacy external-only posts.
@@ -112,7 +112,7 @@ This platform was built transparently with heavy AI collaboration (Antigravity, 
 
 ## What We'd Improve Next
 
-Moving our blog natively onto \`/blog/post.html\` was a big step away from bouncing readers off-site. Next up on the roadmap: tightening Content Security Policy headers further, automated smoke tests in CI, and richer post-event outcome pages for every completed workshop.
+Moving our blog natively onto \`/post.html\` was a big step away from bouncing readers off-site. Next up on the roadmap: tightening Content Security Policy headers further, automated smoke tests in CI, and richer post-event outcome pages for every completed workshop.
 
 If you're a student at SR University and want to contribute—writing code, docs, or your first story—check out the [GitHub org](https://github.com/gdgsru) or tap **Write a Blog** on the Blog page.`
     },
@@ -422,7 +422,7 @@ Next time you're standing in line before a workshop, try toggling airplane mode�
   }
 
   const postSlug = (p) => p.slug || p.id || slugify(p.title);
-  const postHref = (p) => `/blog/post.html?slug=${encodeURIComponent(postSlug(p))}`;
+  const postHref = (p) => `/post.html?slug=${encodeURIComponent(postSlug(p))}`;
 
   function renderEmpty(main, title, desc) {
     main.innerHTML = `<div class="br-shell"><div class="br-empty">
