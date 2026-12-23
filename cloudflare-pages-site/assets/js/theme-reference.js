@@ -8,14 +8,6 @@ const SH={
  spark:'<svg viewBox="0 0 64 64"><path fill="#8ab4f8" d="M32 4C34 22 42 30 60 32 42 34 34 42 32 60 30 42 22 34 4 32 22 30 30 22 32 4Z"/></svg>'
 };
 
-function navLine(){
- const h=document.getElementById("hd");
- if(!h||h.querySelector(".gdg-nav-line"))return;
- const l=document.createElement("i");l.className="gdg-nav-line";h.appendChild(l);
- const f=()=>{const m=document.documentElement.scrollHeight-innerHeight;l.style.setProperty("--p",m>0?Math.min(1,scrollY/m):0)};
- addEventListener("scroll",f,{passive:true});requestAnimationFrame(f);
-}
-
 function dots(cv){
  const W=980,H=250,S=6,dpr=Math.min(devicePixelRatio||1,2);
  const off=document.createElement("canvas");off.width=W;off.height=H;
@@ -83,7 +75,7 @@ function hero(){
  h.after(tk);
 }
 
-function run(){navLine();hero()}
+function run(){hero()}
 const app=document.getElementById("app");
 if(app)new MutationObserver(run).observe(app,{childList:true});
 document.addEventListener("DOMContentLoaded",run);
