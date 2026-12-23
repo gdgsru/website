@@ -1,0 +1,884 @@
+/* GDG SRU · Student & Visitor UX Progressive Enhancement Layer
+ * Clean standalone stylesheet — zero :not(#_) hacks, full light & dark theme parity.
+ * Does NOT touch homepage startup intro (#gi) or legacy header rules.
+ */
+
+:root {
+  --sux-bg: rgba(255, 255, 255, 0.92);
+  --sux-bg-soft: rgba(15, 23, 42, 0.04);
+  --sux-card: #ffffff;
+  --sux-ink: #111827;
+  --sux-mut: #4b5563;
+  --sux-line: rgba(17, 24, 39, 0.12);
+  --sux-line-strong: rgba(17, 24, 39, 0.22);
+  --sux-blue: #1557b0;
+  --sux-blue-soft: rgba(21, 87, 176, 0.1);
+  --sux-green: #137333;
+  --sux-green-soft: rgba(19, 115, 51, 0.11);
+  --sux-amber: #b06000;
+  --sux-amber-soft: rgba(249, 171, 0, 0.16);
+  --sux-red: #b3261e;
+  --sux-red-soft: rgba(217, 48, 37, 0.1);
+  --sux-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+  --sux-radius: 16px;
+}
+
+html[data-theme="dark"] {
+  --sux-bg: rgba(18, 20, 26, 0.94);
+  --sux-bg-soft: rgba(255, 255, 255, 0.06);
+  --sux-card: #161922;
+  --sux-ink: #f3f4f6;
+  --sux-mut: #9ca3af;
+  --sux-line: rgba(255, 255, 255, 0.12);
+  --sux-line-strong: rgba(255, 255, 255, 0.24);
+  --sux-blue: #8ab4f8;
+  --sux-blue-soft: rgba(138, 180, 248, 0.15);
+  --sux-green: #81c995;
+  --sux-green-soft: rgba(129, 201, 149, 0.16);
+  --sux-amber: #fdd663;
+  --sux-amber-soft: rgba(253, 214, 99, 0.16);
+  --sux-red: #f28b82;
+  --sux-red-soft: rgba(242, 139, 130, 0.16);
+  --sux-shadow: 0 16px 40px rgba(0, 0, 0, 0.48);
+}
+
+/* ---------- #6 Lightweight Static Skeleton (replaced instantly by app.js) ---------- */
+.sux-skel {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 112px 24px 64px;
+  display: grid;
+  gap: 18px;
+}
+.sux-skel-bar,
+.sux-skel-card {
+  background: linear-gradient(90deg, var(--sux-bg-soft) 0%, var(--sux-line) 50%, var(--sux-bg-soft) 100%);
+  background-size: 220% 100%;
+  border-radius: 12px;
+  animation: suxShimmer 1.4s ease-in-out infinite;
+}
+.sux-skel-kicker { width: 140px; height: 14px; border-radius: 999px; }
+.sux-skel-title { width: min(520px, 78%); height: 42px; }
+.sux-skel-lead { width: min(640px, 92%); height: 18px; }
+.sux-skel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+.sux-skel-card { height: 180px; border-radius: 18px; }
+@keyframes suxShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -20% 0; }
+}
+
+/* ---------- Shared Section & Card Primitives ---------- */
+.sux-section {
+  max-width: min(1240px, calc(100% - 32px));
+  margin: 28px auto;
+  padding: 24px;
+  scroll-margin-top: 96px;
+  border: 1px solid var(--sux-line);
+  border-radius: var(--sux-radius);
+  background: var(--sux-card);
+  color: var(--sux-ink);
+  box-sizing: border-box;
+  font-family: var(--f-sans, "Google Sans Flex", system-ui, sans-serif);
+}
+.sux-section *,
+.sux-section *::before,
+.sux-section *::after {
+  box-sizing: border-box;
+}
+.sux-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px 20px;
+  margin-bottom: 18px;
+}
+.sux-kicker {
+  display: inline-block;
+  font: 600 11px/1 var(--f-mono, monospace);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sux-blue);
+  margin-bottom: 8px;
+}
+main#app .sux-section .sux-head h2,
+main#app .sux-section h2 {
+  margin: 0;
+  font-family: var(--f-sans, "Google Sans Flex", system-ui, sans-serif);
+  font-size: clamp(22px, 2.2vw, 28px);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--sux-ink);
+  letter-spacing: -0.02em;
+}
+main#app .sux-section .sux-step-card h3,
+main#app .sux-section .sux-track-card h3 {
+  font-family: var(--f-sans, "Google Sans Flex", system-ui, sans-serif);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.sux-head p,
+.sux-sub {
+  margin: 6px 0 0;
+  color: var(--sux-mut);
+  font-size: 14.5px;
+  line-height: 1.55;
+  max-width: 66ch;
+}
+
+.sux-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--sux-line-strong);
+  background: var(--sux-card);
+  color: var(--sux-ink);
+  font: 600 13.5px/1.2 var(--f-sans, system-ui, sans-serif);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+.sux-btn:hover {
+  border-color: var(--sux-blue);
+  color: var(--sux-blue);
+  background: var(--sux-blue-soft);
+}
+.sux-btn:focus-visible,
+.sux-chip-btn:focus-visible,
+.sux-link-btn:focus-visible,
+.sux-faq summary:focus-visible {
+  outline: 2.5px solid var(--sux-blue);
+  outline-offset: 2px;
+}
+.sux-btn-primary {
+  background: var(--sux-blue);
+  border-color: var(--sux-blue);
+  color: #ffffff;
+}
+html[data-theme="dark"] .sux-btn-primary {
+  background: #8ab4f8;
+  border-color: #8ab4f8;
+  color: #0b1020;
+}
+.sux-btn-primary:hover {
+  filter: brightness(0.95);
+  color: #ffffff;
+  background: var(--sux-blue);
+}
+html[data-theme="dark"] .sux-btn-primary:hover {
+  color: #0b1020;
+  background: #a5c6fa;
+}
+.sux-btn-sm {
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+.sux-btn-danger {
+  color: var(--sux-red);
+  border-color: rgba(217, 48, 37, 0.35);
+}
+.sux-btn-danger:hover {
+  background: var(--sux-red-soft);
+  border-color: var(--sux-red);
+  color: var(--sux-red);
+}
+.sux-btn[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ---------- #21 Privacy Note ---------- */
+.sux-privacy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--sux-line);
+  background: var(--sux-bg-soft);
+  color: var(--sux-mut);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.sux-privacy-note a {
+  color: var(--sux-blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------- #2 Live Seat Badge + Waitlist ---------- */
+.sux-seat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font: 600 11.5px/1.2 var(--f-sans, system-ui, sans-serif);
+  background: var(--sux-green-soft);
+  color: var(--sux-green);
+  border: 1px solid transparent;
+  margin: 6px 0 2px;
+}
+.sux-seat-badge i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.sux-seat-badge.is-low {
+  background: var(--sux-amber-soft);
+  color: var(--sux-amber);
+}
+.sux-seat-badge.is-full {
+  background: var(--sux-red-soft);
+  color: var(--sux-red);
+}
+.reg-waitlist-box {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--sux-line);
+  background: var(--sux-bg-soft);
+  display: grid;
+  gap: 12px;
+}
+.reg-waitlist-box h4 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--sux-ink);
+}
+.reg-waitlist-box p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--sux-mut);
+}
+
+/* ---------- #3 Offline-Ready Pass Badge & Clear Device Button ---------- */
+.sux-offline-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--sux-line);
+  background: var(--sux-card);
+  font-size: 12.5px;
+  color: var(--sux-mut);
+}
+.sux-offline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sux-green-soft);
+  color: var(--sux-green);
+  font-weight: 600;
+  font-size: 12px;
+}
+.sux-clear-pass {
+  border: 1px solid rgba(217, 48, 37, 0.35);
+  background: transparent;
+  color: var(--sux-red);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font: 600 12px/1.2 var(--f-sans, system-ui, sans-serif);
+  cursor: pointer;
+}
+.sux-clear-pass:hover {
+  background: var(--sux-red-soft);
+}
+
+/* ---------- #5 Prerequisites & What to Bring ---------- */
+.sux-prereq-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.sux-prereq-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--sux-bg-soft);
+  border: 1px solid var(--sux-line);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.sux-prereq-item b {
+  display: block;
+  font-size: 13px;
+  color: var(--sux-ink);
+  margin-bottom: 2px;
+}
+.sux-prereq-item span {
+  color: var(--sux-mut);
+}
+.sux-prereq-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sux-blue-soft);
+  color: var(--sux-blue);
+  font-size: 13px;
+}
+
+/* ---------- #9 Mobile Sticky RSVP Bar ---------- */
+.sux-sticky-rsvp {
+  display: none;
+}
+@media (max-width: 768px) {
+  .sux-sticky-rsvp {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 950;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px 10px 16px;
+    border-radius: 16px;
+    border: 1px solid var(--sux-line-strong);
+    background: var(--sux-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--sux-shadow);
+    color: var(--sux-ink);
+  }
+  .sux-sticky-rsvp-copy {
+    min-width: 0;
+  }
+  .sux-sticky-rsvp-copy b {
+    display: block;
+    font-size: 13.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sux-sticky-rsvp-copy span {
+    display: block;
+    font-size: 11.5px;
+    color: var(--sux-mut);
+  }
+  body.has-sux-sticky-rsvp {
+    padding-bottom: 84px;
+  }
+}
+
+/* ---------- #7 Start Here 3-Step Strip ---------- */
+.sux-start-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+}
+.sux-step-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--sux-line);
+  background: var(--sux-bg-soft);
+}
+.sux-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sux-blue);
+  color: #ffffff;
+  font: 700 12.5px/1 var(--f-mono, monospace);
+}
+html[data-theme="dark"] .sux-step-num {
+  background: #8ab4f8;
+  color: #0b1020;
+}
+.sux-step-card h3 {
+  margin: 4px 0 0;
+  font-size: 16px;
+  color: var(--sux-ink);
+}
+.sux-step-card p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--sux-mut);
+  flex: 1;
+}
+.sux-step-card a {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+/* ---------- #8 Interactive FAQ Accordion ---------- */
+.sux-faq {
+  display: grid;
+  gap: 10px;
+}
+.sux-faq details {
+  border: 1px solid var(--sux-line);
+  border-radius: 12px;
+  background: var(--sux-bg-soft);
+  padding: 0 16px;
+}
+.sux-faq details[open] {
+  background: var(--sux-card);
+  border-color: var(--sux-line-strong);
+}
+.sux-faq summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 14px 0;
+  font-weight: 600;
+  font-size: 14.5px;
+  color: var(--sux-ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sux-faq summary::-webkit-details-marker { display: none; }
+.sux-faq summary::after {
+  content: "+";
+  font: 600 18px/1 var(--f-mono, monospace);
+  color: var(--sux-blue);
+  flex: none;
+}
+.sux-faq details[open] summary::after {
+  content: "−";
+}
+.sux-faq details p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--sux-mut);
+}
+
+/* ---------- #10 Learning Tracks ---------- */
+.sux-tracks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+.sux-track-card {
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--sux-line);
+  background: var(--sux-bg-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sux-track-level {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font: 700 11px/1.2 var(--f-mono, monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.sux-track-level.is-beg { background: var(--sux-green-soft); color: var(--sux-green); }
+.sux-track-level.is-int { background: var(--sux-blue-soft); color: var(--sux-blue); }
+.sux-track-level.is-adv { background: var(--sux-amber-soft); color: var(--sux-amber); }
+.sux-track-card h3 { margin: 2px 0 0; font-size: 16.5px; color: var(--sux-ink); }
+.sux-track-card ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--sux-mut);
+}
+.sux-track-card a {
+  color: var(--sux-blue);
+  text-decoration: none;
+  font-weight: 500;
+}
+.sux-track-card a:hover { text-decoration: underline; }
+
+/* ---------- #11 & #13 Compact Resource / Card Action Bar & Bookmarks ---------- */
+.sux-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.sux-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--sux-line);
+  background: var(--sux-card);
+  color: var(--sux-mut);
+  font: 600 11.5px/1.2 var(--f-sans, system-ui, sans-serif);
+  cursor: pointer;
+}
+.sux-chip-btn:hover {
+  border-color: var(--sux-blue);
+  color: var(--sux-blue);
+}
+.sux-chip-btn.is-saved {
+  background: var(--sux-blue-soft);
+  border-color: var(--sux-blue);
+  color: var(--sux-blue);
+}
+.sux-saved-fab {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 940;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--sux-line-strong);
+  background: var(--sux-bg);
+  color: var(--sux-ink);
+  font: 600 13px/1 var(--f-sans, system-ui, sans-serif);
+  box-shadow: var(--sux-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  cursor: pointer;
+}
+.sux-saved-fab:hover {
+  border-color: var(--sux-blue);
+  color: var(--sux-blue);
+}
+.sux-saved-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--sux-blue);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+html[data-theme="dark"] .sux-saved-count {
+  background: #8ab4f8;
+  color: #0b1020;
+}
+@media (max-width: 768px) {
+  body.has-sux-sticky-rsvp .sux-saved-fab {
+    bottom: 84px;
+  }
+}
+
+/* ---------- Modal & Drawer ---------- */
+.sux-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  background: rgba(9, 12, 20, 0.58);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.sux-modal {
+  width: min(560px, 100%);
+  max-height: 90svh;
+  overflow: auto;
+  background: var(--sux-card);
+  color: var(--sux-ink);
+  border: 1px solid var(--sux-line-strong);
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: var(--sux-shadow);
+}
+.sux-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.sux-modal-head h3 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--sux-ink);
+}
+.sux-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--sux-line);
+  background: transparent;
+  color: var(--sux-ink);
+  font-size: 16px;
+  cursor: pointer;
+  flex: none;
+}
+.sux-close:hover { background: var(--sux-bg-soft); }
+
+.sux-form {
+  display: grid;
+  gap: 12px;
+}
+.sux-form label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sux-ink);
+}
+.sux-form input,
+.sux-form select,
+.sux-form textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--sux-line-strong);
+  background: var(--sux-bg-soft);
+  color: var(--sux-ink);
+  font: 400 14px/1.4 var(--f-sans, system-ui, sans-serif);
+}
+.sux-form textarea { min-height: 88px; resize: vertical; }
+.sux-form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.sux-status {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.sux-status.ok { background: var(--sux-green-soft); color: var(--sux-green); }
+.sux-status.err { background: var(--sux-red-soft); color: var(--sux-red); }
+
+/* ---------- Saved bookmarks list ---------- */
+.sux-saved-list {
+  display: grid;
+  gap: 10px;
+}
+.sux-saved-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--sux-line);
+  background: var(--sux-bg-soft);
+}
+.sux-saved-item a {
+  color: var(--sux-ink);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+}
+.sux-saved-item a:hover { color: var(--sux-blue); }
+.sux-saved-item small {
+  display: block;
+  color: var(--sux-mut);
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+/* ---------- #15 Certificate Status Steps ---------- */
+.sux-cert-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.sux-cert-step {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--sux-line);
+  background: var(--sux-bg-soft);
+}
+.sux-cert-step b {
+  display: block;
+  font-size: 13px;
+  color: var(--sux-ink);
+  margin-bottom: 2px;
+}
+.sux-cert-step span {
+  font-size: 12.5px;
+  color: var(--sux-mut);
+  line-height: 1.4;
+}
+
+/* ---------- #16 Leaderboard Rules Table ---------- */
+.sux-rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.sux-rules-table th,
+.sux-rules-table td {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--sux-line);
+}
+.sux-rules-table th {
+  font: 600 11.5px/1.2 var(--f-mono, monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--sux-mut);
+}
+.sux-rules-pts {
+  font-weight: 700;
+  color: var(--sux-blue);
+  white-space: nowrap;
+}
+
+/* ---------- #17 Team Card Talks & Stories Strip ---------- */
+.sux-team-work {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.sux-team-work-label {
+  font: 700 10px/1.2 var(--f-mono, monospace);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+.sux-team-work a {
+  font-size: 12px;
+  line-height: 1.3;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------- #20 Topic Suggestions & Voting ---------- */
+.sux-topics-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.sux-topic-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--sux-line);
+  background: var(--sux-bg-soft);
+}
+.sux-topic-meta b {
+  display: block;
+  font-size: 14.5px;
+  color: var(--sux-ink);
+}
+.sux-topic-meta span {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--sux-mut);
+}
+.sux-vote-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--sux-line-strong);
+  background: var(--sux-card);
+  color: var(--sux-ink);
+  font: 700 12.5px/1 var(--f-mono, monospace);
+  cursor: pointer;
+}
+.sux-vote-btn:hover {
+  border-color: var(--sux-blue);
+  color: var(--sux-blue);
+}
+.sux-vote-btn.is-voted {
+  background: var(--sux-blue-soft);
+  border-color: var(--sux-blue);
+  color: var(--sux-blue);
+}
+
+/* ---------- #12 Submission CTA Bar ---------- */
+.sux-cta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+}
+
+/* ---------- #19 Reduced Motion Support (skips startup intro #gi) ---------- */
+html[data-motion="reduced"] .sux-skel-bar,
+html[data-motion="reduced"] .sux-skel-card {
+  animation: none;
+}
+html[data-motion="reduced"] .sux-btn,
+html[data-motion="reduced"] .sux-chip-btn,
+html[data-motion="reduced"] .sux-vote-btn {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .sux-skel-bar,
+  html:not([data-motion="full"]) .sux-skel-card {
+    animation: none;
+  }
+}
+
+/* ---------- Toast ---------- */
+.sux-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 10090;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: #111827;
+  color: #f9fafb;
+  font: 600 13px/1.2 var(--f-sans, system-ui, sans-serif);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+  pointer-events: none;
+}
+html[data-theme="dark"] .sux-toast {
+  background: #f3f4f6;
+  color: #111827;
+}

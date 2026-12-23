@@ -607,6 +607,11 @@
           </div>
           <button type="button" class="reg-btn reg-btn-link" data-reg-another>Register another person</button>
         </div>
+        <div class="sux-offline-row" role="status">
+          <span class="sux-offline-pill">✓ Offline ready — saved on this device</span>
+          <span>Using a shared lab PC? Remove this pass when done.</span>
+          <button type="button" class="sux-clear-pass" data-reg-clear-device>Clear from this device</button>
+        </div>
       </div>`;
 
     container.querySelector('[data-reg-download]')?.addEventListener('click', async (ev) => {
@@ -648,6 +653,11 @@
 
     container.querySelector('[data-reg-print]')?.addEventListener('click', () => window.print());
     container.querySelector('[data-reg-another]')?.addEventListener('click', () => {
+      clearPass(event.id);
+      if (onRegisterAnother) onRegisterAnother();
+    });
+    container.querySelector('[data-reg-clear-device]')?.addEventListener('click', () => {
+      if (!confirm('Remove your saved boarding pass from this device? Your registration stays confirmed on our server (bring your ticket code or student ID to check in).')) return;
       clearPass(event.id);
       if (onRegisterAnother) onRegisterAnother();
     });
@@ -760,13 +770,78 @@
           ${eventSelectorHtml}
           <span class="reg-pill reg-pill-red">Seats Full (${taken}/${cap})</span>
           <h3>All seats have been filled</h3>
-          <p class="reg-muted">This session has reached its maximum seat capacity. Follow our Discord for spot openings or future cohorts.</p>
-          <div class="reg-submit-row">
-            <a class="reg-btn reg-btn-primary" href="https://discord.gg/htSJMNcdZs" target="_blank" rel="noopener noreferrer">Join Community Discord ↗</a>
-            ${extRsvp ? `<a class="reg-btn reg-btn-outline" href="${esc(extRsvp)}" target="_blank" rel="noopener noreferrer">Check Official GDG Portal ↗</a>` : ''}
-          </div>
+          <p class="reg-muted">This session has reached its maximum seat capacity. Join the waitlist below and organizers will reach out if a seat opens up.</p>
+          <form class="reg-waitlist-box" id="gdg-waitlist-form" novalidate>
+            <h4>Join the Waitlist</h4>
+            <div class="reg-fields-2col">
+              <div class="reg-field">
+                <label for="wl-name">Full Name <span class="reg-req" aria-hidden="true">*</span></label>
+                <input id="wl-name" name="wl_name" type="text" required minlength="2" maxlength="120" autocomplete="name" placeholder="e.g. Asha Rao">
+              </div>
+              <div class="reg-field">
+                <label for="wl-roll">Roll Number <span class="reg-opt">(optional)</span></label>
+                <input id="wl-roll" name="wl_roll" type="text" maxlength="40" placeholder="e.g. 26BCE1001">
+              </div>
+            </div>
+            <div class="reg-field">
+              <label for="wl-email">Email Address <span class="reg-req" aria-hidden="true">*</span></label>
+              <input id="wl-email" name="wl_email" type="email" required maxlength="160" autocomplete="email" placeholder="e.g. asha@sru.edu.in">
+            </div>
+            <div class="reg-status-msg" id="wl-status-msg" role="status" hidden></div>
+            <div class="reg-submit-row">
+              <button type="submit" class="reg-btn reg-btn-primary" id="wl-submit-btn">Join Waitlist →</button>
+              <a class="reg-btn reg-btn-outline" href="https://discord.gg/htSJMNcdZs" target="_blank" rel="noopener noreferrer">Discord Updates ↗</a>
+              ${extRsvp ? `<a class="reg-btn reg-btn-outline" href="${esc(extRsvp)}" target="_blank" rel="noopener noreferrer">Official GDG Portal ↗</a>` : ''}
+            </div>
+            <p class="sux-privacy-note">Used only to notify you if a seat opens for this session. Read our <a href="/privacy/">Privacy Notice</a>.</p>
+          </form>
         </div>`;
       mountEl.querySelector('#reg-event-select')?.addEventListener('change', (ev) => onEventChange?.(ev.target.value));
+      const wlForm = mountEl.querySelector('#gdg-waitlist-form');
+      const wlMsg = mountEl.querySelector('#wl-status-msg');
+      const wlBtn = mountEl.querySelector('#wl-submit-btn');
+      wlForm?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        if (!wlMsg || !wlBtn) return;
+        wlMsg.hidden = true;
+        wlMsg.style.color = '';
+        const name = String(wlForm.elements.wl_name?.value || '').trim();
+        const email = String(wlForm.elements.wl_email?.value || '').trim().toLowerCase();
+        const roll = String(wlForm.elements.wl_roll?.value || '').trim().toUpperCase();
+        if (name.length < 2) { wlMsg.hidden = false; wlMsg.textContent = 'Please enter your full name.'; return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { wlMsg.hidden = false; wlMsg.textContent = 'Please enter a valid email address.'; return; }
+        if (!client) { wlMsg.hidden = false; wlMsg.textContent = 'Waitlist service is offline right now.'; return; }
+        wlBtn.disabled = true;
+        wlBtn.textContent = 'Joining waitlist…';
+        try {
+          const { data, error } = await client.rpc('join_event_waitlist', {
+            p_event_id: event.id,
+            p_name: name,
+            p_email: email,
+            p_roll_no: roll || null
+          });
+          if (error) {
+            wlMsg.hidden = false;
+            wlMsg.textContent = /join_event_waitlist|does not exist|schema cache|42883/i.test(String(error.message || ''))
+              ? 'Waitlist is being activated by organizers. Please watch our Discord for seat openings.'
+              : String(error.message || 'Could not join waitlist right now.');
+          } else if (data?.ok) {
+            wlMsg.hidden = false;
+            wlMsg.style.color = 'var(--sux-green, #137333)';
+            wlMsg.textContent = data.message || 'Added to the waitlist!';
+            wlForm.reset();
+          } else {
+            wlMsg.hidden = false;
+            wlMsg.textContent = data?.message || 'Could not join waitlist right now.';
+          }
+        } catch (err) {
+          wlMsg.hidden = false;
+          wlMsg.textContent = 'Network error. Please try again.';
+        } finally {
+          wlBtn.disabled = false;
+          wlBtn.textContent = 'Join Waitlist →';
+        }
+      });
       return;
     }
 
@@ -811,6 +886,7 @@
           <button type="submit" class="reg-btn reg-btn-primary reg-btn-full" id="reg-submit-btn">Reserve Seat &amp; Get QR Pass →</button>
           ${extRsvp ? `<a class="reg-btn reg-btn-outline" href="${esc(extRsvp)}" target="_blank" rel="noopener noreferrer">Official GDG Portal ↗</a>` : ''}
         </div>
+        <p class="sux-privacy-note">Used only for event check-in &amp; certificate issuance. Your email is never shared publicly. <a href="/privacy/">Privacy Notice</a></p>
       </form>`;
 
     mountEl.querySelector('#reg-event-select')?.addEventListener('change', (ev) => onEventChange?.(ev.target.value));

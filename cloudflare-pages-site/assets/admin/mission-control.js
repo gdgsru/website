@@ -651,6 +651,7 @@
       ['projects', 'Projects', 'spark'],
       ['resources', 'Resources', 'library'],
       ['team', 'Team', 'users'],
+      ['community-queue', 'Community Queue', 'doc'],
       ['pages', 'Page Visibility', 'eye']
     ]],
     ['Admin', [
@@ -675,6 +676,7 @@
     projects: 'projects',
     resources: 'resources',
     team: 'team',
+    'community-queue': 'projects',
     pages: 'settings',
     leaderboard: 'leaderboard',
     access: 'access',
@@ -692,6 +694,7 @@
     projects: 'mc-content.js',
     resources: 'mc-content.js',
     team: 'mc-team.js',
+    'community-queue': 'mc-queue.js',
     pages: 'mc-extra.js',
     badges: 'mc-extra.js',
     leaderboard: 'mc-extra.js',

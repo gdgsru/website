@@ -903,6 +903,7 @@
     { key: 'discord_channel_url', label: 'Discord Track Channel Link (Programs)', type: 'url', nullable: true, placeholder: 'https://discord.com/channels/...' },
     { key: 'program_milestones_text', label: 'Weekly Milestones (Programs — 1 per line)', type: 'textarea', rows: 3, full: true, placeholder: 'Week 1: Orientation & Git basics\nWeek 2: Cloud IAM & Foundations\nWeek 3: Final Demo Day' },
     { key: 'resource_url', label: 'Post-Event Slides / GitHub / Code Link', type: 'url', nullable: true, placeholder: 'https://github.com/gdgsru/...' },
+    { key: 'prerequisites', label: 'Prerequisites & What to Bring (1 per line)', type: 'textarea', rows: 3, full: true, placeholder: 'Laptop & charger\nGoogle account (free tier)\nGit & VS Code installed' },
     { key: 'recap_summary', label: 'Outcome Recap Summary (Completed Events)', type: 'textarea', rows: 3, full: true, placeholder: 'Key outcomes, highlights, and what attendees shipped during this session.' },
     { key: 'attendee_count', label: 'Final Attendee Count (Outcome)', type: 'number', nullable: true, placeholder: 'e.g. 95' },
     { key: 'slides_url', label: 'Slides Deck URL (Outcome)', type: 'url', nullable: true, placeholder: 'https://docs.google.com/presentation/...' },
