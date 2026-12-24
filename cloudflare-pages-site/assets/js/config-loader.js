@@ -996,18 +996,47 @@
     if (window.__gdgNextSessionTimer) clearInterval(window.__gdgNextSessionTimer);
     window.__gdgNextSessionTimer = null;
     const setText = (el, value) => { if (el.textContent !== value) el.textContent = value; };
+    const stripEl = titleEl.closest('.info.info-coming-soon');
+    const setMetaSub = (el, text) => {
+      if (!el) return;
+      let sub = el.parentElement?.querySelector('.ns-sub');
+      if (!text) { if (sub) sub.remove(); return; }
+      if (!sub) {
+        sub = document.createElement('small');
+        sub.className = 'ns-sub';
+        el.insertAdjacentElement('afterend', sub);
+      }
+      if (sub.textContent !== text) sub.textContent = text;
+    };
+    const setActionLink = (href, label) => {
+      if (!stripEl) return;
+      const cell = countdownCell;
+      let link = cell.querySelector('.ns-cta');
+      if (!href) { if (link) link.remove(); return; }
+      if (!link) {
+        link = document.createElement('a');
+        link.className = 'ns-cta';
+        cell.appendChild(link);
+      }
+      link.href = href;
+      if (link.textContent !== label) link.textContent = label;
+    };
     const neutral = () => {
       if (requestId !== nextSessionRequest) return;
       setText(titleEl, 'Coming soon');
+      setMetaSub(titleEl, '');
       setText(updateEl, 'Official chapter page');
+      setMetaSub(updateEl, '');
+      setActionLink('', '');
       if (!countdownCell.hidden) countdownCell.hidden = true;
       setText(countdown, '');
     };
 
     const nowIso = new Date().toISOString();
+    const selCols = 'id,title,slug,summary,start_at,end_at,timezone,venue,event_mode,speaker,online_url,registration_url,registration_enabled,pinned_next_session';
     // 1. First attempt: Pinned event
     client.from('public_event_list')
-      .select('id,title,summary,start_at,end_at,timezone,venue,speaker,online_url,registration_url,pinned_next_session')
+      .select(selCols)
       .eq('pinned_next_session', true)
       .limit(1)
       .maybeSingle()
@@ -1017,7 +1046,7 @@
         // If pinned event does not exist or has already ended, look for nearest upcoming published event
         if (!ev || (ev.end_at && new Date(ev.end_at).getTime() < now) || (!ev.end_at && new Date(ev.start_at).getTime() < now)) {
           const up = await client.from('public_event_list')
-            .select('id,title,summary,start_at,end_at,timezone,venue,speaker,online_url,registration_url,pinned_next_session')
+            .select(selCols)
             .gt('start_at', nowIso)
             .order('start_at', { ascending: true })
             .limit(1)
@@ -1046,16 +1075,31 @@
           }
         })();
 
-        setText(titleEl, isLiveNow ? `${ev.title} · Live Now` : `${ev.title} · ${dateText}`);
+        setText(titleEl, isLiveNow ? `${ev.title}` : `${ev.title}`);
+        setMetaSub(titleEl, isLiveNow ? `Live now · ${dateText}` : dateText);
 
-        const summary = String(ev.summary || '').trim();
-        const hasDistinctSummary = summary && summary.toLowerCase() !== String(ev.title || '').trim().toLowerCase();
-        const updateText = ev.venue || (ev.online_url ? 'Online session' : ev.registration_url ? 'Registration available' : hasDistinctSummary ? summary : 'Details to be announced');
-        setText(updateEl, updateText);
+        // Middle cell: keep strictly concise (never dump a full paragraph summary into the strip)
+        const updateCap = updateEl.parentElement?.querySelector('.cap');
+        const modeLabel = ev.event_mode === 'virtual' ? 'Online session' : ev.event_mode === 'hybrid' ? 'Hybrid · SR University' : 'In-Person · SR University';
+        if (ev.venue) {
+          if (updateCap) updateCap.textContent = 'Venue';
+          setText(updateEl, ev.venue);
+          setMetaSub(updateEl, modeLabel);
+        } else if (ev.online_url) {
+          if (updateCap) updateCap.textContent = 'Format';
+          setText(updateEl, 'Online session');
+          setMetaSub(updateEl, 'Meet link on event page');
+        } else {
+          if (updateCap) updateCap.textContent = 'Format';
+          setText(updateEl, ev.event_mode === 'virtual' ? 'Online' : ev.event_mode === 'hybrid' ? 'Hybrid' : 'In-Person');
+          setMetaSub(updateEl, ev.registration_enabled === false ? 'External RSVP' : 'Venue announced soon');
+        }
 
         const capEl = countdownCell.querySelector('.cap');
-        if (capEl) capEl.textContent = isLiveNow ? 'Ends in' : 'Countdown';
+        if (capEl) capEl.textContent = isLiveNow ? 'Ends in' : 'Starts in';
         if (countdownCell.hidden) countdownCell.hidden = false;
+        const evHref = ev.slug ? `/event.html?slug=${encodeURIComponent(ev.slug)}` : (safeUrl(ev.registration_url) || '/events/');
+        setActionLink(evHref, isLiveNow ? 'Join now →' : 'View event →');
 
         const tick = () => {
           if (requestId !== nextSessionRequest) return;
