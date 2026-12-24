@@ -1054,11 +1054,31 @@
             return new Date(startMs).toLocaleString();
           }
         })();
+        const stubParts = (() => {
+          try {
+            const d = new Date(startMs);
+            return {
+              mon: new Intl.DateTimeFormat('en-IN', { month: 'short', timeZone: timezone }).format(d).toUpperCase(),
+              day: new Intl.DateTimeFormat('en-IN', { day: '2-digit', timeZone: timezone }).format(d),
+              wk: new Intl.DateTimeFormat('en-IN', { weekday: 'short', timeZone: timezone }).format(d).toUpperCase(),
+              time: new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: timezone }).format(d)
+            };
+          } catch {
+            return { mon: 'TBA', day: '--', wk: 'SOON', time: dateText };
+          }
+        })();
 
         const formatText = ev.venue
           ? ev.venue
           : (ev.online_url ? 'Online session' : (ev.event_mode === 'virtual' ? 'Online' : ev.event_mode === 'hybrid' ? 'Hybrid · SR University' : 'In-Person · Venue TBA'));
         const cat = String(ev.category || 'Session').trim();
+        const catLower = cat.toLowerCase();
+        const accent = /open\s*source|android|community/.test(catLower) ? 'g'
+          : /ai|ml|gemini|data/.test(catLower) ? 'r'
+          : /web|mobile|flutter|design/.test(catLower) ? 'y'
+          : 'b';
+        stripEl.dataset.nsAccent = isLiveNow ? 'r' : accent;
+
         const eyebrow = isLiveNow ? `Live now · ${cat}` : `Up next · ${cat}`;
         const evHref = ev.slug ? `/event.html?slug=${encodeURIComponent(ev.slug)}` : (safeUrl(ev.registration_url) || '/events/');
 
@@ -1067,22 +1087,29 @@
           : '';
 
         renderBar(`
-          <div class="ns-main">
-            <div class="ns-eyebrow"><i class="ns-dot${isLiveNow ? ' is-live' : ''}" aria-hidden="true"></i><span>${esc(eyebrow)}</span></div>
-            <b class="ns-title" id="next-event-label">${esc(ev.title)}</b>
-            <div class="ns-meta" id="event-venue-label">
-              <span>${esc(dateText)}</span>
-              <span class="ns-sep" aria-hidden="true">·</span>
-              <span>${esc(formatText)}</span>
+          <div class="ns-stub" aria-hidden="true">
+            <span class="ns-stub-mon">${esc(stubParts.mon)}</span>
+            <strong class="ns-stub-day">${esc(stubParts.day)}</strong>
+            <span class="ns-stub-wk">${esc(stubParts.wk)}</span>
+          </div>
+          <div class="ns-body">
+            <div class="ns-main">
+              <div class="ns-eyebrow"><i class="ns-dot${isLiveNow ? ' is-live' : ''}" aria-hidden="true"></i><span>${esc(eyebrow)}</span></div>
+              <b class="ns-title" id="next-event-label">${esc(ev.title)}</b>
+              <div class="ns-meta" id="event-venue-label">
+                <span>${esc(stubParts.time)} IST</span>
+                <span class="ns-sep" aria-hidden="true">·</span>
+                <span>${esc(formatText)}</span>
+              </div>
             </div>
-          </div>
-          <div class="ns-timer" id="countdown-cell" aria-label="${isLiveNow ? 'Ends in' : 'Countdown to start'}">
-            <div class="ns-units" id="cd" aria-live="off"></div>
-          </div>
-          <div class="ns-actions">
-            ${regHref
-              ? `<a class="ns-btn" href="${esc(regHref)}">Register →</a><a class="ns-link" href="${esc(evHref)}">Details</a>`
-              : `<a class="ns-btn" href="${esc(evHref)}">${isLiveNow ? 'Join now →' : 'View event →'}</a>`}
+            <div class="ns-timer" id="countdown-cell" aria-label="${isLiveNow ? 'Ends in' : 'Countdown to start'}">
+              <div class="ns-units" id="cd" aria-live="off"></div>
+            </div>
+            <div class="ns-actions">
+              ${regHref
+                ? `<a class="ns-btn" href="${esc(regHref)}">Register →</a><a class="ns-link" href="${esc(evHref)}">Details</a>`
+                : `<a class="ns-btn" href="${esc(evHref)}">${isLiveNow ? 'Join now →' : 'View event →'}</a>`}
+            </div>
           </div>`, true);
 
         const cdEl = stripEl.querySelector('#cd');

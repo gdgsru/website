@@ -863,21 +863,68 @@ html[data-motion="reduced"] .sux-vote-btn {
   }
 }
 
-/* ---------- Homepage "Up Next" Event Bar ---------- */
+/* ---------- Homepage "Up Next" Ticket Bar (GDG Pass Accent) ---------- */
 html body .page-home .info.info-coming-soon {
+  --ns-a: #1a73e8;
+  --ns-a-deep: #1557b0;
+  --ns-a-soft: rgba(66, 133, 244, 0.11);
+  --ns-a-border: rgba(66, 133, 244, 0.34);
+  --ns-btn-ink: #ffffff;
+  position: relative;
   display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 18px 28px !important;
-  padding: 20px 26px !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 0 !important;
+  padding: 0 !important;
   margin-top: clamp(22px, 3vw, 34px) !important;
-  border-radius: 18px !important;
-  border: 1px solid var(--sux-line) !important;
-  background: var(--sux-card) !important;
-  box-shadow: 0 10px 28px -20px rgba(15, 23, 42, 0.2) !important;
+  border-radius: 20px !important;
+  border: 1.5px solid var(--ns-a-border) !important;
+  background: linear-gradient(108deg, var(--ns-a-soft) 0%, var(--sux-card) 48%, var(--sux-card) 100%) !important;
+  box-shadow: 0 14px 34px -22px var(--ns-a), 0 1px 0 rgba(255, 255, 255, 0.7) inset !important;
   transform: none !important;
-  overflow: visible;
+  overflow: hidden;
+}
+html[data-theme="dark"] body .page-home .info.info-coming-soon {
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.08) inset !important;
+}
+html body .page-home .info.info-coming-soon[data-ns-accent="g"] {
+  --ns-a: #188038;
+  --ns-a-deep: #137333;
+  --ns-a-soft: rgba(52, 168, 83, 0.13);
+  --ns-a-border: rgba(52, 168, 83, 0.38);
+}
+html[data-theme="dark"] body .page-home .info.info-coming-soon[data-ns-accent="g"] {
+  --ns-a: #34a853;
+  --ns-a-deep: #81c995;
+  --ns-a-soft: rgba(52, 168, 83, 0.16);
+  --ns-a-border: rgba(129, 201, 149, 0.36);
+  --ns-btn-ink: #07210e;
+}
+html body .page-home .info.info-coming-soon[data-ns-accent="r"] {
+  --ns-a: #d93025;
+  --ns-a-deep: #b3261e;
+  --ns-a-soft: rgba(234, 67, 53, 0.12);
+  --ns-a-border: rgba(234, 67, 53, 0.36);
+}
+html[data-theme="dark"] body .page-home .info.info-coming-soon[data-ns-accent="r"] {
+  --ns-a: #ea4335;
+  --ns-a-deep: #f28b82;
+  --ns-a-soft: rgba(234, 67, 53, 0.16);
+  --ns-a-border: rgba(242, 139, 130, 0.36);
+}
+html body .page-home .info.info-coming-soon[data-ns-accent="y"] {
+  --ns-a: #fbbc04;
+  --ns-a-deep: #8a5600;
+  --ns-a-soft: rgba(251, 188, 4, 0.18);
+  --ns-a-border: rgba(249, 171, 0, 0.45);
+  --ns-btn-ink: #111827;
+}
+html[data-theme="dark"] body .page-home .info.info-coming-soon[data-ns-accent="y"] {
+  --ns-a: #fbbc04;
+  --ns-a-deep: #fdd663;
+  --ns-a-soft: rgba(251, 188, 4, 0.15);
+  --ns-a-border: rgba(253, 214, 99, 0.36);
 }
 html body .page-home .info.info-coming-soon::before,
 html body .page-home .info.info-coming-soon::after {
@@ -889,8 +936,56 @@ html body .page-home .info.info-coming-soon > div {
   padding: 0 !important;
   margin: 0 !important;
 }
+
+/* Signature left date ticket stub */
+html body .page-home .info.info-coming-soon .ns-stub {
+  position: relative;
+  flex: none;
+  width: 108px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 16px 12px !important;
+  background: var(--ns-a);
+  color: var(--ns-btn-ink);
+  border-right: 2px dashed rgba(255, 255, 255, 0.45) !important;
+}
+html body .page-home .info.info-coming-soon[data-ns-accent="y"] .ns-stub,
+html[data-theme="dark"] body .page-home .info.info-coming-soon[data-ns-accent="g"] .ns-stub {
+  border-right-color: rgba(17, 24, 39, 0.22) !important;
+}
+html body .page-home .info.info-coming-soon .ns-stub-mon {
+  font: 800 11.5px/1 var(--f-mono, monospace);
+  letter-spacing: 0.16em;
+  opacity: 0.92;
+}
+html body .page-home .info.info-coming-soon .ns-stub-day {
+  font: 800 38px/0.96 var(--f-sans, "Google Sans Flex", system-ui, sans-serif) !important;
+  letter-spacing: -0.04em !important;
+  color: inherit !important;
+}
+html body .page-home .info.info-coming-soon .ns-stub-wk {
+  font: 700 10px/1 var(--f-mono, monospace);
+  letter-spacing: 0.12em;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+
+/* Main horizontal content strip */
+html body .page-home .info.info-coming-soon .ns-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 26px;
+  padding: 18px 26px !important;
+}
 html body .page-home .info.info-coming-soon .ns-main {
-  flex: 1 1 280px;
+  flex: 1 1 260px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -903,25 +998,32 @@ html body .page-home .info.info-coming-soon .ns-eyebrow {
   font: 700 11px/1 var(--f-mono, monospace);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--sux-mut);
+  color: var(--ns-a-deep);
 }
 html body .page-home .info.info-coming-soon .ns-dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--sux-blue);
+  background: var(--ns-a);
+  box-shadow: 0 0 0 3px var(--ns-a-soft);
   flex: none;
 }
 html body .page-home .info.info-coming-soon .ns-dot.is-live {
   background: #ea4335;
+  animation: nsPulse 1.6s ease-in-out infinite;
+}
+@keyframes nsPulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(234, 67, 53, 0.25); }
+  50% { box-shadow: 0 0 0 7px rgba(234, 67, 53, 0.08); }
 }
 html body .page-home .info.info-coming-soon .ns-dot.is-idle {
   background: var(--sux-mut);
+  box-shadow: none;
   opacity: 0.55;
 }
 html body .page-home .info.info-coming-soon .ns-title {
-  font: 750 clamp(20px, 2vw, 25px)/1.18 var(--f-sans, "Google Sans Flex", system-ui, sans-serif) !important;
-  letter-spacing: -0.025em !important;
+  font: 800 clamp(21px, 2.2vw, 27px)/1.12 var(--f-sans, "Google Sans Flex", system-ui, sans-serif) !important;
+  letter-spacing: -0.028em !important;
   color: var(--sux-ink) !important;
   margin: 0;
 }
@@ -930,7 +1032,7 @@ html body .page-home .info.info-coming-soon .ns-meta {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
-  font: 500 13.5px/1.4 var(--f-sans, system-ui, sans-serif);
+  font: 500 13.5px/1.35 var(--f-sans, system-ui, sans-serif);
   color: var(--sux-mut);
 }
 html body .page-home .info.info-coming-soon .ns-sep {
@@ -948,54 +1050,56 @@ html body .page-home .info.info-coming-soon .ns-units {
 }
 html body .page-home .info.info-coming-soon .ns-unit {
   min-width: 58px;
-  padding: 9px 10px 8px;
+  padding: 10px 10px 8px;
   border-radius: 12px;
-  border: 1px solid var(--sux-line);
-  background: var(--sux-bg-soft);
+  border: 1px solid var(--ns-a-border);
+  background: var(--sux-card);
   text-align: center;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 html body .page-home .info.info-coming-soon .ns-unit strong {
-  font: 700 20px/1 var(--f-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font: 800 21px/1 var(--f-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-variant-numeric: tabular-nums;
-  color: var(--sux-ink);
-  letter-spacing: -0.02em;
+  color: var(--ns-a-deep);
+  letter-spacing: -0.03em;
 }
 html body .page-home .info.info-coming-soon .ns-unit small {
-  font: 700 9.5px/1 var(--f-mono, monospace);
+  font: 700 9px/1 var(--f-mono, monospace);
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   color: var(--sux-mut);
 }
 html body .page-home .info.info-coming-soon .ns-colon {
   font: 700 18px/1 var(--f-mono, monospace);
-  color: var(--sux-mut);
-  opacity: 0.45;
+  color: var(--ns-a);
+  opacity: 0.65;
 }
 html body .page-home .info.info-coming-soon .ns-actions {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 html body .page-home .info.info-coming-soon .ns-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 42px;
-  padding: 0 20px;
+  min-height: 44px;
+  padding: 0 22px;
   border-radius: 999px;
-  background: var(--sux-ink);
-  color: var(--sux-card);
-  font: 600 13.5px/1 var(--f-sans, system-ui, sans-serif);
+  background: var(--ns-a);
+  color: var(--ns-btn-ink);
+  font: 700 14px/1 var(--f-sans, system-ui, sans-serif);
   text-decoration: none;
   white-space: nowrap;
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  box-shadow: 0 6px 16px -6px var(--ns-a);
+  transition: transform 0.16s ease, filter 0.16s ease;
 }
 html body .page-home .info.info-coming-soon .ns-btn:hover {
-  opacity: 0.88;
+  filter: brightness(0.95);
+  transform: translateY(-1px);
 }
 html body .page-home .info.info-coming-soon .ns-link {
   font: 600 13.5px/1 var(--f-sans, system-ui, sans-serif);
@@ -1004,14 +1108,33 @@ html body .page-home .info.info-coming-soon .ns-link {
   white-space: nowrap;
 }
 html body .page-home .info.info-coming-soon .ns-link:hover {
-  color: var(--sux-ink);
+  color: var(--ns-a-deep);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 @media (max-width: 820px) {
   html body .page-home .info.info-coming-soon {
-    padding: 18px 20px !important;
-    gap: 16px !important;
+    flex-direction: column !important;
+  }
+  html body .page-home .info.info-coming-soon .ns-stub {
+    width: 100%;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 12px 18px !important;
+    border-right: 0 !important;
+    border-bottom: 2px dashed rgba(255, 255, 255, 0.45) !important;
+  }
+  html body .page-home .info.info-coming-soon .ns-stub-day {
+    font-size: 24px !important;
+  }
+  html body .page-home .info.info-coming-soon .ns-stub-wk {
+    margin-left: auto;
+    margin-top: 0;
+  }
+  html body .page-home .info.info-coming-soon .ns-body {
+    padding: 16px 18px 18px !important;
+    gap: 14px;
   }
   html body .page-home .info.info-coming-soon .ns-timer,
   html body .page-home .info.info-coming-soon .ns-actions {
@@ -1024,6 +1147,9 @@ html body .page-home .info.info-coming-soon .ns-link:hover {
     min-width: 54px;
     padding: 8px 9px 7px;
   }
+}
+html[data-motion="reduced"] .info.info-coming-soon .ns-dot.is-live {
+  animation: none;
 }
 
 /* ---------- Toast ---------- */
