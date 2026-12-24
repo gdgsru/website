@@ -990,60 +990,42 @@
   };
   let nextSessionRequest = 0;
   function updateNextSession(client) {
+    const stripEl = document.querySelector('.page-home .info.info-coming-soon') || document.querySelector('.info.info-coming-soon');
     const titleEl = $('#next-event-label'), updateEl = $('#event-venue-label'), countdownCell = $('#countdown-cell'), countdown = $('#cd');
-    if (!titleEl || !updateEl || !countdownCell || !countdown || !client) return;
+    if (!stripEl || !client) return;
+    if (!titleEl && !stripEl.dataset.nsReady) return;
     const requestId = ++nextSessionRequest;
     if (window.__gdgNextSessionTimer) clearInterval(window.__gdgNextSessionTimer);
     window.__gdgNextSessionTimer = null;
-    const setText = (el, value) => { if (el.textContent !== value) el.textContent = value; };
-    const stripEl = titleEl.closest('.info.info-coming-soon');
-    const setMetaSub = (el, text) => {
-      if (!el) return;
-      let sub = el.parentElement?.querySelector('.ns-sub');
-      if (!text) { if (sub) sub.remove(); return; }
-      if (!sub) {
-        sub = document.createElement('small');
-        sub.className = 'ns-sub';
-        el.insertAdjacentElement('afterend', sub);
-      }
-      if (sub.textContent !== text) sub.textContent = text;
-    };
-    const setActionLink = (href, label) => {
-      if (!stripEl) return;
-      const cell = countdownCell;
-      let link = cell.querySelector('.ns-cta');
-      if (!href) { if (link) link.remove(); return; }
-      if (!link) {
-        link = document.createElement('a');
-        link.className = 'ns-cta';
-        cell.appendChild(link);
-      }
-      link.href = href;
-      if (link.textContent !== label) link.textContent = label;
-    };
-    const neutral = () => {
+
+    const renderBar = (html, ready) => {
       if (requestId !== nextSessionRequest) return;
-      setText(titleEl, 'Coming soon');
-      setMetaSub(titleEl, '');
-      setText(updateEl, 'Official chapter page');
-      setMetaSub(updateEl, '');
-      setActionLink('', '');
-      if (!countdownCell.hidden) countdownCell.hidden = true;
-      setText(countdown, '');
+      stripEl.dataset.nsReady = ready ? '1' : '';
+      stripEl.innerHTML = html;
+    };
+
+    const neutral = () => {
+      renderBar(`
+        <div class="ns-main">
+          <div class="ns-eyebrow"><i class="ns-dot is-idle" aria-hidden="true"></i><span>Next session</span></div>
+          <b class="ns-title" id="next-event-label">Coming soon</b>
+          <div class="ns-meta" id="event-venue-label">Follow Discord or check the calendar for upcoming workshops.</div>
+        </div>
+        <div class="ns-actions">
+          <a class="ns-btn" href="/events/">Browse events →</a>
+        </div>`, true);
     };
 
     const nowIso = new Date().toISOString();
-    const selCols = 'id,title,slug,summary,start_at,end_at,timezone,venue,event_mode,speaker,online_url,registration_url,registration_enabled,pinned_next_session';
-    // 1. First attempt: Pinned event
+    const selCols = 'id,title,slug,category,start_at,end_at,timezone,venue,event_mode,speaker,online_url,registration_url,registration_enabled,pinned_next_session';
     client.from('public_event_list')
       .select(selCols)
       .eq('pinned_next_session', true)
       .limit(1)
       .maybeSingle()
-      .then(async ({ data, error }) => {
+      .then(async ({ data }) => {
         let ev = data;
         const now = Date.now();
-        // If pinned event does not exist or has already ended, look for nearest upcoming published event
         if (!ev || (ev.end_at && new Date(ev.end_at).getTime() < now) || (!ev.end_at && new Date(ev.start_at).getTime() < now)) {
           const up = await client.from('public_event_list')
             .select(selCols)
@@ -1059,8 +1041,6 @@
 
         const startMs = new Date(ev.start_at).getTime();
         const endMs = ev.end_at ? new Date(ev.end_at).getTime() : startMs;
-
-        // If the event is in the past and has ended, show neutral coming soon
         if (endMs < now) { neutral(); return; }
 
         const timezone = ev.timezone || 'Asia/Kolkata';
@@ -1069,40 +1049,45 @@
 
         const dateText = (() => {
           try {
-            return new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone }).format(new Date(startMs));
+            return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: timezone }).format(new Date(startMs));
           } catch {
             return new Date(startMs).toLocaleString();
           }
         })();
 
-        setText(titleEl, isLiveNow ? `${ev.title}` : `${ev.title}`);
-        setMetaSub(titleEl, isLiveNow ? `Live now · ${dateText}` : dateText);
-
-        // Middle cell: keep strictly concise (never dump a full paragraph summary into the strip)
-        const updateCap = updateEl.parentElement?.querySelector('.cap');
-        const modeLabel = ev.event_mode === 'virtual' ? 'Online session' : ev.event_mode === 'hybrid' ? 'Hybrid · SR University' : 'In-Person · SR University';
-        if (ev.venue) {
-          if (updateCap) updateCap.textContent = 'Venue';
-          setText(updateEl, ev.venue);
-          setMetaSub(updateEl, modeLabel);
-        } else if (ev.online_url) {
-          if (updateCap) updateCap.textContent = 'Format';
-          setText(updateEl, 'Online session');
-          setMetaSub(updateEl, 'Meet link on event page');
-        } else {
-          if (updateCap) updateCap.textContent = 'Format';
-          setText(updateEl, ev.event_mode === 'virtual' ? 'Online' : ev.event_mode === 'hybrid' ? 'Hybrid' : 'In-Person');
-          setMetaSub(updateEl, ev.registration_enabled === false ? 'External RSVP' : 'Venue announced soon');
-        }
-
-        const capEl = countdownCell.querySelector('.cap');
-        if (capEl) capEl.textContent = isLiveNow ? 'Ends in' : 'Starts in';
-        if (countdownCell.hidden) countdownCell.hidden = false;
+        const formatText = ev.venue
+          ? ev.venue
+          : (ev.online_url ? 'Online session' : (ev.event_mode === 'virtual' ? 'Online' : ev.event_mode === 'hybrid' ? 'Hybrid · SR University' : 'In-Person · Venue TBA'));
+        const cat = String(ev.category || 'Session').trim();
+        const eyebrow = isLiveNow ? `Live now · ${cat}` : `Up next · ${cat}`;
         const evHref = ev.slug ? `/event.html?slug=${encodeURIComponent(ev.slug)}` : (safeUrl(ev.registration_url) || '/events/');
-        setActionLink(evHref, isLiveNow ? 'Join now →' : 'View event →');
 
+        const regHref = (!isLiveNow && ev.registration_enabled !== false && ev.slug)
+          ? `/events/register/?slug=${encodeURIComponent(ev.slug)}`
+          : '';
+
+        renderBar(`
+          <div class="ns-main">
+            <div class="ns-eyebrow"><i class="ns-dot${isLiveNow ? ' is-live' : ''}" aria-hidden="true"></i><span>${esc(eyebrow)}</span></div>
+            <b class="ns-title" id="next-event-label">${esc(ev.title)}</b>
+            <div class="ns-meta" id="event-venue-label">
+              <span>${esc(dateText)}</span>
+              <span class="ns-sep" aria-hidden="true">·</span>
+              <span>${esc(formatText)}</span>
+            </div>
+          </div>
+          <div class="ns-timer" id="countdown-cell" aria-label="${isLiveNow ? 'Ends in' : 'Countdown to start'}">
+            <div class="ns-units" id="cd" aria-live="off"></div>
+          </div>
+          <div class="ns-actions">
+            ${regHref
+              ? `<a class="ns-btn" href="${esc(regHref)}">Register →</a><a class="ns-link" href="${esc(evHref)}">Details</a>`
+              : `<a class="ns-btn" href="${esc(evHref)}">${isLiveNow ? 'Join now →' : 'View event →'}</a>`}
+          </div>`, true);
+
+        const cdEl = stripEl.querySelector('#cd');
         const tick = () => {
-          if (requestId !== nextSessionRequest) return;
+          if (requestId !== nextSessionRequest || !cdEl) return;
           const diff = Math.max(0, targetMs - Date.now());
           if (diff <= 0) {
             if (window.__gdgNextSessionTimer) clearInterval(window.__gdgNextSessionTimer);
@@ -1114,7 +1099,13 @@
           const hours = Math.floor(diff / 3600000) % 24;
           const minutes = Math.floor(diff / 60000) % 60;
           const seconds = Math.floor(diff / 1000) % 60;
-          setText(countdown, days ? `${days}d ${String(hours).padStart(2,'0')}h ${String(minutes).padStart(2,'0')}m` : `${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`);
+          const pad = (n) => String(n).padStart(2, '0');
+          const units = days > 0
+            ? [[pad(days), days === 1 ? 'Day' : 'Days'], [pad(hours), 'Hrs'], [pad(minutes), 'Min']]
+            : [[pad(hours), 'Hrs'], [pad(minutes), 'Min'], [pad(seconds), 'Sec']];
+          cdEl.innerHTML = units.map(([val, lbl]) =>
+            `<span class="ns-unit"><strong>${val}</strong><small>${lbl}</small></span>`
+          ).join('<span class="ns-colon" aria-hidden="true">:</span>');
         };
 
         tick();
