@@ -1006,70 +1006,192 @@
     } catch (_) {}
   }
 
-  /* ---------- Homepage Mini Discord Preview Switcher ---------- */
-  const DC_CHANNELS = {
-    announcements: {
-      topic: 'Chapter updates, sessions & deadlines',
-      msgs: [
-        { av: 'GL', col: 'is-b', name: 'GDG Lead', tag: 'LEAD', tagCls: '', time: 'Today at 10:15 AM', html: 'Open Source Initiative is coming up on <span class="dc-mention">@everyone</span> Jan 11 — RSVP on the site to grab your QR pass.', reacts: [] },
-        { av: 'DT', col: 'is-g', name: 'Dev Team', tag: 'CORE', tagCls: 'is-core', time: 'Today at 10:18 AM', html: 'No prior pull requests needed. We&rsquo;ll walk through your first fork and PR live at the session.', reacts: [['🚀', 14], ['❤️', 9]] }
-      ]
-    },
-    'study-help': {
-      topic: 'Code doubts, Cloud labs & exam prep',
-      msgs: [
-        { av: 'AN', col: 'is-y', name: 'Ananya', tag: '', tagCls: '', time: 'Yesterday at 8:42 PM', html: 'Anyone debugging their first Cloud Run Dockerfile? Happy to share my minimal template.', reacts: [] },
-        { av: 'RH', col: 'is-r', name: 'Rohan', tag: '', tagCls: '', time: 'Yesterday at 8:49 PM', html: 'Drop the build log here — just got mine deployed without the port timeout error.', reacts: [['🙏', 6], ['💡', 4]] }
-      ]
-    },
-    'project-teams': {
-      topic: 'Find builders, designers & hackathon squads',
-      msgs: [
-        { av: 'KR', col: 'is-r', name: 'Karthik', tag: '', tagCls: '', time: 'Today at 9:05 AM', html: 'Looking for 1 UI/UX designer and 1 backend dev for our campus transit mini-app.', reacts: [] },
-        { av: 'MR', col: 'is-b', name: 'Meera', tag: '', tagCls: '', time: 'Today at 9:12 AM', html: 'Count me in for Figma! Let&rsquo;s sync in voice lounge after afternoon labs.', reacts: [['🔥', 8]] }
-      ]
-    },
-    events: {
-      topic: 'Session reminders, slides & check-in info',
-      msgs: [
-        { av: 'GB', col: 'is-p', name: 'GDG Bot', tag: 'APP', tagCls: 'is-app', time: 'Today at 8:00 AM', html: 'Upcoming: <b>Open Source Initiative</b> &middot; Mon, Jan 11 &middot; 11:15 am IST &middot; In-Person (Venue TBA)', reacts: [] },
-        { av: 'SN', col: 'is-g', name: 'Sneha', tag: '', tagCls: '', time: 'Today at 8:24 AM', html: 'Bringing my laptop with Git already set up. See everyone there!', reacts: [['✅', 21]] }
-      ]
-    }
+  /* ---------- Homepage Mini Discord Preview Switcher (synced with Mission Control) ---------- */
+  const DC_DEFAULT_CFG = {
+    enabled: true,
+    server_name: 'GDG on Campus SRU',
+    verified: true,
+    invite_url: 'https://discord.gg/htSJMNcdZs',
+    cta_label: 'Join Server',
+    channels: [
+      {
+        slug: 'announcements',
+        topic: 'Chapter updates, sessions & deadlines',
+        messages: [
+          { author: 'GDG Lead', initials: 'GL', color: 'b', tag: 'LEAD', time: 'Today at 10:15 AM', text: 'Open Source Initiative is coming up on @everyone Jan 11 — RSVP on the site to grab your QR pass.', reactions: '' },
+          { author: 'Dev Team', initials: 'DT', color: 'g', tag: 'CORE', time: 'Today at 10:18 AM', text: "No prior pull requests needed. We'll walk through your first fork and PR live at the session.", reactions: '🚀 14, ❤️ 9' }
+        ]
+      },
+      {
+        slug: 'study-help',
+        topic: 'Code doubts, Cloud labs & exam prep',
+        messages: [
+          { author: 'Ananya', initials: 'AN', color: 'y', tag: '', time: 'Yesterday at 8:42 PM', text: 'Anyone debugging their first Cloud Run Dockerfile? Happy to share my minimal template.', reactions: '' },
+          { author: 'Rohan', initials: 'RH', color: 'r', tag: '', time: 'Yesterday at 8:49 PM', text: 'Drop the build log here — just got mine deployed without the port timeout error.', reactions: '🙏 6, 💡 4' }
+        ]
+      },
+      {
+        slug: 'project-teams',
+        topic: 'Find builders, designers & hackathon squads',
+        messages: [
+          { author: 'Karthik', initials: 'KR', color: 'r', tag: '', time: 'Today at 9:05 AM', text: 'Looking for 1 UI/UX designer and 1 backend dev for our campus transit mini-app.', reactions: '' },
+          { author: 'Meera', initials: 'MR', color: 'b', tag: '', time: 'Today at 9:12 AM', text: "Count me in for Figma! Let's sync in voice lounge after afternoon labs.", reactions: '🔥 8' }
+        ]
+      },
+      {
+        slug: 'events',
+        topic: 'Session reminders, slides & check-in info',
+        messages: [
+          { author: 'GDG Bot', initials: 'GB', color: 'p', tag: 'APP', time: 'Today at 8:00 AM', text: 'Upcoming: Open Source Initiative · Mon, Jan 11 · 11:15 am IST · In-Person (Venue TBA)', reactions: '' },
+          { author: 'Sneha', initials: 'SN', color: 'g', tag: '', time: 'Today at 8:24 AM', text: 'Bringing my laptop with Git already set up. See everyone there!', reactions: '✅ 21' }
+        ]
+      }
+    ]
   };
+
+  function dcSafeUrl(u) {
+    const s = String(u || '').trim();
+    return /^https:\/\//i.test(s) ? s : DC_DEFAULT_CFG.invite_url;
+  }
+
+  function dcFormatText(raw) {
+    return esc(String(raw || ''))
+      .replace(/@(everyone|here)\b/g, '<span class="dc-mention">@$1</span>');
+  }
+
+  function dcParseReacts(raw) {
+    if (Array.isArray(raw)) return raw;
+    return String(raw || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((chunk) => {
+        const m = chunk.match(/^(.+?)\s+(\d+)$/);
+        return m ? [m[1].trim(), Number(m[2])] : [chunk, ''];
+      });
+  }
+
+  function dcNormalizeConfig(raw) {
+    let parsed = raw;
+    if (typeof raw === 'string') {
+      try { parsed = JSON.parse(raw); } catch (_) { parsed = null; }
+    }
+    if (!parsed || typeof parsed !== 'object') return DC_DEFAULT_CFG;
+    const channels = Array.isArray(parsed.channels) && parsed.channels.length
+      ? parsed.channels.map((ch) => ({
+          slug: String(ch?.slug || 'general').toLowerCase().replace(/^#+/, '').replace(/[^a-z0-9-_]+/g, '-').replace(/^-|-$/g, '') || 'general',
+          topic: String(ch?.topic || '').trim(),
+          messages: (Array.isArray(ch?.messages) ? ch.messages : []).filter((m) => m && (m.text || m.author)).map((m) => {
+            const col = ['b', 'g', 'r', 'y', 'p'].includes(m.color) ? m.color : 'b';
+            const author = String(m.author || 'Member').trim();
+            const initials = String(m.initials || author.split(/\s+/).map((w) => w[0]).join('')).slice(0, 2).toUpperCase() || 'GD';
+            return {
+              author,
+              initials,
+              color: col,
+              tag: String(m.tag || '').trim().toUpperCase().slice(0, 8),
+              time: String(m.time || '').trim(),
+              text: String(m.text || '').trim(),
+              reactions: m.reactions || ''
+            };
+          })
+        }))
+      : DC_DEFAULT_CFG.channels;
+    return {
+      enabled: parsed.enabled !== false,
+      server_name: String(parsed.server_name || DC_DEFAULT_CFG.server_name).trim() || DC_DEFAULT_CFG.server_name,
+      verified: parsed.verified !== false,
+      invite_url: dcSafeUrl(parsed.invite_url),
+      cta_label: String(parsed.cta_label || DC_DEFAULT_CFG.cta_label).trim() || DC_DEFAULT_CFG.cta_label,
+      channels
+    };
+  }
+
+  function renderDiscordWin(win, cfg, activeSlug) {
+    if (!win) return;
+    if (cfg.enabled === false) {
+      win.style.setProperty('display', 'none', 'important');
+      return;
+    }
+    win.style.removeProperty('display');
+    const channels = cfg.channels.length ? cfg.channels : DC_DEFAULT_CFG.channels;
+    const active = channels.find((c) => c.slug === activeSlug) || channels[0];
+    const invite = dcSafeUrl(cfg.invite_url);
+
+    const titleEl = win.querySelector('#discord-first-title');
+    if (titleEl) titleEl.textContent = cfg.server_name;
+    const verEl = win.querySelector('.dc-verified');
+    if (verEl) verEl.style.display = cfg.verified === false ? 'none' : '';
+    const railIcon = win.querySelector('.dc-rail-icon');
+    if (railIcon) { railIcon.href = invite; railIcon.title = cfg.server_name; }
+    const joinBtn = win.querySelector('.dc-join-btn');
+    if (joinBtn) { joinBtn.href = invite; joinBtn.innerHTML = `${esc(cfg.cta_label)} <span aria-hidden="true">↗</span>`; }
+    const comp = win.querySelector('.dc-composer');
+    if (comp) comp.href = invite;
+
+    const sideNav = win.querySelector('.dc-channels');
+    if (sideNav) {
+      sideNav.innerHTML = channels.map((c) => `
+        <button type="button" class="dc-ch${c.slug === active.slug ? ' is-active' : ''}" role="tab" aria-selected="${c.slug === active.slug ? 'true' : 'false'}" data-dc-ch="${esc(c.slug)}"><span class="dc-hash">#</span>${esc(c.slug)}</button>`).join('');
+    }
+    const mobNav = win.querySelector('.dc-mob-tabs');
+    if (mobNav) {
+      mobNav.innerHTML = channels.map((c) => `
+        <button type="button" class="dc-mob-tab${c.slug === active.slug ? ' is-active' : ''}" data-dc-ch="${esc(c.slug)}"># ${esc(c.slug)}</button>`).join('');
+    }
+    const nameEl = win.querySelector('[data-dc-name]');
+    const topicEl = win.querySelector('[data-dc-topic]');
+    const phEl = win.querySelector('[data-dc-placeholder]');
+    const feedEl = win.querySelector('[data-dc-feed]');
+    if (nameEl) nameEl.textContent = active.slug;
+    if (topicEl) topicEl.textContent = active.topic || '';
+    if (phEl) phEl.textContent = `Join ${cfg.server_name} to chat in #${active.slug}`;
+    if (feedEl) {
+      feedEl.innerHTML = (active.messages || []).map((m) => {
+        const reacts = dcParseReacts(m.reactions);
+        const tagCls = m.tag === 'CORE' ? 'is-core' : m.tag === 'APP' ? 'is-app' : '';
+        return `
+          <div class="dc-msg">
+            <span class="dc-av is-${esc(m.color)}" aria-hidden="true">${esc(m.initials)}</span>
+            <div class="dc-msg-body">
+              <div class="dc-msg-meta"><b class="is-${esc(m.color)}">${esc(m.author)}</b>${m.tag ? `<span class="dc-tag ${tagCls}">${esc(m.tag)}</span>` : ''}${m.time ? `<time>${esc(m.time)}</time>` : ''}</div>
+              <p>${dcFormatText(m.text)}</p>
+              ${reacts.length ? `<div class="dc-reacts">${reacts.map(([em, n]) => `<span>${esc(em)}${n !== '' ? ` <b>${esc(String(n))}</b>` : ''}</span>`).join('')}</div>` : ''}
+            </div>
+          </div>`;
+      }).join('') || `<p style="color:#949ba4;font-size:13px;margin:6px 0">No preview messages yet.</p>`;
+    }
+
+    win.querySelectorAll('[data-dc-ch]').forEach((btn) => {
+      btn.addEventListener('click', () => renderDiscordWin(win, cfg, btn.dataset.dcCh));
+    });
+  }
+
+  let _dcCfgCache = null;
+  let _dcFetchDone = false;
 
   function enhanceHomeDiscord() {
     const win = document.querySelector('[data-dc-win]');
-    if (!win || win.dataset.dcReady === '1') return;
-    win.dataset.dcReady = '1';
-    const nameEl = win.querySelector('[data-dc-name]');
-    const topicEl = win.querySelector('[data-dc-topic]');
-    const feedEl = win.querySelector('[data-dc-feed]');
-    const phEl = win.querySelector('[data-dc-placeholder]');
-    const setChannel = (key) => {
-      const ch = DC_CHANNELS[key];
-      if (!ch || !feedEl) return;
-      win.querySelectorAll('[data-dc-ch]').forEach((btn) => {
-        const active = btn.dataset.dcCh === key;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-selected', active ? 'true' : 'false');
-      });
-      if (nameEl) nameEl.textContent = key;
-      if (topicEl) topicEl.textContent = ch.topic;
-      if (phEl) phEl.textContent = `Join GDG on Campus SRU to chat in #${key}`;
-      feedEl.innerHTML = ch.msgs.map((m) => `
-        <div class="dc-msg">
-          <span class="dc-av ${m.col}" aria-hidden="true">${esc(m.av)}</span>
-          <div class="dc-msg-body">
-            <div class="dc-msg-meta"><b class="${m.col}">${esc(m.name)}</b>${m.tag ? `<span class="dc-tag ${m.tagCls}">${esc(m.tag)}</span>` : ''}<time>${esc(m.time)}</time></div>
-            <p>${m.html}</p>
-            ${m.reacts && m.reacts.length ? `<div class="dc-reacts">${m.reacts.map(([em, n]) => `<span>${em} <b>${n}</b></span>`).join('')}</div>` : ''}
-          </div>
-        </div>`).join('');
-    };
-    win.querySelectorAll('[data-dc-ch]').forEach((btn) => {
-      btn.addEventListener('click', () => setChannel(btn.dataset.dcCh));
-    });
+    if (!win) return;
+    if (win.dataset.dcReady !== '1') {
+      win.dataset.dcReady = '1';
+      renderDiscordWin(win, _dcCfgCache || DC_DEFAULT_CFG, (_dcCfgCache || DC_DEFAULT_CFG).channels[0]?.slug);
+    }
+    if (_dcFetchDone) return;
+    const sb = getSb();
+    if (!sb) return;
+    _dcFetchDone = true;
+    sb.from('public_site_settings')
+      .select('value')
+      .eq('key', 'discord_preview')
+      .maybeSingle()
+      .then((res) => {
+        if (!res || res.error || !res.data || !res.data.value) return;
+        _dcCfgCache = dcNormalizeConfig(res.data.value);
+        const liveWin = document.querySelector('[data-dc-win]');
+        if (liveWin) renderDiscordWin(liveWin, _dcCfgCache, _dcCfgCache.channels[0]?.slug);
+      })
+      .catch(() => {});
   }
 
   /* ---------- Init ---------- */

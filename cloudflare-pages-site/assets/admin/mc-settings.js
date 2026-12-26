@@ -301,6 +301,47 @@
         ann = Object.assign(ann, parsed);
       }
     } catch {}
+    const DC_DEFAULTS = {
+      enabled: true,
+      server_name: 'GDG on Campus SRU',
+      verified: true,
+      invite_url: 'https://discord.gg/htSJMNcdZs',
+      cta_label: 'Join Server',
+      channels: [
+        { slug: 'announcements', topic: 'Chapter updates, sessions & deadlines', messages: [
+          { author: 'GDG Lead', initials: 'GL', color: 'b', tag: 'LEAD', time: 'Today at 10:15 AM', text: 'Open Source Initiative is coming up on @everyone Jan 11 — RSVP on the site to grab your QR pass.', reactions: '' },
+          { author: 'Dev Team', initials: 'DT', color: 'g', tag: 'CORE', time: 'Today at 10:18 AM', text: "No prior pull requests needed. We'll walk through your first fork and PR live at the session.", reactions: '🚀 14, ❤️ 9' }
+        ]},
+        { slug: 'study-help', topic: 'Code doubts, Cloud labs & exam prep', messages: [
+          { author: 'Ananya', initials: 'AN', color: 'y', tag: '', time: 'Yesterday at 8:42 PM', text: 'Anyone debugging their first Cloud Run Dockerfile? Happy to share my minimal template.', reactions: '' },
+          { author: 'Rohan', initials: 'RH', color: 'r', tag: '', time: 'Yesterday at 8:49 PM', text: 'Drop the build log here — just got mine deployed without the port timeout error.', reactions: '🙏 6, 💡 4' }
+        ]},
+        { slug: 'project-teams', topic: 'Find builders, designers & hackathon squads', messages: [
+          { author: 'Karthik', initials: 'KR', color: 'r', tag: '', time: 'Today at 9:05 AM', text: 'Looking for 1 UI/UX designer and 1 backend dev for our campus transit mini-app.', reactions: '' },
+          { author: 'Meera', initials: 'MR', color: 'b', tag: '', time: 'Today at 9:12 AM', text: "Count me in for Figma! Let's sync in voice lounge after afternoon labs.", reactions: '🔥 8' }
+        ]},
+        { slug: 'events', topic: 'Session reminders, slides & check-in info', messages: [
+          { author: 'GDG Bot', initials: 'GB', color: 'p', tag: 'APP', time: 'Today at 8:00 AM', text: 'Upcoming: Open Source Initiative · Mon, Jan 11 · 11:15 am IST · In-Person (Venue TBA)', reactions: '' },
+          { author: 'Sneha', initials: 'SN', color: 'g', tag: '', time: 'Today at 8:24 AM', text: 'Bringing my laptop with Git already set up. See everyone there!', reactions: '✅ 21' }
+        ]}
+      ]
+    };
+    let dcCfg = JSON.parse(JSON.stringify(DC_DEFAULTS));
+    try {
+      if (values.discord_preview) {
+        const parsedDc = typeof values.discord_preview === 'string' ? JSON.parse(values.discord_preview) : values.discord_preview;
+        if (parsedDc && typeof parsedDc === 'object') {
+          dcCfg = {
+            enabled: parsedDc.enabled !== false,
+            server_name: parsedDc.server_name || DC_DEFAULTS.server_name,
+            verified: parsedDc.verified !== false,
+            invite_url: parsedDc.invite_url || DC_DEFAULTS.invite_url,
+            cta_label: parsedDc.cta_label || DC_DEFAULTS.cta_label,
+            channels: Array.isArray(parsedDc.channels) && parsedDc.channels.length ? parsedDc.channels : DC_DEFAULTS.channels
+          };
+        }
+      }
+    } catch {}
     setWorkspace('Settings',`<p class="admin-lead">Content and links only. Design tokens, layout, typography, and animations are protected from Settings changes.</p>
       <section class="admin-panel"><h2>Announcement Bar</h2><p class="muted">Global notification bar displayed above the header on every page. Saving edits auto-increments the announcement version so dismissed visitors see the update.</p>
         <div style="margin:16px 0;padding:14px;border:1px dashed var(--ln);border-radius:12px;background:var(--cd)">
@@ -319,6 +360,24 @@
           <label>Button URL (must start with https://)<input name="button_url" type="url" value="${esc(ann.button_url || '')}" placeholder="https://gdg.community.dev/..."></label>
           <input type="hidden" name="announcement_id" value="${ann.announcement_id || 1}">
           <button type="submit">Save Announcement Bar</button>
+        </form>
+      </section>
+      <section class="admin-panel" id="discord-preview-panel">
+        <h2>Homepage Discord Preview</h2>
+        <p class="muted">Edit the interactive mini Discord window displayed under the Up Next bar on the homepage. Changes sync live once saved. Use <code>@everyone</code> or <code>@here</code> in messages for Discord-style highlight pills.</p>
+        <div id="dc-mc-live" style="margin:14px 0 18px;border-radius:14px;overflow:hidden;border:1px solid #1e1f22;background:#313338;color:#dbdee1;font-size:13px"></div>
+        <form id="discord-preview-form" class="admin-form">
+          <label class="check full"><input type="checkbox" name="dc_enabled" ${dcCfg.enabled ? 'checked' : ''}> <b>Show Discord Preview on homepage</b></label>
+          <label>Server name<input name="dc_server_name" value="${esc(dcCfg.server_name)}" required maxlength="40"></label>
+          <label>Invite URL (must start with https://)<input name="dc_invite_url" type="url" value="${esc(dcCfg.invite_url)}" placeholder="https://discord.gg/..." required></label>
+          <label>CTA button label<input name="dc_cta_label" value="${esc(dcCfg.cta_label)}" placeholder="Join Server" maxlength="24"></label>
+          <label class="check"><input type="checkbox" name="dc_verified" ${dcCfg.verified ? 'checked' : ''}> Show green verified check</label>
+          <div class="full" id="dc-channels-editor" style="display:flex;flex-direction:column;gap:14px;margin-top:8px"></div>
+          <div class="full" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px">
+            <button type="button" class="button-outline" id="dc-add-channel">+ Add channel</button>
+            <button type="button" class="button-outline" id="dc-reset-defaults">Reset defaults</button>
+            <button type="submit">Save Discord Preview</button>
+          </div>
         </form>
       </section>
       <section class="admin-panel"><h2>Events page placeholder</h2><p class="muted">Shown on the public Events page when no flagship event is scheduled. Leave a field empty to hide it.</p>
@@ -350,6 +409,185 @@
       if(!confirm('Remove this platform from the website?'))return;
       remove.closest('[data-social-row]').remove();
     });
+    // Discord Preview editor & live preview
+    const dcForm = $('#discord-preview-form');
+    const dcEditor = $('#dc-channels-editor');
+    const dcLive = $('#dc-mc-live');
+    if (dcForm && dcEditor && dcLive) {
+      let dcActiveIdx = 0;
+      const DC_COLS = { b: ['#3b7be5', '#7eb2ff', 'Blue'], g: ['#23a55a', '#5cd68d', 'Green'], r: ['#e04f4f', '#ff8a8a', 'Red'], y: ['#d99b1e', '#ffd166', 'Yellow'], p: ['#5865f2', '#a7b0ff', 'Blurple'] };
+      const fmtMsg = (s) => esc(String(s || '')).replace(/@(everyone|here)\b/g, '<span style="background:rgba(88,101,242,.28);color:#c9cdfb;padding:0 4px;border-radius:4px">@$1</span>');
+      const renderDcLive = () => {
+        const sName = dcForm.elements.dc_server_name.value.trim() || 'GDG on Campus SRU';
+        const cta = dcForm.elements.dc_cta_label.value.trim() || 'Join Server';
+        const ver = dcForm.elements.dc_verified.checked;
+        const chs = dcCfg.channels || [];
+        if (dcActiveIdx >= chs.length) dcActiveIdx = Math.max(0, chs.length - 1);
+        const cur = chs[dcActiveIdx] || { slug: 'announcements', topic: '', messages: [] };
+        dcLive.innerHTML = `
+          <div style="display:grid;grid-template-columns:180px minmax(0,1fr);min-height:150px">
+            <div style="background:#2b2d31;padding:10px 8px;border-right:1px solid rgba(0,0,0,.22)">
+              <div style="display:flex;align-items:center;gap:6px;padding:0 6px 8px;border-bottom:1px solid rgba(0,0,0,.22);margin-bottom:8px">
+                <b style="color:#f2f3f5;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sName)}</b>
+                ${ver ? '<span style="width:13px;height:13px;border-radius:99px;background:#23a55a;color:#fff;display:inline-grid;place-items:center;font-size:9px;flex:none">✓</span>' : ''}
+              </div>
+              ${chs.map((c, i) => `<button type="button" data-dc-prev-ch="${i}" style="display:flex;align-items:center;gap:6px;width:100%;border:0;border-radius:5px;padding:5px 7px;margin-bottom:2px;cursor:pointer;font-size:12px;text-align:left;background:${i === dcActiveIdx ? '#404249' : 'transparent'};color:${i === dcActiveIdx ? '#fff' : '#949ba4'}"><span style="opacity:.7">#</span>${esc(c.slug || 'channel')}</button>`).join('')}
+            </div>
+            <div style="display:flex;flex-direction:column;min-width:0">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-bottom:1px solid rgba(0,0,0,.22)">
+                <div style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b style="color:#f2f3f5"># ${esc(cur.slug || 'channel')}</b> <span style="color:#949ba4;font-size:11.5px;margin-left:6px">${esc(cur.topic || '')}</span></div>
+                <span style="background:#5865f2;color:#fff;padding:5px 10px;border-radius:5px;font-weight:600;font-size:11.5px;white-space:nowrap">${esc(cta)} ↗</span>
+              </div>
+              <div style="padding:10px 12px;display:flex;flex-direction:column;gap:9px">
+                ${(cur.messages || []).map((m) => {
+                  const col = DC_COLS[m.color] || DC_COLS.b;
+                  const reacts = String(m.reactions || '').split(',').map((x) => x.trim()).filter(Boolean);
+                  return `<div style="display:flex;gap:10px;align-items:flex-start">
+                    <span style="width:28px;height:28px;border-radius:99px;background:${col[0]};color:${m.color === 'y' ? '#1a1506' : '#fff'};display:grid;place-items:center;font-weight:700;font-size:10px;flex:none">${esc((m.initials || 'GD').slice(0, 2).toUpperCase())}</span>
+                    <div style="min-width:0;flex:1">
+                      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap"><b style="color:${col[1]};font-size:12.5px">${esc(m.author || 'Member')}</b>${m.tag ? `<span style="background:${m.tag === 'CORE' ? '#23a55a' : '#5865f2'};color:#fff;font-size:9px;font-weight:700;padding:1px 4px;border-radius:3px">${esc(m.tag)}</span>` : ''}<span style="color:#949ba4;font-size:10.5px">${esc(m.time || '')}</span></div>
+                      <div style="color:#dbdee1;font-size:12.5px;line-height:1.38">${fmtMsg(m.text)}</div>
+                      ${reacts.length ? `<div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap">${reacts.map((r) => `<span style="padding:1px 6px;border-radius:5px;border:1px solid rgba(88,101,242,.42);background:rgba(88,101,242,.15);font-size:11px;color:#d6daff">${esc(r)}</span>`).join('')}</div>` : ''}
+                    </div>
+                  </div>`;
+                }).join('') || '<span style="color:#949ba4;font-size:12px">Add a message below.</span>'}
+              </div>
+            </div>
+          </div>`;
+        dcLive.querySelectorAll('[data-dc-prev-ch]').forEach((b) => {
+          b.onclick = () => { dcActiveIdx = Number(b.dataset.dcPrevCh) || 0; renderDcLive(); };
+        });
+      };
+
+      const renderDcEditor = () => {
+        dcEditor.innerHTML = dcCfg.channels.map((ch, ci) => `
+          <div style="border:1px solid var(--ln);border-radius:12px;padding:14px;background:var(--cd)" data-dc-ci="${ci}">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+              <b style="font-size:13.5px"># ${esc(ch.slug || 'channel')}</b>
+              <div style="display:flex;gap:8px">
+                <button type="button" class="button-outline" style="padding:4px 10px;font-size:12px" data-dc-add-msg="${ci}">+ Message</button>
+                ${dcCfg.channels.length > 1 ? `<button type="button" class="button-outline" style="padding:4px 10px;font-size:12px;color:#c5221f" data-dc-del-ch="${ci}">Remove channel</button>` : ''}
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:180px minmax(0,1fr);gap:10px;margin-bottom:10px">
+              <label style="margin:0">Channel slug<input data-dc-field="slug" data-ci="${ci}" value="${esc(ch.slug || '')}" placeholder="announcements"></label>
+              <label style="margin:0">Topic<input data-dc-field="topic" data-ci="${ci}" value="${esc(ch.topic || '')}" placeholder="Short channel description"></label>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              ${(ch.messages || []).map((m, mi) => `
+                <div style="border:1px dashed var(--ln);border-radius:10px;padding:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:end">
+                  <label style="margin:0">Author<input data-dc-msg="author" data-ci="${ci}" data-mi="${mi}" value="${esc(m.author || '')}"></label>
+                  <label style="margin:0">Initials<input data-dc-msg="initials" data-ci="${ci}" data-mi="${mi}" maxlength="2" value="${esc(m.initials || '')}"></label>
+                  <label style="margin:0">Color<select data-dc-msg="color" data-ci="${ci}" data-mi="${mi}">${Object.entries(DC_COLS).map(([k, v]) => `<option value="${k}"${m.color === k ? ' selected' : ''}>${v[2]}</option>`).join('')}</select></label>
+                  <label style="margin:0">Tag (opt.)<input data-dc-msg="tag" data-ci="${ci}" data-mi="${mi}" maxlength="8" placeholder="LEAD / CORE" value="${esc(m.tag || '')}"></label>
+                  <label style="margin:0">Time<input data-dc-msg="time" data-ci="${ci}" data-mi="${mi}" value="${esc(m.time || '')}" placeholder="Today at 10:15 AM"></label>
+                  <label style="margin:0">Reactions<input data-dc-msg="reactions" data-ci="${ci}" data-mi="${mi}" value="${esc(m.reactions || '')}" placeholder="🚀 14, ❤️ 9"></label>
+                  <label style="margin:0;grid-column:1 / -1">Message text<textarea rows="2" data-dc-msg="text" data-ci="${ci}" data-mi="${mi}">${esc(m.text || '')}</textarea></label>
+                  ${ch.messages.length > 1 ? `<button type="button" class="button-outline" style="padding:3px 9px;font-size:11.5px;justify-self:start;color:#c5221f" data-dc-del-msg="${ci}:${mi}">Delete message</button>` : ''}
+                </div>`).join('')}
+            </div>
+          </div>`).join('');
+        dcEditor.querySelectorAll('[data-dc-field]').forEach((el) => {
+          el.addEventListener('input', () => {
+            const ci = Number(el.dataset.ci);
+            const f = el.dataset.dcField;
+            dcCfg.channels[ci][f] = el.value;
+            renderDcLive();
+          });
+        });
+        dcEditor.querySelectorAll('[data-dc-msg]').forEach((el) => {
+          el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+            const ci = Number(el.dataset.ci), mi = Number(el.dataset.mi);
+            dcCfg.channels[ci].messages[mi][el.dataset.dcMsg] = el.value;
+            renderDcLive();
+          });
+        });
+        dcEditor.querySelectorAll('[data-dc-add-msg]').forEach((b) => {
+          b.onclick = () => {
+            const ci = Number(b.dataset.dcAddMsg);
+            if (dcCfg.channels[ci].messages.length >= 4) return adminMessage('Keep up to 4 messages per channel for a compact preview.');
+            dcCfg.channels[ci].messages.push({ author: 'Member', initials: 'MB', color: 'b', tag: '', time: 'Just now', text: 'New preview message.', reactions: '' });
+            dcActiveIdx = ci;
+            renderDcEditor();
+            renderDcLive();
+          };
+        });
+        dcEditor.querySelectorAll('[data-dc-del-msg]').forEach((b) => {
+          b.onclick = () => {
+            const [ci, mi] = b.dataset.dcDelMsg.split(':').map(Number);
+            dcCfg.channels[ci].messages.splice(mi, 1);
+            renderDcEditor();
+            renderDcLive();
+          };
+        });
+        dcEditor.querySelectorAll('[data-dc-del-ch]').forEach((b) => {
+          b.onclick = () => {
+            const ci = Number(b.dataset.dcDelCh);
+            dcCfg.channels.splice(ci, 1);
+            dcActiveIdx = 0;
+            renderDcEditor();
+            renderDcLive();
+          };
+        });
+      };
+
+      ['dc_server_name', 'dc_cta_label', 'dc_verified'].forEach((n) => {
+        dcForm.elements[n]?.addEventListener(n === 'dc_verified' ? 'change' : 'input', renderDcLive);
+      });
+      $('#dc-add-channel').onclick = () => {
+        if (dcCfg.channels.length >= 6) return adminMessage('Keep up to 6 channels so the sidebar stays clean.');
+        dcCfg.channels.push({ slug: `channel-${dcCfg.channels.length + 1}`, topic: 'Channel description', messages: [{ author: 'GDG Lead', initials: 'GL', color: 'b', tag: 'LEAD', time: 'Today', text: 'Welcome to this channel!', reactions: '' }] });
+        dcActiveIdx = dcCfg.channels.length - 1;
+        renderDcEditor();
+        renderDcLive();
+      };
+      $('#dc-reset-defaults').onclick = () => {
+        if (!confirm('Reset the Discord preview fields back to defaults? Click Save to publish.')) return;
+        dcCfg = JSON.parse(JSON.stringify(DC_DEFAULTS));
+        dcForm.elements.dc_enabled.checked = true;
+        dcForm.elements.dc_server_name.value = DC_DEFAULTS.server_name;
+        dcForm.elements.dc_invite_url.value = DC_DEFAULTS.invite_url;
+        dcForm.elements.dc_cta_label.value = DC_DEFAULTS.cta_label;
+        dcForm.elements.dc_verified.checked = true;
+        dcActiveIdx = 0;
+        renderDcEditor();
+        renderDcLive();
+      };
+      dcForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const invite = String(dcForm.elements.dc_invite_url.value || '').trim();
+        if (!/^https:\/\//i.test(invite)) return adminMessage('Invite URL must begin with https://');
+        const cleanedChannels = dcCfg.channels.map((c) => ({
+          slug: String(c.slug || 'general').toLowerCase().replace(/^#+/, '').replace(/[^a-z0-9-_]+/g, '-').replace(/^-|-$/g, '') || 'general',
+          topic: String(c.topic || '').trim(),
+          messages: (c.messages || []).map((m) => ({
+            author: String(m.author || 'Member').trim(),
+            initials: String(m.initials || (m.author || 'GD').slice(0, 2)).slice(0, 2).toUpperCase(),
+            color: Object.hasOwn(DC_COLS, m.color) ? m.color : 'b',
+            tag: String(m.tag || '').trim().toUpperCase().slice(0, 8),
+            time: String(m.time || '').trim(),
+            text: String(m.text || '').trim(),
+            reactions: String(m.reactions || '').trim()
+          })).filter((m) => m.text)
+        }));
+        if (!cleanedChannels.length) return adminMessage('Add at least one channel.');
+        const payload = {
+          enabled: !!dcForm.elements.dc_enabled.checked,
+          server_name: String(dcForm.elements.dc_server_name.value || '').trim() || DC_DEFAULTS.server_name,
+          verified: !!dcForm.elements.dc_verified.checked,
+          invite_url: invite,
+          cta_label: String(dcForm.elements.dc_cta_label.value || '').trim() || DC_DEFAULTS.cta_label,
+          channels: cleanedChannels
+        };
+        const r = await upsertSetting('discord_preview', payload);
+        if (r.error) return adminMessage(authErrorText(r.error));
+        await audit('update', 'site_settings', 'discord_preview');
+        adminMessage('Discord Preview saved & synced to the homepage.', true);
+      };
+      renderDcEditor();
+      renderDcLive();
+    }
+
     // Announcement bar live preview & save
     const phForm = $('#placeholder-form');
     if (phForm) phForm.onsubmit = async (e) => {
