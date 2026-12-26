@@ -1006,6 +1006,72 @@
     } catch (_) {}
   }
 
+  /* ---------- Homepage Mini Discord Preview Switcher ---------- */
+  const DC_CHANNELS = {
+    announcements: {
+      topic: 'Chapter updates, sessions & deadlines',
+      msgs: [
+        { av: 'GL', col: 'is-b', name: 'GDG Lead', tag: 'LEAD', tagCls: '', time: 'Today at 10:15 AM', html: 'Open Source Initiative is coming up on <span class="dc-mention">@everyone</span> Jan 11 — RSVP on the site to grab your QR pass.', reacts: [] },
+        { av: 'DT', col: 'is-g', name: 'Dev Team', tag: 'CORE', tagCls: 'is-core', time: 'Today at 10:18 AM', html: 'No prior pull requests needed. We&rsquo;ll walk through your first fork and PR live at the session.', reacts: [['🚀', 14], ['❤️', 9]] }
+      ]
+    },
+    'study-help': {
+      topic: 'Code doubts, Cloud labs & exam prep',
+      msgs: [
+        { av: 'AN', col: 'is-y', name: 'Ananya', tag: '', tagCls: '', time: 'Yesterday at 8:42 PM', html: 'Anyone debugging their first Cloud Run Dockerfile? Happy to share my minimal template.', reacts: [] },
+        { av: 'RH', col: 'is-r', name: 'Rohan', tag: '', tagCls: '', time: 'Yesterday at 8:49 PM', html: 'Drop the build log here — just got mine deployed without the port timeout error.', reacts: [['🙏', 6], ['💡', 4]] }
+      ]
+    },
+    'project-teams': {
+      topic: 'Find builders, designers & hackathon squads',
+      msgs: [
+        { av: 'KR', col: 'is-r', name: 'Karthik', tag: '', tagCls: '', time: 'Today at 9:05 AM', html: 'Looking for 1 UI/UX designer and 1 backend dev for our campus transit mini-app.', reacts: [] },
+        { av: 'MR', col: 'is-b', name: 'Meera', tag: '', tagCls: '', time: 'Today at 9:12 AM', html: 'Count me in for Figma! Let&rsquo;s sync in voice lounge after afternoon labs.', reacts: [['🔥', 8]] }
+      ]
+    },
+    events: {
+      topic: 'Session reminders, slides & check-in info',
+      msgs: [
+        { av: 'GB', col: 'is-p', name: 'GDG Bot', tag: 'APP', tagCls: 'is-app', time: 'Today at 8:00 AM', html: 'Upcoming: <b>Open Source Initiative</b> &middot; Mon, Jan 11 &middot; 11:15 am IST &middot; In-Person (Venue TBA)', reacts: [] },
+        { av: 'SN', col: 'is-g', name: 'Sneha', tag: '', tagCls: '', time: 'Today at 8:24 AM', html: 'Bringing my laptop with Git already set up. See everyone there!', reacts: [['✅', 21]] }
+      ]
+    }
+  };
+
+  function enhanceHomeDiscord() {
+    const win = document.querySelector('[data-dc-win]');
+    if (!win || win.dataset.dcReady === '1') return;
+    win.dataset.dcReady = '1';
+    const nameEl = win.querySelector('[data-dc-name]');
+    const topicEl = win.querySelector('[data-dc-topic]');
+    const feedEl = win.querySelector('[data-dc-feed]');
+    const phEl = win.querySelector('[data-dc-placeholder]');
+    const setChannel = (key) => {
+      const ch = DC_CHANNELS[key];
+      if (!ch || !feedEl) return;
+      win.querySelectorAll('[data-dc-ch]').forEach((btn) => {
+        const active = btn.dataset.dcCh === key;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      if (nameEl) nameEl.textContent = key;
+      if (topicEl) topicEl.textContent = ch.topic;
+      if (phEl) phEl.textContent = `Join GDG on Campus SRU to chat in #${key}`;
+      feedEl.innerHTML = ch.msgs.map((m) => `
+        <div class="dc-msg">
+          <span class="dc-av ${m.col}" aria-hidden="true">${esc(m.av)}</span>
+          <div class="dc-msg-body">
+            <div class="dc-msg-meta"><b class="${m.col}">${esc(m.name)}</b>${m.tag ? `<span class="dc-tag ${m.tagCls}">${esc(m.tag)}</span>` : ''}<time>${esc(m.time)}</time></div>
+            <p>${m.html}</p>
+            ${m.reacts && m.reacts.length ? `<div class="dc-reacts">${m.reacts.map(([em, n]) => `<span>${em} <b>${n}</b></span>`).join('')}</div>` : ''}
+          </div>
+        </div>`).join('');
+    };
+    win.querySelectorAll('[data-dc-ch]').forEach((btn) => {
+      btn.addEventListener('click', () => setChannel(btn.dataset.dcCh));
+    });
+  }
+
   /* ---------- Init ---------- */
   function init() {
     const route = document.body?.dataset?.route || '';
@@ -1014,6 +1080,7 @@
       const main = document.querySelector('main#app');
       // Wait for app.js to swap out the static skeleton before injecting sections
       if (main && main.querySelector('.sux-skel')) return;
+      if (document.querySelector('[data-dc-win]')) enhanceHomeDiscord();
       if (route === 'join') enhanceJoin();
       else if (route === 'perks') enhanceResources();
       else if (route === 'projects') enhanceProjects();
