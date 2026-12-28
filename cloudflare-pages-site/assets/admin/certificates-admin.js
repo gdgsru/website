@@ -1952,6 +1952,23 @@ Keep building and learning!
       signatories = (Array.isArray(f.signatories) && f.signatories.length)
         ? f.signatories.map((s) => ({ id: s.id || uid(), ...s }))
         : [];
+      // Resolve private certificate-logos signatory references for studio preview (H-18).
+      signatories.forEach((s) => {
+        const ref = String(s.path || s.img || '').trim();
+        if (ref.startsWith('certificate-logos:') && sb?.storage) {
+          const objPath = ref.slice('certificate-logos:'.length).replace(/^\/+/, '');
+          if (objPath && !objPath.includes('..')) {
+            s.path = ref;
+            s.img = '';
+            sb.storage.from('certificate-logos').createSignedUrl(objPath, 3600).then(({ data }) => {
+              if (data?.signedUrl && signatories.includes(s)) {
+                s.img = data.signedUrl;
+                renderSignatories();
+              }
+            }).catch(() => {});
+          }
+        }
+      });
       partners = (Array.isArray(f.partners) && f.partners.length)
         ? f.partners.map((p) => ({ id: p.id || uid(), ...p }))
         : [];
@@ -2431,9 +2448,10 @@ Keep building and learning!
           try {
             const evId = $('#mc-event-select') ? $('#mc-event-select').value : 'common';
             const path = `signatures/${evId}/sig_${t.id}_${Date.now()}.png`;
-            // Note (H-18): Kept in public 'site-assets' because claim-certificate returns raw c.fields URLs
-            // directly to cert-engine.js. Migrating to private 'certificate-logos' requires signed-URL
-            // resolution in supabase/functions/claim-certificate/index.ts first.
+            // Note (H-18): claim-certificate/index.ts now supports signing 'certificate-logos:' refs,
+            // and applyEventToStudio() resolves them in studio. Deploy claim-certificate v12 live first
+            // (`supabase functions deploy claim-certificate --no-verify-jwt`), then flip targetBucket to
+            // 'certificate-logos' (isPublic: false) and store `certificate-logos:${up.path}`.
             const targetBucket = 'site-assets';
             if (window.MC?.uploadStorage) {
               const up = await window.MC.uploadStorage(targetBucket, path, blob || f, { isPublic: true, contentType: 'image/png' });
@@ -2443,7 +2461,7 @@ Keep building and learning!
                 renderSignatories();
               }
             } else if (sb?.storage) {
-              const up = await sb.storage.from(targetBucket).upload(path, blob || f, { upsert: true });
+              const up = await sb.storage.from(targetBucket).upload(path, blob || f, { upsert: true, contentType: 'image/png' });
               if (up?.data?.path) {
                 const { data } = sb.storage.from(targetBucket).getPublicUrl(up.data.path);
                 if (data?.publicUrl) {

@@ -116,6 +116,40 @@ Deno.serve(async (req: Request) => {
     const payload = claim.data as Record<string, unknown> | null;
     if (!payload) return json(req, { found: false });
     if (payload.reason) return json(req, { found: false, reason: String(payload.reason) });
+
+    // Resolve private certificate-logos signatory references into short-lived signed URLs (H-18).
+    // Legacy https:// and data:image/ values pass through unchanged.
+    const fields = payload.fields && typeof payload.fields === "object"
+      ? { ...(payload.fields as Record<string, unknown>) }
+      : null;
+    if (fields && Array.isArray(fields.signatories) && fields.signatories.length > 0) {
+      const resolved = await Promise.all(
+        fields.signatories.map(async (raw: unknown) => {
+          if (!raw || typeof raw !== "object") return raw;
+          const sig = { ...(raw as Record<string, unknown>) };
+          const ref = String(sig.path || sig.img || "").trim();
+          const prefix = "certificate-logos:";
+          if (ref.startsWith(prefix)) {
+            const objPath = ref.slice(prefix.length).replace(/^\/+/, "");
+            if (objPath && !objPath.includes("..")) {
+              const signed = await db.storage.from("certificate-logos").createSignedUrl(objPath, 3600);
+              if (signed.data?.signedUrl) {
+                sig.img = signed.data.signedUrl;
+              } else {
+                sig.img = "";
+              }
+            } else {
+              sig.img = "";
+            }
+            delete sig.path;
+          }
+          return sig;
+        }),
+      );
+      fields.signatories = resolved;
+      payload.fields = fields;
+    }
+
     return json(req, { found: true, certificate: payload });
   } catch {
     return json(req, { error: "temporarily_unavailable" }, 503);
