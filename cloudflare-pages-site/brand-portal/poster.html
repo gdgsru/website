@@ -108,7 +108,7 @@
     .poster {
         width: 794px; height: 1123px; background: var(--bg-paper); position: relative; overflow: hidden; color: var(--text-ink); font-family: var(--font-body);
         --sh-orange: #FBAA05; --sh-green: #CDEFD3; --sh-pink: #F8D7DA;
-        --scale-logo:1;--scale-title:1;--scale-name:1;--scale-role:1;--scale-misc:1;--scale-stamp:1;--scale-header:1;--scale-footer:1;--scale-dots:1;--scale-quote:1;--scale-term:1;--scale-card:1;
+        --scale-logo:1;--logo-x:0px;--logo-y:0px;--scale-title:1;--scale-name:1;--scale-role:1;--scale-misc:1;--scale-stamp:1;--scale-header:1;--scale-footer:1;--scale-dots:1;--scale-quote:1;--scale-term:1;--scale-card:1;
         --solo-frame:14px;--solo-photo-h:450px;
         --scale-squad:1; --squad-w:1; --squad-photo:1; --squad-radius:22px; --squad-gap:1;
         --squad-frame: 14px; --squad-border: 3px;
@@ -128,8 +128,8 @@
     .header-master { position: absolute; top: 40px; left: 40px; right: 40px; z-index: 20; display: flex; align-items: center; transform: scale(var(--scale-header)); transform-origin: left top; pointer-events: none; }
     .header-master > * { pointer-events: auto; }
     .header-logo-group { display: inline-flex; align-items: center; gap: 20px; }
-    .gdg-chevron { width: calc(92px * var(--scale-logo)); flex: none; }
-    .custom-logo { max-width: calc(320px * var(--scale-logo)); max-height: calc(84px * var(--scale-logo)); object-fit: contain; display: none; }
+    .gdg-chevron { width: calc(92px * var(--scale-logo)); flex: none; transform: translate(var(--logo-x), var(--logo-y)); }
+    .custom-logo { max-width: calc(320px * var(--scale-logo)); max-height: calc(84px * var(--scale-logo)); object-fit: contain; display: none; transform: translate(var(--logo-x), var(--logo-y)); }
     .header-text-group { display: flex; flex-direction: column; gap: 3px; }
     .header-line-1 { font-family: var(--font-title); font-size: 40px; font-weight: 600; color: var(--text-ink); line-height: 1.05; letter-spacing: -0.3px; white-space: nowrap; }
     .header-line-2 { font-family: var(--font-body); font-size: 23px; font-weight: 500; color: var(--g-blue); line-height: 1.1; white-space: nowrap; }
@@ -432,6 +432,8 @@
         ['Main title','--scale-title',.5,1.5,.05,1,''],
         ['Pre-title pill & node','--scale-misc',.5,2,.05,1,''],
         ['Header logo icon only','--scale-logo',.5,2.5,.1,1,''],
+        ['Header logo Pos X','--logo-x',-120,240,2,0,'px'],
+        ['Header logo Pos Y','--logo-y',-80,120,2,0,'px'],
         ['Stamp badge','--scale-stamp',.5,2,.05,1,''],
         ['Solo card (whole)','--scale-card',.6,1.4,.02,1,''],
         ['Solo photo height','--solo-photo-h',250,720,10,450,'px'],

@@ -206,11 +206,16 @@
       curriculum_bullets: curriculumBullets,
       cohosts,
       sponsors,
-      partners: partners.map((p) => ({
-        ...p,
-        logo: p.logo || p.path || '',
-        style: p.style || `--partner-scale: ${(Number(p.scale) || 100) / 100};`
-      })),
+      partners: partners.map((p) => {
+        const scale = Number(p.scale) || 100;
+        const x = Number(p.x) || 0;
+        const y = Number(p.y) || 0;
+        return {
+          ...p,
+          logo: p.logo || p.path || '',
+          style: p.style || `--partner-scale: ${scale / 100}; --partner-x: ${x}px; --partner-y: ${y}px;`
+        };
+      }),
       signatories: (Array.isArray(f.signatories) ? f.signatories : []).map((s) => {
         const scale = Number(s.scale) || 100;
         const nameSize = Number(s.nameSize) || 100;

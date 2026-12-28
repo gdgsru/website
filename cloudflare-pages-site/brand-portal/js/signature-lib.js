@@ -86,9 +86,12 @@
     if (contactText.length) textLines.push(contactText.join(' | '));
     textLines.push('#GDGOnCampus');
 
+    const logoW = Math.max(40, Math.min(180, Number(d.logoSize) || 96));
+    const logoGap = Math.max(8, Math.min(40, Number(d.logoGap) || 16));
+    const logoValign = ['top', 'middle', 'bottom'].includes(d.logoAlign) ? d.logoAlign : 'top';
     const textTable = `<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;">${rows.join('')}</table>`;
     const html = logo
-      ? `<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;"><tr><td valign="top" style="padding:0 16px 0 0;"><img src="${esc(logo)}" alt="GDG on Campus" width="96" style="display:block;width:96px;height:auto;border:0;"></td><td valign="top">${textTable}</td></tr></table>`
+      ? `<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;"><tr><td valign="${logoValign}" style="vertical-align:${logoValign};padding:0 ${logoGap}px 0 0;"><img src="${esc(logo)}" alt="GDG on Campus" width="${logoW}" style="display:block;width:${logoW}px;height:auto;border:0;"></td><td valign="top">${textTable}</td></tr></table>`
       : textTable;
     return { html, text: textLines.join('\n'), warnings };
   }

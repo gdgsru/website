@@ -189,6 +189,13 @@
     .mini-btn { background: #202124; color: #fff; border: 1px solid #3C4043; border-radius: 6px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
     .mini-btn:hover { border-color: #8AB4F8; }
     .mini-btn:disabled { opacity: .5; cursor: default; }
+    .xfer-box { background: rgba(255,255,255,0.03); border: 1px solid var(--ui-border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .xfer-head { display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+    .xfer-reset { background: transparent; border: 1px solid #3C4043; color: #cbd5e1; border-radius: 4px; padding: 2px 7px; font-size: 10px; cursor: pointer; font-family: inherit; }
+    .xfer-reset:hover { border-color: var(--g-blue); color: #fff; }
+    .xfer-row { display: grid; grid-template-columns: 44px 1fr 40px; align-items: center; gap: 8px; font-size: 11px; color: #cbd5e1; }
+    .xfer-row input[type=range] { width: 100%; accent-color: var(--g-blue); margin: 0; }
+    .xfer-val { font-family: var(--font-mono); font-size: 10px; color: #8AB4F8; text-align: right; }
     .docbox textarea { width: 100%; min-height: 110px; padding: 10px; background: #050608; border: 1px solid #3C4043; border-radius: 6px; color: #fff; font-family: 'Inter', sans-serif; font-size: 13px; box-sizing: border-box; resize: vertical; }
     .docbox label.chk { display: flex; gap: 8px; align-items: center; font-size: 12px; color: #C4C7CC; }
     @media print { .topbar { display: none !important; } .app { display: block !important; height: auto !important; } .sidebar { display: none !important; } }
@@ -231,6 +238,19 @@
         <div class="row">
             <label class="file-btn">Header Logo<input type="file" accept="image/*" onchange="handleImg(this, 'headLogo', 'defLogo')"></label>
             <label class="file-btn" style="border-color: var(--g-yellow); color: var(--g-yellow);">Center Watermark<input type="file" accept="image/*" onchange="handleImg(this, 'wmImg', 'wmSvg')"></label>
+        </div>
+        <div class="xfer-box">
+            <div class="xfer-head"><span>Header logo size &amp; position</span><button type="button" class="xfer-reset" onclick="resetTransform('head')">Reset</button></div>
+            <div class="xfer-row"><span>Size</span><input type="range" id="headScale" min="40" max="250" step="5" value="100" oninput="setTransform('head','scale',this.value)"><span class="xfer-val" id="headScaleV">100%</span></div>
+            <div class="xfer-row"><span>Pos X</span><input type="range" id="headX" min="-150" max="250" step="1" value="0" oninput="setTransform('head','x',this.value)"><span class="xfer-val" id="headXV">0px</span></div>
+            <div class="xfer-row"><span>Pos Y</span><input type="range" id="headY" min="-80" max="80" step="1" value="0" oninput="setTransform('head','y',this.value)"><span class="xfer-val" id="headYV">0px</span></div>
+        </div>
+        <div class="xfer-box">
+            <div class="xfer-head"><span>Watermark size &amp; position</span><button type="button" class="xfer-reset" onclick="resetTransform('wm')">Reset</button></div>
+            <div class="xfer-row"><span>Size</span><input type="range" id="wmScale" min="30" max="200" step="5" value="100" oninput="setTransform('wm','scale',this.value)"><span class="xfer-val" id="wmScaleV">100%</span></div>
+            <div class="xfer-row"><span>Opacity</span><input type="range" id="wmOpacity" min="0" max="40" step="1" value="8" oninput="setTransform('wm','opacity',this.value)"><span class="xfer-val" id="wmOpacityV">8%</span></div>
+            <div class="xfer-row"><span>Pos X</span><input type="range" id="wmX" min="-200" max="200" step="2" value="0" oninput="setTransform('wm','x',this.value)"><span class="xfer-val" id="wmXV">0px</span></div>
+            <div class="xfer-row"><span>Pos Y</span><input type="range" id="wmY" min="-300" max="300" step="2" value="0" oninput="setTransform('wm','y',this.value)"><span class="xfer-val" id="wmYV">0px</span></div>
         </div>
 
         <div class="section-title" style="margin-top: 10px;">4. Authorized Signatories</div>
@@ -413,6 +433,47 @@
     const DOC_ID = 'letterhead';
     const $id = (x) => document.getElementById(x);
     const IMGS = {};
+    const DEFAULT_XFER = {
+        head: { scale: 100, x: 0, y: 0 },
+        wm: { scale: 100, x: 0, y: 0, opacity: 8 }
+    };
+    let XFER = { head: { ...DEFAULT_XFER.head }, wm: { ...DEFAULT_XFER.wm } };
+    function applyTransforms() {
+        const h = XFER.head;
+        const hScale = (Number(h.scale) || 100) / 100;
+        const hTx = `translate(${Number(h.x) || 0}px, ${Number(h.y) || 0}px) scale(${hScale})`;
+        ['headLogo', 'defLogo'].forEach((id) => {
+            const el = $id(id);
+            if (el) { el.style.transformOrigin = 'left center'; el.style.transform = hTx; }
+        });
+        if ($id('headScale')) { $id('headScale').value = h.scale; $id('headScaleV').textContent = `${h.scale}%`; }
+        if ($id('headX')) { $id('headX').value = h.x; $id('headXV').textContent = `${h.x}px`; }
+        if ($id('headY')) { $id('headY').value = h.y; $id('headYV').textContent = `${h.y}px`; }
+
+        const w = XFER.wm;
+        const wBox = document.querySelector('.center-logo-watermark');
+        if (wBox) {
+            wBox.style.width = `${130 * ((Number(w.scale) || 100) / 100)}mm`;
+            wBox.style.opacity = `${Math.max(0, Math.min(100, Number(w.opacity ?? 8))) / 100}`;
+            wBox.style.transform = `translate(calc(-50% + ${Number(w.x) || 0}px), calc(-50% + ${Number(w.y) || 0}px))`;
+        }
+        if ($id('wmScale')) { $id('wmScale').value = w.scale; $id('wmScaleV').textContent = `${w.scale}%`; }
+        if ($id('wmOpacity')) { $id('wmOpacity').value = w.opacity; $id('wmOpacityV').textContent = `${w.opacity}%`; }
+        if ($id('wmX')) { $id('wmX').value = w.x; $id('wmXV').textContent = `${w.x}px`; }
+        if ($id('wmY')) { $id('wmY').value = w.y; $id('wmYV').textContent = `${w.y}px`; }
+    }
+    function setTransform(key, prop, val) {
+        if (!XFER[key]) return;
+        XFER[key][prop] = Number(val);
+        applyTransforms();
+        queueSave();
+    }
+    function resetTransform(key) {
+        if (!DEFAULT_XFER[key]) return;
+        XFER[key] = { ...DEFAULT_XFER[key] };
+        applyTransforms();
+        queueSave();
+    }
     function setDocStatus(t, bad) { const e = $id('docStatus'); if (e) { e.textContent = t; e.className = 'st' + (bad ? ' bad' : ''); } }
     function applyImg(imgId, src, fbId) {
         const i = $id(imgId); if (!i) return;
@@ -441,9 +502,9 @@
     })();
     /* ================= Dynamic Signatories (Add / Remove) ================= */
     const DEFAULT_SIGS = [
-        { name: 'Narayan Bora', role: 'Lead Organizer', script: 'N. Bora', img: '' },
-        { name: 'Dr. S. Bhattacharyya', role: 'Faculty Advisor', script: 'Bhattacharyya', img: '' },
-        { name: 'B. Rohit', role: 'Outgoing Organizer', script: 'B. Rohit', img: '' }
+        { name: 'Narayan Bora', role: 'Lead Organizer', script: 'N. Bora', img: '', scale: 100, x: 0, y: 0 },
+        { name: 'Dr. S. Bhattacharyya', role: 'Faculty Advisor', script: 'Bhattacharyya', img: '', scale: 100, x: 0, y: 0 },
+        { name: 'B. Rohit', role: 'Outgoing Organizer', script: 'B. Rohit', img: '', scale: 100, x: 0, y: 0 }
     ];
     let SIGS = DEFAULT_SIGS.map((s) => ({ ...s }));
     const escSig = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -465,18 +526,28 @@
                     <label class="file-btn" style="flex:0 0 auto;padding:6px 10px">Sign<input type="file" accept="image/*" onchange="uploadSigImg(this, ${i})"></label>
                     ${s.img ? `<button type="button" class="sig-del" onclick="clearSigImg(${i})" title="Clear image">×</button>` : ''}
                 </div>
+                <div class="xfer-row"><span>Size</span><input type="range" data-sig-managed="1" min="40" max="250" step="5" value="${Number(s.scale) || 100}" oninput="updateSigTransform(${i}, 'scale', this.value)"><span class="xfer-val" id="sigSV_${i}">${Number(s.scale) || 100}%</span></div>
+                <div class="xfer-row"><span>Pos X</span><input type="range" data-sig-managed="1" min="-120" max="120" step="1" value="${Number(s.x) || 0}" oninput="updateSigTransform(${i}, 'x', this.value)"><span class="xfer-val" id="sigXV_${i}">${Number(s.x) || 0}px</span></div>
+                <div class="xfer-row"><span>Pos Y</span><input type="range" data-sig-managed="1" min="-80" max="80" step="1" value="${Number(s.y) || 0}" oninput="updateSigTransform(${i}, 'y', this.value)"><span class="xfer-val" id="sigYV_${i}">${Number(s.y) || 0}px</span></div>
+                <button type="button" class="xfer-reset" style="align-self:flex-end" onclick="resetSigTransform(${i})">Reset size &amp; position</button>
             </div>`).join('') || '<p style="font-size:11.5px;color:#94a3b8;margin:4px 0 8px">No signatories. Click "+ Add signatory" below.</p>';
-        paper.innerHTML = SIGS.map((s, i) => `
+        paper.innerHTML = SIGS.map((s, i) => {
+            const sc = (Number(s.scale) || 100) / 100;
+            const sx = Number(s.x) || 0;
+            const sy = Number(s.y) || 0;
+            const tf = `transform:translate(${sx}px, ${sy}px) scale(${sc});transform-origin:left bottom;`;
+            return `
             <div class="sig-col" data-sig-managed="1">
                 <div class="sig-img-container">
                     ${s.img
-                        ? `<img class="sig-img" style="display:block" src="${escSig(s.img)}" alt="">`
-                        : `<div class="sig-fallback" data-sig-managed="1" contenteditable="true" spellcheck="false" oninput="syncSigFromPaper(${i}, 'script', this.innerText)">${escSig(s.script)}</div>`}
+                        ? `<img class="sig-img" style="display:block;${tf}" src="${escSig(s.img)}" alt="">`
+                        : `<div class="sig-fallback" style="transform:translate(${sx}px, ${sy}px) scale(${sc}) rotate(-3deg);transform-origin:left bottom;" data-sig-managed="1" contenteditable="true" spellcheck="false" oninput="syncSigFromPaper(${i}, 'script', this.innerText)">${escSig(s.script)}</div>`}
                 </div>
                 <div class="sig-line"></div>
                 <div class="sig-name" data-sig-managed="1" contenteditable="true" spellcheck="false" oninput="syncSigFromPaper(${i}, 'name', this.innerText)">${escSig(s.name)}</div>
                 <div class="sig-role" data-sig-managed="1" contenteditable="true" spellcheck="false" oninput="syncSigFromPaper(${i}, 'role', this.innerText)">${escSig(s.role)}</div>
-            </div>`).join('');
+            </div>`;
+        }).join('');
         paper.style.display = SIGS.length ? 'flex' : 'none';
     }
     function updateSigField(idx, field, val) {
@@ -488,6 +559,30 @@
             const el = col.querySelector(sel);
             if (el) el.innerText = val;
         }
+        queueSave();
+    }
+    function updateSigTransform(idx, prop, val) {
+        if (!SIGS[idx]) return;
+        SIGS[idx][prop] = Number(val);
+        const sc = (Number(SIGS[idx].scale) || 100) / 100;
+        const sx = Number(SIGS[idx].x) || 0;
+        const sy = Number(SIGS[idx].y) || 0;
+        const col = document.querySelectorAll('#sigPaperHost .sig-col')[idx];
+        if (col) {
+            const img = col.querySelector('.sig-img');
+            const fb = col.querySelector('.sig-fallback');
+            if (img) { img.style.transformOrigin = 'left bottom'; img.style.transform = `translate(${sx}px, ${sy}px) scale(${sc})`; }
+            if (fb) { fb.style.transformOrigin = 'left bottom'; fb.style.transform = `translate(${sx}px, ${sy}px) scale(${sc}) rotate(-3deg)`; }
+        }
+        const lbl = prop === 'scale' ? `sigSV_${idx}` : prop === 'x' ? `sigXV_${idx}` : `sigYV_${idx}`;
+        const el = document.getElementById(lbl);
+        if (el) el.textContent = `${Number(val)}${prop === 'scale' ? '%' : 'px'}`;
+        queueSave();
+    }
+    function resetSigTransform(idx) {
+        if (!SIGS[idx]) return;
+        SIGS[idx].scale = 100; SIGS[idx].x = 0; SIGS[idx].y = 0;
+        renderSignatories();
         queueSave();
     }
     function syncSigFromPaper(idx, field, val) {
@@ -517,7 +612,7 @@
     }
     document.getElementById('btnAddSig')?.addEventListener('click', () => {
         if (SIGS.length >= 6) { alert('Maximum 6 signatories fit cleanly on A4.'); return; }
-        SIGS.push({ name: 'Signatory Name', role: 'Role / Title', script: 'Sign', img: '' });
+        SIGS.push({ name: 'Signatory Name', role: 'Role / Title', script: 'Sign', img: '', scale: 100, x: 0, y: 0 });
         renderSignatories();
         queueSave();
     });
@@ -525,7 +620,7 @@
 
     const fields = () => [...document.querySelectorAll('.sidebar input[type=text], .sidebar select, .sidebar textarea[data-save]')].filter((el) => !el.dataset.sigManaged);
     const editables = () => [...document.querySelectorAll('[contenteditable]')].filter((el) => !el.dataset.sigManaged);
-    function collect() { return { id: DOC_ID, updated: Date.now(), side: fields().map((e) => e.value), edit: editables().map((e) => e.innerHTML), imgs: IMGS, sigs: SIGS }; }
+    function collect() { return { id: DOC_ID, updated: Date.now(), side: fields().map((e) => e.value), edit: editables().map((e) => e.innerHTML), imgs: IMGS, xfer: XFER, sigs: SIGS }; }
     let saveT = 0, restoring = true;
     function queueSave() {
         if (restoring) return;
@@ -548,12 +643,22 @@
             const ed = editables();
             (rec.edit || []).forEach((h, i) => { if (ed[i] && typeof h === 'string' && ed[i].innerHTML !== h) ed[i].innerHTML = clean(h); });
             Object.entries(rec.imgs || {}).forEach(([id, v]) => { if (v && typeof v.src === 'string' && /^data:image\//.test(v.src)) applyImg(id, v.src, v.fb); });
+            if (rec.xfer && typeof rec.xfer === 'object') {
+                XFER = {
+                    head: { ...DEFAULT_XFER.head, ...(rec.xfer.head || {}) },
+                    wm: { ...DEFAULT_XFER.wm, ...(rec.xfer.wm || {}) }
+                };
+                applyTransforms();
+            }
             if (Array.isArray(rec.sigs)) {
                 SIGS = rec.sigs.map((s) => ({
                     name: String(s?.name || ''),
                     role: String(s?.role || ''),
                     script: String(s?.script || ''),
-                    img: (typeof s?.img === 'string' && /^data:image\//.test(s.img)) ? s.img : ''
+                    img: (typeof s?.img === 'string' && /^data:image\//.test(s.img)) ? s.img : '',
+                    scale: Number.isFinite(Number(s?.scale)) ? Number(s.scale) : 100,
+                    x: Number.isFinite(Number(s?.x)) ? Number(s.x) : 0,
+                    y: Number.isFinite(Number(s?.y)) ? Number(s.y) : 0
                 }));
                 renderSignatories();
             }

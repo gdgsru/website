@@ -1084,7 +1084,7 @@ Keep building and learning!
         .logo-text h2 { font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 800; margin: 0; color: #475569; text-transform: uppercase; letter-spacing: 2.5px; }
 
         .partners-cluster { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; max-width: 54%; }
-        .partner-item { display: flex; align-items: center; gap: 10px; background: #FFFFFF; border: 2px solid #0F172A; border-radius: 10px; padding: 6px 14px; box-shadow: 3px 3px 0px #0F172A; height: 48px; box-sizing: border-box; }
+        .partner-item { display: flex; align-items: center; gap: 10px; background: #FFFFFF; border: 2px solid #0F172A; border-radius: 10px; padding: 6px 14px; box-shadow: 3px 3px 0px #0F172A; height: 48px; box-sizing: border-box; transform: translate(var(--partner-x, 0px), var(--partner-y, 0px)) scale(var(--partner-scale, 1)); transform-origin: center center; }
         .partner-item img { height: 34px; max-width: 120px; object-fit: contain; }
         .partner-item .partner-title-badge { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; color: #0F172A; line-height: 1.2; }
 
@@ -2252,12 +2252,27 @@ Keep building and learning!
               <input type="file" data-p-file="${esc(p.id)}" accept="image/*">
             </label>
             ${p.logo ? `<img src="${esc(p.logo)}" alt="" style="height:24px;max-width:60px;object-fit:contain">` : '<small class="muted" style="font-size:10px">No logo</small>'}
+          </div>
+          <div class="mc-item-row" style="font-size:11px;color:var(--ink-2)">
+            <span style="width:40px">Size</span>
+            <input type="range" data-p-range="scale" data-id="${esc(p.id)}" min="40" max="220" step="5" value="${Number(p.scale) || 100}" style="flex:1;accent-color:#1a73e8">
+            <span class="val" style="width:36px;text-align:right">${Number(p.scale) || 100}%</span>
+          </div>
+          <div class="mc-item-row" style="font-size:11px;color:var(--ink-2)">
+            <span style="width:40px">Pos X</span>
+            <input type="range" data-p-range="x" data-id="${esc(p.id)}" min="-150" max="150" step="1" value="${Number(p.x) || 0}" style="flex:1;accent-color:#1a73e8">
+            <span style="width:40px;margin-left:6px">Pos Y</span>
+            <input type="range" data-p-range="y" data-id="${esc(p.id)}" min="-80" max="80" step="1" value="${Number(p.y) || 0}" style="flex:1;accent-color:#1a73e8">
           </div>`;
         inputList.appendChild(card);
 
         if (p.name || p.logo) {
           const badge = document.createElement('div');
           badge.className = 'partner-item';
+          badge.dataset.partnerId = p.id;
+          badge.style.setProperty('--partner-scale', String((Number(p.scale) || 100) / 100));
+          badge.style.setProperty('--partner-x', `${Number(p.x) || 0}px`);
+          badge.style.setProperty('--partner-y', `${Number(p.y) || 0}px`);
           badge.innerHTML = `${p.logo ? `<img src="${esc(p.logo)}" alt="">` : ''}<span class="partner-title-badge">${esc(p.name)}</span>`;
           cluster.appendChild(badge);
         }
@@ -2267,6 +2282,22 @@ Keep building and learning!
         inp.oninput = (e) => {
           const t = partners.find((x) => x.id === inp.dataset.pName);
           if (t) { t.name = e.target.value; renderPartners(); }
+        };
+      });
+      $$('[data-p-range]', inputList).forEach((rng) => {
+        rng.oninput = (e) => {
+          const t = partners.find((x) => x.id === rng.dataset.id);
+          if (!t) return;
+          const k = rng.dataset.pRange;
+          t[k] = Number(e.target.value);
+          const badge = cluster.querySelector(`.partner-item[data-partner-id="${t.id}"]`);
+          if (k === 'scale') {
+            if (badge) badge.style.setProperty('--partner-scale', String((t.scale || 100) / 100));
+            const valEl = rng.parentElement?.querySelector('.val');
+            if (valEl) valEl.textContent = `${t.scale}%`;
+          } else if (badge) {
+            badge.style.setProperty(`--partner-${k}`, `${t[k] || 0}px`);
+          }
         };
       });
       $$('[data-p-file]', inputList).forEach((inp) => {
@@ -2787,14 +2818,21 @@ Keep building and learning!
         };
       });
 
-      const preparedPartners = partners.map((p) => ({
-        id: p.id || uid(),
-        name: (p.name || '').trim(),
-        logo: p.path || p.logo || '',
-        path: p.path || '',
-        scale: Number(p.scale) || 100,
-        style: `--partner-scale: ${(Number(p.scale) || 100) / 100};`
-      }));
+      const preparedPartners = partners.map((p) => {
+        const scale = Number(p.scale) || 100;
+        const x = Number(p.x) || 0;
+        const y = Number(p.y) || 0;
+        return {
+          id: p.id || uid(),
+          name: (p.name || '').trim(),
+          logo: p.path || p.logo || '',
+          path: p.path || '',
+          scale,
+          x,
+          y,
+          style: `--partner-scale: ${scale / 100}; --partner-x: ${x}px; --partner-y: ${y}px;`
+        };
+      });
 
       const payload = {
         event_name: $('#inpEventName').value.trim(),
