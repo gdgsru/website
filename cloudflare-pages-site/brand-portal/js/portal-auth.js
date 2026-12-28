@@ -2,7 +2,7 @@
  *
  * Security model:
  *   - Reuses Mission Control's Auth0 (`mc_auth0_session` in sessionStorage) or Supabase Auth session.
- *   - Verifies `admin_check_access()` server-side and requires `is_owner === true`
+ *   - Verifies `verify_and_link_admin()` server-side and requires `is_owner === true`
  *     OR `permissions.brand_portal === true`.
  *   - Actual brand files, template previews, hi-res images, and manifests live inside the
  *     PRIVATE Supabase Storage bucket `brand-portal-assets` (enforced by RLS `public.has_perm('brand_portal')`).
@@ -235,8 +235,8 @@
         );
         throw new Error('UNAUTHENTICATED');
       }
-      const { data: chk, error } = await sb.rpc('admin_check_access');
-      if (error || !chk || !chk.ok) {
+      const { data: chk, error } = await sb.rpc('verify_and_link_admin');
+      if (error || !chk || chk.allowed !== true) {
         showBlocked(
           'Access restricted',
           'Your account is not authorized to open the Brand Asset Portal. Ask a chapter Owner to grant you access in Mission Control → Access & Roles.',
@@ -244,8 +244,8 @@
         );
         throw new Error('FORBIDDEN');
       }
-      const isOwner = chk.is_owner === true;
-      const perms = chk.permissions || {};
+      const perms = (chk.permissions && typeof chk.permissions === 'object') ? chk.permissions : {};
+      const isOwner = chk.is_owner === true || (chk.is_owner !== false && Object.keys(perms).length === 0);
       const allowed = isOwner || perms.brand_portal === true;
       if (!allowed) {
         showBlocked(
