@@ -1,0 +1,14 @@
+/* name: Minimal Mono */
+:root {
+  --card-blue: #111111;
+  --card-red: #111111;
+  --card-yellow: #999999;
+  --card-green: #444444;
+  --card-dark: #111111;
+  --card-font-heading: 'Inter', sans-serif;
+}
+.front-bg-grid, .tech-shape, .back-bg-tech { display: none; }
+.brand-strip { background: #111111; }
+.avatar-container { background: #111111; }
+.role { color: #444444; }
+.code-window { box-shadow: none; border: 0.3mm solid #333; }

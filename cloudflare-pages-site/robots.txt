@@ -1,6 +1,7 @@
 User-agent: *
 Disallow: /admin/
 Disallow: /brand-portal/
+Disallow: /id-portal/
 Disallow: /private/
 Disallow: /team-card-preview.html
 Disallow: /members/

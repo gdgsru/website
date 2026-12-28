@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ID Card Portal · GDG on Campus SRU</title>
+  <link rel="icon" href="/id-portal/img/favicon.svg" type="image/svg+xml">
+  <script src="/assets/js/vendor/supabase.js?v=20261221-p2"></script>
+  <script src="/config.js?v=20261221-auth0cfg"></script>
+  <script src="/assets/admin/mc-auth0.js?v=20261221-auth0"></script>
+  <script src="/id-portal/js/id-auth.js?v=20261228-id1"></script>
+  <link rel="stylesheet" href="/brand-portal/css/fonts.css">
+  <link rel="stylesheet" href="/id-portal/css/card.css">
+  <link rel="stylesheet" id="idp-theme-css" href="/id-portal/css/themes/gdg-on-campus.css">
+  <link rel="stylesheet" href="/id-portal/css/id-portal.css?v=20261228-id1">
+</head>
+<body>
+  <header class="idp-top">
+    <a class="idp-brand" href="/id-portal/">
+      <img src="/id-portal/img/gdg-mark.svg" alt="">
+      <span>ID Card Portal</span>
+      <small>Private · Supabase</small>
+    </a>
+    <div class="idp-grow"></div>
+    <input type="search" class="idp-search" id="idpSearch" placeholder="Search cards by name, role, dept…" autocomplete="off">
+    <button type="button" class="idp-btn" id="idpZipAll">Export All ZIP</button>
+    <button type="button" class="idp-btn primary" id="idpNewBtn">+ New ID Card</button>
+    <a class="idp-btn" href="/admin/#/id-portal">← Mission Control</a>
+  </header>
+
+  <main class="idp-wrap">
+    <div id="idpStatus" class="idp-status" hidden></div>
+    <section id="idpGalleryView"></section>
+    <section id="idpEditorView" hidden></section>
+  </main>
+
+  <script>
+    window.escapeHTML = window.escapeHTML || function (s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    };
+  </script>
+  <script src="/id-portal/vendor/qrcode.js"></script>
+  <script src="/id-portal/vendor/html2canvas.min.js"></script>
+  <script src="/id-portal/vendor/jspdf.umd.min.js"></script>
+  <script src="/id-portal/vendor/jszip.min.js"></script>
+  <script src="/id-portal/js/image-utils.js?v=20261228-id1"></script>
+  <script src="/id-portal/js/card-render.js?v=20261228-id1"></script>
+  <script src="/id-portal/js/id-portal.js?v=20261228-id1"></script>
+</body>
+</html>

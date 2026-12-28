@@ -1,0 +1,13 @@
+/* name: Terminal */
+:root {
+  --card-blue: #39FF88;
+  --card-red: #FF5F56;
+  --card-yellow: #F5D90A;
+  --card-green: #39FF88;
+  --card-dark: #0B0F0C;
+  --card-font-heading: 'JetBrains Mono', monospace;
+  --card-font-body: 'JetBrains Mono', monospace;
+}
+.card-back { background: #05080a; }
+.id-card:not(.card-back) .name,
+.id-card:not(.card-back) .org-name { text-shadow: 0 0 6px rgba(57,255,136,0.35); }
