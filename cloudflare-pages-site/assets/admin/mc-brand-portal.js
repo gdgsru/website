@@ -52,11 +52,11 @@
 
     const headerActions = `
       ${MC.isOwner ? `<a class="button-outline" href="#/access">${icon('key')}Manage access</a>` : ''}
-      <a class="button" href="/brand-portal/" target="_blank" rel="noopener">${icon('arrow')}Open full portal</a>
+      <a class="button" href="/brand-portal/">Open full portal →</a>
     `;
 
     const cardsHtml = TOOLS.map(([title, desc, href, tag]) => `
-      <a href="${href}" target="_blank" rel="noopener" style="display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:14px;border:1px solid var(--line, #e2e8f0);background:var(--surface, #fff);text-decoration:none;color:inherit;transition:border-color .15s ease,transform .15s ease">
+      <a href="${href}" style="display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:14px;border:1px solid var(--line, #e2e8f0);background:var(--surface, #fff);text-decoration:none;color:inherit;transition:border-color .15s ease,transform .15s ease">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
           <b style="font-size:14.5px;color:var(--ink, #111827)">${esc(title)}</b>
           <span class="tag blue" style="font-size:10.5px">${esc(tag)}</span>
