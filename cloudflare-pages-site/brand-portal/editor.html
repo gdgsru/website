@@ -12,14 +12,15 @@
 <meta name="description" content="Edit any GDG on Campus asset: replace text, add text, shapes and images, then export PNG, JPG or WebP.">
 <link rel="icon" href="/brand-portal/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/brand-portal/css/portal.css">
-<link rel="stylesheet" href="/brand-portal/css/editor.css">
+<link rel="stylesheet" href="/brand-portal/css/editor.css?v=20261228-ed2">
 </head>
 <body data-page="editor" class="ed-body">
 <div id="site-header"></div>
 <main class="ed" id="ed">
   <div class="ed-bar" role="toolbar" aria-label="Editor toolbar">
     <div class="grp">
-      <button class="btn btn-sm" id="btnStart" type="button" title="Start from an asset, template or blank canvas">Open asset…</button>
+      <button class="btn btn-sm" id="btnStart" type="button" title="Start from an SRU template, asset or blank canvas">Open / New…</button>
+      <button class="btn btn-sm" id="btnTplQuick" type="button" title="Start from an editable SRU starter template">SRU Templates</button>
       <button class="btn btn-sm" id="btnMine" type="button">My designs</button>
     </div>
     <div class="grp" role="group" aria-label="Tools">
@@ -49,9 +50,12 @@
   <div class="ed-main">
     <div class="ed-stage" id="stage">
       <div class="ed-empty" id="empty">
-        <h1>Edit any GDG asset</h1>
-        <p>Open a logo, banner, header, badge or template. Cover the placeholder text with your campus name, add shapes and other assets, then export at full size.</p>
-        <button class="btn btn-primary" id="emptyStart" type="button">Choose an asset</button>
+        <h1>Create or edit GDG SRU assets</h1>
+        <p>Start from an editable SRU starter template (with live Event Auto-Fill &amp; QR code), customize any brand asset or template, or build from scratch.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-primary" id="emptyTpl" type="button">Start from SRU Template</button>
+          <button class="btn" id="emptyStart" type="button">Open Brand Asset</button>
+        </div>
       </div>
       <div class="cv-wrap" id="cvWrap" hidden><canvas id="cv" aria-label="Design canvas. Use the panel on the right to change the selected layer."></canvas></div>
     </div>
@@ -68,6 +72,7 @@
         <div class="row2"><div><label for="xFmt">Format</label><select id="xFmt"><option value="png">PNG</option><option value="jpeg">JPG</option><option value="webp">WebP</option></select></div>
         <div><label for="xScale">Size</label><select id="xScale"><option value="1">1x (native)</option><option value="2">2x</option><option value="0.5">0.5x</option></select></div></div>
         <button class="btn btn-primary" id="btnExport" type="button" style="width:100%;margin-top:10px">Export image</button>
+        <button class="btn btn-sm" id="btnPublishLib" type="button" hidden style="width:100%;margin-top:8px">Save to Brand Library</button>
         <div class="row2" style="margin-top:8px"><button class="btn btn-sm" id="btnSaveFile" type="button">Save project file</button><button class="btn btn-sm" id="btnOpenFile" type="button">Open project file</button></div>
         <input type="file" id="fileProject" accept=".json,application/json" hidden>
         <input type="file" id="fileImage" accept="image/*" hidden>
@@ -78,8 +83,10 @@
 <script src="/brand-portal/js/modules.js"></script>
 <script src="/brand-portal/js/portal-shell.js"></script>
 <script src="/brand-portal/js/brand-data.js"></script>
-<script src="/brand-portal/js/image-utils.js?v=20261228-ed1"></script>
-<script src="/brand-portal/js/editor.js?v=20261228-ed1"></script>
-<script src="/brand-portal/js/mc-sync-bar.js?v=20261228-ed1" defer></script>
+<script src="/brand-portal/vendor/qrcode.js"></script>
+<script src="/brand-portal/js/image-utils.js?v=20261228-ed2"></script>
+<script src="/brand-portal/js/editor-templates.js?v=20261228-ed2"></script>
+<script src="/brand-portal/js/editor.js?v=20261228-ed2"></script>
+<script src="/brand-portal/js/mc-sync-bar.js?v=20261228-ed2" defer></script>
 </body>
 </html>

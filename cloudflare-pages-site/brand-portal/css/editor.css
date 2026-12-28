@@ -75,3 +75,12 @@
 .row3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .acts .sm { flex: 0 1 auto; }
 .chk { display: flex !important; gap: 8px; align-items: center; font-weight: 500 !important; margin: 2px 0 10px; } .chk input { width: 16px !important; height: 16px; accent-color: var(--blue); }
+.lrow { grid-template-columns: 22px 1fr 26px 26px; }
+.lrow.is-locked { opacity: .72; }
+.lrow button.is-on { color: #1a73e8; }
+.align-bar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 10px; }
+.align-bar button { font: inherit; font-size: .72rem; font-weight: 700; padding: 5px 2px; border: 2px solid var(--ink); border-radius: 7px; background: var(--white); cursor: pointer; }
+.align-bar button:hover { background: var(--yellow-soft); }
+.tpl-card-swatch { aspect-ratio: 4/3; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: .85rem; border-bottom: 2px solid var(--ink); letter-spacing: -.01em; padding: 10px; text-align: center; }
+.sru-ev-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 12px; background: var(--yellow-soft); margin-bottom: 12px; }
+.sru-ev-bar select { flex: 1 1 220px; padding: 6px 9px; border-radius: 8px; font-size: .84rem; }
