@@ -409,11 +409,22 @@
     try { await fn(); } catch (e) { console.error(e); toast(authErrorText(e) || 'Could not save. Please try again.'); }
     finally { if (btn?.isConnected) { btn.disabled = false; btn.textContent = label; } }
   }
-  const MC_BUILD = '20261228-id1';
+  const MC_BUILD = '20261228-p1';
   const loadScriptOnce = (src) => new Promise((resolve, reject) => { const versioned = src + '?v=' + MC_BUILD; if ([...document.scripts].some((x) => x.src.includes(src.split('/').pop().split('?')[0]) && x.src.includes(MC_BUILD))) return resolve(); const el = document.createElement('script'); el.src = versioned; el.onload = resolve; el.onerror = () => reject(new Error('Could not load ' + versioned)); document.head.appendChild(el); });
 
   async function verifyAdminAccess(user) {
     if (!user || !sb) return { allowed: false, reason: 'UNAUTHENTICATED' };
+    if (window.GDGAuthCore?.verifyAccess) {
+      const res = await window.GDGAuthCore.verifyAccess(sb, user);
+      return {
+        allowed: res.allowed,
+        is_owner: res.isOwner,
+        permissions: res.permissions,
+        display_name: res.displayName,
+        email: res.email,
+        reason: res.reason
+      };
+    }
     try {
       const rpcRes = await sb.rpc('verify_and_link_admin');
       if (!rpcRes.error && rpcRes.data && typeof rpcRes.data.allowed === 'boolean') {

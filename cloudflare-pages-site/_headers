@@ -137,6 +137,8 @@
   Cache-Control: public, max-age=0, must-revalidate
 /assets/admin/*
   Cache-Control: public, max-age=0, must-revalidate
+/assets/shared/*
+  Cache-Control: public, max-age=0, must-revalidate
 /assets/data/*
   Cache-Control: public, max-age=0, must-revalidate
 /config.js
