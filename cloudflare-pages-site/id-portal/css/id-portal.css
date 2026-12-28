@@ -89,6 +89,7 @@ code { font-family: var(--font-body); background: var(--paper); border: 1px soli
 .nav-link[data-tab="create"].active::before { background: var(--g-green); }
 .nav-link[data-tab="gallery"].active::before { background: var(--g-yellow); }
 .nav-link[data-tab="log"].active::before { background: var(--g-red); }
+.nav-link[data-tab="settings"].active::before { background: var(--ink); }
 
 .badge {
   font-size: 10.5px; font-weight: 700; background: var(--ink); color: #fff;
@@ -265,6 +266,27 @@ code { font-family: var(--font-body); background: var(--paper); border: 1px soli
 }
 .theme-swatch:hover { background: #E6E3D9; }
 .theme-swatch.active { border-color: var(--g-blue); color: var(--ink); background: #fff; }
+
+.settings-banner {
+  display: flex; align-items: center; gap: 9px; margin-bottom: 20px;
+  padding: 11px 15px; background: #EAF6EF; border: 1px solid #C7E9D3; border-radius: 8px;
+  font-size: 12.5px; color: var(--ink);
+}
+.color-picker-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.color-picker-row label { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; font-weight: 600; color: var(--ink-soft); }
+.color-picker-row input[type="color"] {
+  width: 48px; height: 32px; border: 1.5px solid var(--line); border-radius: 7px; padding: 2px; cursor: pointer; background: var(--surface);
+}
+.mini-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-bottom: 10px; }
+.mini-checks label {
+  display: flex; align-items: center; gap: 7px; margin: 0; padding: 6px 9px;
+  background: var(--paper); border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--ink-soft); cursor: pointer;
+}
+.mini-checks input { accent-color: var(--g-blue); margin: 0; }
+.field-inline-btns { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.btn-xs { padding: 5px 10px; font-size: 11.5px; border-radius: 6px; }
+.field-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.card-dbl-hint { font-size: 11px; color: var(--ink-faint); text-align: center; flex-basis: 100%; margin: -12px 0 0; }
 
 /* ============ CREATE STAGE (3D tilt + layout bar) ============ */
 .editor-layout { display: grid; grid-template-columns: 336px 1fr; gap: 24px; align-items: start; }

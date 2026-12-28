@@ -12,7 +12,7 @@
   <script src="/assets/shared/gdg-auth-core.js?v=20261228-p1"></script>
   <script src="/id-portal/js/id-auth.js?v=20261228-p1"></script>
   <link rel="stylesheet" href="/brand-portal/css/fonts.css">
-  <link rel="stylesheet" href="/id-portal/css/id-portal.css?v=20261228-orig1">
+  <link rel="stylesheet" href="/id-portal/css/id-portal.css?v=20261228-orig3">
   <link rel="stylesheet" href="/id-portal/css/card.css">
   <link rel="stylesheet" id="cardThemeLink" href="/id-portal/css/themes/gdg-on-campus.css">
 </head>
@@ -43,6 +43,10 @@
       <button type="button" class="nav-link" data-tab="log">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
         <span class="nav-label">Activity log</span>
+      </button>
+      <button type="button" class="nav-link" data-tab="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span class="nav-label">Organization</span>
       </button>
 
       <div class="nav-sep"></div>
@@ -154,7 +158,15 @@
             <div class="field-group">
               <h3>Design</h3>
               <div class="theme-picker" id="themePicker"></div>
-              <div class="hint" style="margin-bottom:12px;">Switch themes to preview instantly — saved per card.</div>
+              <div class="hint" style="margin-bottom:10px;">Switch themes to preview instantly — saved per card.</div>
+              <label style="display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:6px">Custom accent colors (optional)</label>
+              <div class="color-picker-row">
+                <label>1<input type="color" id="cardColor0" value="#4285F4"></label>
+                <label>2<input type="color" id="cardColor1" value="#EA4335"></label>
+                <label>3<input type="color" id="cardColor2" value="#F9AB00"></label>
+                <label>4<input type="color" id="cardColor3" value="#34A853"></label>
+                <button type="button" class="btn btn-ghost btn-xs" id="resetCardColorsBtn" style="align-self:flex-end">Reset</button>
+              </div>
             </div>
 
             <div class="field-group">
@@ -174,10 +186,35 @@
 
             <div class="field-group">
               <h3>Organization header &amp; footer</h3>
-              <div class="field"><label for="orgName">Organization name</label><input type="text" id="orgName" placeholder="GDG on Campus"></div>
-              <div class="field"><label for="orgSubline">Subline</label><input type="text" id="orgSubline" placeholder="SR University"></div>
-              <div class="field"><label for="missionLine">Front footer tagline</label><input type="text" id="missionLine" placeholder="#GDGOnCampus"></div>
-              <div class="field"><label for="returnAddress">Return address (back)</label><input type="text" id="returnAddress" placeholder="gdg@sru.edu.in · gdgsru.pages.dev"></div>
+              <div class="field"><label for="orgName">Organization name (blank to hide)</label><input type="text" id="orgName" placeholder="GDG on Campus"></div>
+              <div class="field"><label for="orgSubline">Subline (blank to hide)</label><input type="text" id="orgSubline" placeholder="SR University"></div>
+              <div class="field"><label for="missionLine">Front footer tagline (blank to hide)</label><input type="text" id="missionLine" placeholder="#GDGOnCampus"></div>
+              <div class="field"><label for="returnTitle">Back return heading</label><input type="text" id="returnTitle" placeholder="If Found, Please Return To:"></div>
+              <div class="field"><label for="returnLine1">Return address — line 1</label><input type="text" id="returnLine1" placeholder="gdg@sru.edu.in"></div>
+              <div class="field"><label for="returnLine2">Return address — line 2</label><input type="text" id="returnLine2" placeholder="gdgsru.pages.dev"></div>
+            </div>
+
+            <div class="field-group">
+              <h3>Card labels &amp; sections</h3>
+              <div class="field-row-2">
+                <div class="field"><label for="codeVar">Code var name</label><input type="text" id="codeVar" placeholder="core"></div>
+                <div class="field"><label for="scanText">QR caption</label><input type="text" id="scanText" placeholder="SCAN_TO_CONNECT"></div>
+              </div>
+              <div class="field-row-2">
+                <div class="field"><label for="codeKey1">Code key 1 (node)</label><input type="text" id="codeKey1" placeholder="node"></div>
+                <div class="field"><label for="codeKey2">Code key 2 (term)</label><input type="text" id="codeKey2" placeholder="term"></div>
+              </div>
+              <label style="display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:6px">Show on card</label>
+              <div class="mini-checks">
+                <label><input type="checkbox" id="showCode" checked> Code block</label>
+                <label><input type="checkbox" id="showFooter" checked> Front tagline</label>
+                <label><input type="checkbox" id="showBadge" checked> Access badge</label>
+                <label><input type="checkbox" id="showQr" checked> QR &amp; caption</label>
+                <label><input type="checkbox" id="showDomains" checked> Tech domains</label>
+                <label><input type="checkbox" id="showSocial" checked> Social links</label>
+                <label><input type="checkbox" id="showReturn" checked> Return address</label>
+                <label><input type="checkbox" id="showBarcode" checked> Edge barcode</label>
+              </div>
             </div>
 
             <div class="field-group">
@@ -205,6 +242,9 @@
               <div class="field">
                 <label for="avatarUpload">Profile photo</label>
                 <input type="file" id="avatarUpload" accept="image/*">
+                <div class="field-inline-btns">
+                  <button type="button" class="btn btn-danger btn-xs" id="removeAvatarBtn" hidden>Remove photo</button>
+                </div>
               </div>
               <div class="field" id="avatarAdjustField" style="display:none;">
                 <label>Adjust photo</label>
@@ -214,9 +254,12 @@
                 <div class="hint">Drag to zoom and re-centre the crop until it looks right in the preview.</div>
               </div>
               <div class="field">
-                <label for="logoUpload">Org logo (optional)</label>
+                <label for="logoUpload">Card logo (optional override)</label>
                 <input type="file" id="logoUpload" accept="image/*">
-                <div class="hint">Leave blank to show text-only header.</div>
+                <div class="field-inline-btns">
+                  <button type="button" class="btn btn-danger btn-xs" id="removeCardLogoBtn" hidden>Remove logo</button>
+                </div>
+                <div class="hint">Leave blank to use your Organization default logo or text-only header.</div>
               </div>
             </div>
           </form>
@@ -250,6 +293,8 @@
                 Download back PNG
               </button>
             </div>
+
+            <p class="card-dbl-hint">Tip: double-click any text or photo on the card preview to jump straight to its input field.</p>
 
             <div class="stage-footer-actions">
               <button type="button" class="btn btn-primary" id="expPdfBtn">
@@ -310,6 +355,73 @@
           <span>No ID card activity recorded yet.</span>
         </div>
       </section>
+
+      <!-- ============ ORGANIZATION SETTINGS VIEW ============ -->
+      <section id="view-settings" hidden>
+        <h1>Organization</h1>
+        <p class="subtitle">Default branding applied automatically to every new ID card (per-card fields can still override these anytime).</p>
+
+        <div class="settings-banner" id="settingsLoadedBanner">
+          <span class="sync-dot" style="background:var(--g-green);"></span>
+          <span>Editing default studio settings for <strong id="loadedOrgName">GDG on Campus</strong>.</span>
+        </div>
+
+        <div class="editor-layout">
+          <form id="settingsForm" onsubmit="return false;">
+            <div class="field-group">
+              <h3>Studio &amp; organization name</h3>
+              <div class="field"><label for="setAppName">Studio name (sidebar &amp; tab title)</label><input type="text" id="setAppName" placeholder="ID Card Studio"></div>
+              <div class="field"><label for="setOrgName">Organization name (front of card)</label><input type="text" id="setOrgName" placeholder="GDG on Campus"></div>
+              <div class="field"><label for="setOrgSubline">Subline (chapter or university)</label><input type="text" id="setOrgSubline" placeholder="SR University"></div>
+            </div>
+
+            <div class="field-group">
+              <h3>Footer tagline (front of card)</h3>
+              <div class="field"><label for="setMissionLine">Tagline — leave blank to hide</label><input type="text" id="setMissionLine" placeholder="#GDGOnCampus"></div>
+            </div>
+
+            <div class="field-group">
+              <h3>Return address (back of card)</h3>
+              <div class="field"><label for="setReturnLine1">Line 1 — leave both blank to hide</label><input type="text" id="setReturnLine1" placeholder="gdg@sru.edu.in"></div>
+              <div class="field"><label for="setReturnLine2">Line 2</label><input type="text" id="setReturnLine2" placeholder="gdgsru.pages.dev"></div>
+            </div>
+
+            <div class="field-group">
+              <h3>Default logo</h3>
+              <div class="field"><label for="setOrgLogoUpload">Used on every new card unless overridden</label><input type="file" id="setOrgLogoUpload" accept="image/*"></div>
+              <div class="field" id="setCurrentLogoField" hidden>
+                <label>Current default logo</label>
+                <img id="setCurrentLogoPreview" alt="Default logo" style="max-height:42px;display:block;margin-bottom:8px;">
+                <button type="button" class="btn btn-ghost btn-xs" id="setRemoveLogoBtn">Remove default logo</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <h3>Brand colors (Classic theme)</h3>
+              <div class="hint" style="margin-bottom:10px;">Used by the "Classic" card design by default.</div>
+              <div class="color-picker-row">
+                <label>Color 1<input type="color" id="brandColor0" value="#4285F4"></label>
+                <label>Color 2<input type="color" id="brandColor1" value="#EA4335"></label>
+                <label>Color 3<input type="color" id="brandColor2" value="#F9AB00"></label>
+                <label>Color 4<input type="color" id="brandColor3" value="#34A853"></label>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="saveSettingsBtn">Save organization settings</button>
+              <button type="button" class="btn btn-ghost" id="applyOrgToCardBtn">Apply to open card</button>
+            </div>
+          </form>
+
+          <div class="stage" style="justify-content:center;">
+            <div class="stage-card">
+              <span class="label">Live preview — "Classic" theme</span>
+              <div class="id-card" id="settingsPreviewFront"></div>
+            </div>
+            <div id="settingsPreviewBack" hidden></div>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
 </div>
@@ -326,8 +438,8 @@
 <script src="/id-portal/vendor/jspdf.umd.min.js"></script>
 <script src="/id-portal/vendor/jszip.min.js"></script>
 <script src="/id-portal/js/image-utils.js?v=20261228-orig1"></script>
-<script src="/id-portal/js/card-render.js?v=20261228-orig1"></script>
-<script src="/id-portal/js/tilt.js?v=20261228-orig1"></script>
-<script src="/id-portal/js/id-portal.js?v=20261228-orig2"></script>
+<script src="/id-portal/js/card-render.js?v=20261228-orig3"></script>
+<script src="/id-portal/js/tilt.js?v=20261228-orig3"></script>
+<script src="/id-portal/js/id-portal.js?v=20261228-orig3"></script>
 </body>
 </html>

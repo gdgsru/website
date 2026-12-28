@@ -23,7 +23,10 @@ const DEFAULT_DOMAINS = ['web', 'android', 'cloud', 'aiml'];
 function frontMarkup(data) {
   const hasLogo = !!(data.logo || data.orgLogo);
   const logoSrc = data.logo || data.orgLogo;
-  const orgName = data.orgName || 'Your Organization';
+  const orgName = data.orgName !== undefined ? data.orgName : 'Your Organization';
+  const codeVar = (data.codeVar || 'core').trim() || 'core';
+  const codeKey1 = (data.codeKey1 || 'node').trim() || 'node';
+  const codeKey2 = (data.codeKey2 || 'term').trim() || 'term';
   return `
     <div class="brand-strip"></div>
     <div class="front-bg-grid"></div>
@@ -34,7 +37,7 @@ function frontMarkup(data) {
     <div class="front-content">
       <div data-el="header" class="org-header ${hasLogo ? '' : 'no-logo'}">
         ${hasLogo ? `<img class="org-logo" src="${logoSrc}" alt="Logo">` : ''}
-        <div class="org-name">${escapeHTML(orgName)}</div>
+        ${orgName ? `<div class="org-name">${escapeHTML(orgName)}</div>` : ''}
         ${data.orgSubline ? `<div class="org-subline">${escapeHTML(data.orgSubline)}</div>` : ''}
       </div>
       <div class="profile-section">
@@ -44,55 +47,63 @@ function frontMarkup(data) {
         <div data-el="name" class="name">${escapeHTML(data.fullName)}</div>
         <div data-el="role" class="role">${escapeHTML(data.frontRole)}</div>
       </div>
-      <div data-el="code" class="code-window">
+      ${data.hideCode ? '' : `<div data-el="code" class="code-window">
         <div class="code-header">
           <div class="code-dot dot-r"></div><div class="code-dot dot-y"></div><div class="code-dot dot-g"></div>
         </div>
         <div class="code-body">
-          <span class="syntax-keyword">const</span> core = {<br>
-          &nbsp;&nbsp;<span class="syntax-property">node</span>: <span class="syntax-string">"${escapeHTML(data.node)}"</span>,<br>
-          &nbsp;&nbsp;<span class="syntax-property">term</span>: <span class="syntax-string">"${escapeHTML(data.term)}"</span><br>
+          <span class="syntax-keyword">const</span> ${escapeHTML(codeVar)} = {<br>
+          &nbsp;&nbsp;<span class="syntax-property">${escapeHTML(codeKey1)}</span>: <span class="syntax-string">"${escapeHTML(data.node)}"</span>,<br>
+          &nbsp;&nbsp;<span class="syntax-property">${escapeHTML(codeKey2)}</span>: <span class="syntax-string">"${escapeHTML(data.term)}"</span><br>
           };
         </div>
-      </div>
-      ${data.missionLine ? `<div data-el="footer" class="front-footer"><div class="mission">${escapeHTML(data.missionLine)}</div></div>` : ''}
+      </div>`}
+      ${(!data.hideFooter && data.missionLine) ? `<div data-el="footer" class="front-footer"><div class="mission">${escapeHTML(data.missionLine)}</div></div>` : ''}
     </div>
   `;
 }
 
 function backMarkup(data) {
+  const scanText = data.scanText !== undefined ? data.scanText : 'SCAN_TO_CONNECT';
+  const returnTitle = data.returnTitle !== undefined ? data.returnTitle : 'If Found, Please Return To:';
+  const badgeText = String(data.accessBadge || '').trim();
+  const hasSocial = !data.hideSocial && (data.github || data.linkedin || data.discord);
+  const socialRow = (svg, val) => val ? `<div class="social-item">${svg}<span>${escapeHTML(val)}</span></div>` : '';
+  const ghSvg = '<svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>';
+  const liSvg = '<svg viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>';
+  const dcSvg = '<svg viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z"/></svg>';
   return `
     <div class="back-bg-tech"></div>
-    <div class="edge-barcode"></div>
+    ${data.hideBarcode ? '' : '<div class="edge-barcode"></div>'}
     <div class="back-content">
       <div class="back-header">
         <div data-el="b-role" class="back-role">${escapeHTML(data.backTitle)}</div>
         <div data-el="b-dept" class="back-dept">${escapeHTML(data.department)}</div>
-        <div data-el="b-badge" class="sudo-badge">[ ${escapeHTML(data.accessBadge)} ]</div>
+        ${(!data.hideBadge && badgeText) ? `<div data-el="b-badge" class="sudo-badge">[ ${escapeHTML(badgeText)} ]</div>` : ''}
       </div>
 
-      <div data-el="b-qr" class="qr-scanner-box">
+      ${data.hideQr ? '' : `<div data-el="b-qr" class="qr-scanner-box">
         <div class="qr-scanner-inner"></div>
         <div class="qr-bg"><div class="qr-code" data-qr></div></div>
       </div>
-      <div data-el="b-scan" class="scan-text">SCAN_TO_CONNECT</div>
+      ${scanText ? `<div data-el="b-scan" class="scan-text">${escapeHTML(scanText)}</div>` : ''}`}
 
-      <div data-el="b-domains" class="tech-domains">
+      ${data.hideDomains ? '' : `<div data-el="b-domains" class="tech-domains">
         ${(data.domains && data.domains.length ? data.domains : DEFAULT_DOMAINS).slice(0, 4).map((id, i) => {
           const domain = TECH_DOMAINS[id] || TECH_DOMAINS.other;
           const label = id === 'other' && data.domainOther ? data.domainOther : domain.label;
           return `<div class="domain-pill ${DOMAIN_COLORS[i % 4]}"><svg class="domain-icon" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;">${domain.icon}</svg>${escapeHTML(label)}</div>`;
         }).join('')}
-      </div>
+      </div>`}
 
-      <div data-el="b-social" class="social-list">
-        <div class="social-item"><svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg><span>${escapeHTML(data.github)}</span></div>
-        <div class="social-item"><svg viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg><span>${escapeHTML(data.linkedin)}</span></div>
-        <div class="social-item"><svg viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z"/></svg><span>${escapeHTML(data.discord)}</span></div>
-      </div>
+      ${hasSocial ? `<div data-el="b-social" class="social-list">
+        ${socialRow(ghSvg, data.github)}
+        ${socialRow(liSvg, data.linkedin)}
+        ${socialRow(dcSvg, data.discord)}
+      </div>` : ''}
 
       <div data-el="b-return" class="back-footer">
-        ${(data.returnLine1 || data.returnLine2) ? `<div class="return-title">If Found, Please Return To:</div><div class="return-address">${escapeHTML(data.returnLine1 || '')}${data.returnLine1 && data.returnLine2 ? '<br>' : ''}${escapeHTML(data.returnLine2 || '')}</div>` : ''}
+        ${(!data.hideReturn && (data.returnLine1 || data.returnLine2)) ? `${returnTitle ? `<div class="return-title">${escapeHTML(returnTitle)}</div>` : ''}<div class="return-address">${escapeHTML(data.returnLine1 || '')}${data.returnLine1 && data.returnLine2 ? '<br>' : ''}${escapeHTML(data.returnLine2 || '')}</div>` : ''}
       </div>
       <div class="brand-strip" style="position: absolute; bottom: 0; left: 0;"></div>
     </div>
@@ -100,18 +111,27 @@ function backMarkup(data) {
 }
 
 function mountCard(frontEl, backEl, data) {
+  const vars = ['--card-blue', '--card-red', '--card-yellow', '--card-green'];
+  const colors = Array.isArray(data.customColors) && data.customColors.length === 4 ? data.customColors : null;
+  [frontEl, backEl].forEach((el) => {
+    if (!el) return;
+    if (colors) vars.forEach((v, i) => el.style.setProperty(v, colors[i]));
+    else vars.forEach((v) => el.style.removeProperty(v));
+  });
   frontEl.innerHTML = frontMarkup(data);
   backEl.innerHTML = backMarkup(data);
   const qrTarget = backEl.querySelector('[data-qr]');
-  qrTarget.innerHTML = '';
-  new QRCode(qrTarget, {
-    text: data.profileUrl || 'https://example.com',
-    width: 300,
-    height: 300,
-    colorDark: '#000000',
-    colorLight: '#ffffff',
-    correctLevel: QRCode.CorrectLevel.M,
-  });
+  if (qrTarget) {
+    qrTarget.innerHTML = '';
+    new QRCode(qrTarget, {
+      text: data.profileUrl || 'https://gdgsru.pages.dev',
+      width: 300,
+      height: 300,
+      colorDark: '#000000',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M,
+    });
+  }
   finishCard(frontEl, backEl, data);
 }
 

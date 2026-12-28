@@ -40,9 +40,30 @@
   const FIELD_IDS = [
     'fullName', 'frontRole', 'backTitle', 'department',
     'term', 'node', 'accessBadge',
-    'orgName', 'orgSubline', 'missionLine', 'returnAddress',
+    'orgName', 'orgSubline', 'missionLine',
+    'returnTitle', 'returnLine1', 'returnLine2',
+    'codeVar', 'codeKey1', 'codeKey2', 'scanText',
     'profileUrl', 'github', 'linkedin', 'discord'
   ];
+
+  const SHOW_FLAGS = [
+    ['showCode', 'hideCode'],
+    ['showFooter', 'hideFooter'],
+    ['showBadge', 'hideBadge'],
+    ['showQr', 'hideQr'],
+    ['showDomains', 'hideDomains'],
+    ['showSocial', 'hideSocial'],
+    ['showReturn', 'hideReturn'],
+    ['showBarcode', 'hideBarcode']
+  ];
+
+  const EL_TO_INPUT = {
+    header: 'orgName', avatar: 'avatarUpload', name: 'fullName', role: 'frontRole',
+    code: 'codeVar', footer: 'missionLine',
+    'b-role': 'backTitle', 'b-dept': 'department', 'b-badge': 'accessBadge',
+    'b-qr': 'profileUrl', 'b-scan': 'scanText', 'b-domains': 'domainChecklist',
+    'b-social': 'github', 'b-return': 'returnLine1'
+  };
 
   const EL_LABELS = {
     header: 'Logo and organization', avatar: 'Photo', name: 'Name', role: 'Role', code: 'Code block', footer: 'Tagline',
@@ -51,6 +72,25 @@
   };
 
   const DRAFT_KEY = 'gdg_id_studio_draft_v1';
+  const ORG_KEY = 'gdg_id_studio_org_v1';
+  const DEFAULT_COLORS = ['#4285F4', '#EA4335', '#F9AB00', '#34A853'];
+
+  const DEFAULT_ORG = {
+    appName: 'ID Card Studio',
+    orgName: 'GDG on Campus',
+    orgSubline: 'SR University',
+    missionLine: '#GDGOnCampus',
+    returnLine1: 'gdg@sru.edu.in',
+    returnLine2: 'gdgsru.pages.dev',
+    orgLogo: null,
+    brandColors: DEFAULT_COLORS.slice()
+  };
+
+  let orgSettings = { ...DEFAULT_ORG };
+  try {
+    const savedOrg = JSON.parse(localStorage.getItem(ORG_KEY) || 'null');
+    if (savedOrg && typeof savedOrg === 'object') orgSettings = { ...DEFAULT_ORG, ...savedOrg };
+  } catch (_) {}
 
   const DEFAULT_DATA = {
     id: null,
@@ -64,7 +104,22 @@
     orgName: 'GDG on Campus',
     orgSubline: 'SR University',
     missionLine: '#GDGOnCampus',
-    returnAddress: 'gdg@sru.edu.in · gdgsru.pages.dev',
+    returnTitle: 'If Found, Please Return To:',
+    returnLine1: 'gdg@sru.edu.in',
+    returnLine2: 'gdgsru.pages.dev',
+    codeVar: 'core',
+    codeKey1: 'node',
+    codeKey2: 'term',
+    scanText: 'SCAN_TO_CONNECT',
+    hideCode: false,
+    hideFooter: false,
+    hideBadge: false,
+    hideQr: false,
+    hideDomains: false,
+    hideSocial: false,
+    hideReturn: false,
+    hideBarcode: false,
+    customColors: null,
     profileUrl: 'https://gdgsru.pages.dev',
     github: '',
     linkedin: '',
@@ -153,8 +208,21 @@
     return [parts[0] || '', parts.slice(1).join(' · ')];
   }
 
+  function freshWithOrg() {
+    return {
+      ...cloneState(DEFAULT_DATA),
+      orgName: orgSettings.orgName ?? DEFAULT_ORG.orgName,
+      orgSubline: orgSettings.orgSubline ?? DEFAULT_ORG.orgSubline,
+      missionLine: orgSettings.missionLine ?? DEFAULT_ORG.missionLine,
+      returnLine1: orgSettings.returnLine1 ?? DEFAULT_ORG.returnLine1,
+      returnLine2: orgSettings.returnLine2 ?? DEFAULT_ORG.returnLine2,
+      logo: orgSettings.orgLogo || null
+    };
+  }
+
   function rowToState(r) {
     const extra = (r.card_data && typeof r.card_data === 'object') ? r.card_data : {};
+    const [sp1, sp2] = splitReturn(r.return_address);
     return {
       ...DEFAULT_DATA,
       id: r.id,
@@ -164,11 +232,26 @@
       department: r.department || '',
       term: r.term || '2026',
       node: r.node || 'SR University',
-      accessBadge: r.access_badge || 'MEMBER',
-      orgName: r.org_name || 'GDG on Campus',
-      orgSubline: r.org_subline || 'SR University',
-      missionLine: r.mission_line || '#GDGOnCampus',
-      returnAddress: r.return_address || 'gdg@sru.edu.in · gdgsru.pages.dev',
+      accessBadge: r.access_badge !== undefined && r.access_badge !== null ? r.access_badge : 'MEMBER',
+      orgName: r.org_name !== undefined && r.org_name !== null ? r.org_name : (orgSettings.orgName || 'GDG on Campus'),
+      orgSubline: r.org_subline !== undefined && r.org_subline !== null ? r.org_subline : '',
+      missionLine: r.mission_line !== undefined && r.mission_line !== null ? r.mission_line : '',
+      returnTitle: extra.returnTitle !== undefined ? extra.returnTitle : 'If Found, Please Return To:',
+      returnLine1: extra.returnLine1 !== undefined ? extra.returnLine1 : sp1,
+      returnLine2: extra.returnLine2 !== undefined ? extra.returnLine2 : sp2,
+      codeVar: extra.codeVar || 'core',
+      codeKey1: extra.codeKey1 || 'node',
+      codeKey2: extra.codeKey2 || 'term',
+      scanText: extra.scanText !== undefined ? extra.scanText : 'SCAN_TO_CONNECT',
+      hideCode: !!extra.hideCode,
+      hideFooter: !!extra.hideFooter,
+      hideBadge: !!extra.hideBadge,
+      hideQr: !!extra.hideQr,
+      hideDomains: !!extra.hideDomains,
+      hideSocial: !!extra.hideSocial,
+      hideReturn: !!extra.hideReturn,
+      hideBarcode: !!extra.hideBarcode,
+      customColors: Array.isArray(extra.customColors) && extra.customColors.length === 4 ? extra.customColors : null,
       profileUrl: r.profile_url || 'https://gdgsru.pages.dev',
       github: r.github || '',
       linkedin: r.linkedin || '',
@@ -179,7 +262,7 @@
       avatarZoom: Number(r.avatar_zoom) || 100,
       avatarPosX: r.avatar_pos_x ?? 50,
       avatarPosY: r.avatar_pos_y ?? 32,
-      logo: extra.orgLogo || null,
+      logo: extra.orgLogo !== undefined ? extra.orgLogo : (orgSettings.orgLogo || null),
       theme: THEMES.some((t) => t.id === r.theme) ? r.theme : 'gdg-on-campus',
       domains: Array.isArray(r.domains) ? r.domains : ['web', 'android', 'cloud', 'aiml'],
       domainOther: extra.domainOther || '',
@@ -191,20 +274,38 @@
   }
 
   function stateToCardData(st) {
-    const [returnLine1, returnLine2] = splitReturn(st.returnAddress);
+    const colors = Array.isArray(st.customColors) && st.customColors.length === 4
+      ? st.customColors
+      : (st.theme === 'classic' && Array.isArray(orgSettings.brandColors) && orgSettings.brandColors.length === 4
+          ? orgSettings.brandColors
+          : null);
     return {
-      orgName: st.orgName || 'GDG on Campus',
+      orgName: st.orgName !== undefined ? st.orgName : 'GDG on Campus',
       orgSubline: st.orgSubline || '',
       missionLine: st.missionLine || '',
-      returnLine1,
-      returnLine2,
+      returnTitle: st.returnTitle !== undefined ? st.returnTitle : 'If Found, Please Return To:',
+      returnLine1: st.returnLine1 || '',
+      returnLine2: st.returnLine2 || '',
+      codeVar: st.codeVar || 'core',
+      codeKey1: st.codeKey1 || 'node',
+      codeKey2: st.codeKey2 || 'term',
+      scanText: st.scanText !== undefined ? st.scanText : 'SCAN_TO_CONNECT',
+      hideCode: !!st.hideCode,
+      hideFooter: !!st.hideFooter,
+      hideBadge: !!st.hideBadge,
+      hideQr: !!st.hideQr,
+      hideDomains: !!st.hideDomains,
+      hideSocial: !!st.hideSocial,
+      hideReturn: !!st.hideReturn,
+      hideBarcode: !!st.hideBarcode,
+      customColors: colors,
       fullName: st.fullName || 'Member Name',
       frontRole: st.frontRole || 'Member',
-      node: st.node || 'SR University',
-      term: st.term || '2026',
-      backTitle: st.backTitle || 'Core Team',
+      node: st.node || '',
+      term: st.term || '',
+      backTitle: st.backTitle || '',
       department: st.department || '',
-      accessBadge: st.accessBadge || 'MEMBER',
+      accessBadge: st.accessBadge !== undefined ? st.accessBadge : 'MEMBER',
       domains: Array.isArray(st.domains) ? st.domains : ['web', 'android', 'cloud', 'aiml'],
       domainOther: st.domainOther || '',
       github: st.github || '',
@@ -233,7 +334,7 @@
   function switchTab(tab, opts = {}) {
     currentTab = tab;
     $$('.nav-link[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-    ['dashboard', 'create', 'gallery', 'log'].forEach((t) => {
+    ['dashboard', 'create', 'gallery', 'log', 'settings'].forEach((t) => {
       const sec = $(`#view-${t}`);
       if (sec) sec.hidden = (t !== tab);
     });
@@ -249,8 +350,53 @@
       renderPreview();
     } else if (tab === 'log') {
       renderLog();
+    } else if (tab === 'settings') {
+      fillSettingsForm();
+      renderSettingsPreview();
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  // ---- Organization Settings ----
+  function applyAppName() {
+    const name = orgSettings.appName || 'ID Card Studio';
+    const lbl = $('.brand-label');
+    if (lbl) lbl.textContent = name;
+    document.title = `${name} · GDG SRU`;
+  }
+
+  function fillSettingsForm() {
+    $('#setAppName').value = orgSettings.appName || 'ID Card Studio';
+    $('#setOrgName').value = orgSettings.orgName || '';
+    $('#setOrgSubline').value = orgSettings.orgSubline || '';
+    $('#setMissionLine').value = orgSettings.missionLine || '';
+    $('#setReturnLine1').value = orgSettings.returnLine1 || '';
+    $('#setReturnLine2').value = orgSettings.returnLine2 || '';
+    $('#loadedOrgName').textContent = orgSettings.orgName || 'GDG on Campus';
+    const colors = Array.isArray(orgSettings.brandColors) && orgSettings.brandColors.length === 4 ? orgSettings.brandColors : DEFAULT_COLORS;
+    colors.forEach((c, i) => { const el = $(`#brandColor${i}`); if (el) el.value = c; });
+    const hasLogo = !!orgSettings.orgLogo;
+    $('#setCurrentLogoField').hidden = !hasLogo;
+    if (hasLogo) $('#setCurrentLogoPreview').src = orgSettings.orgLogo;
+  }
+
+  function renderSettingsPreview() {
+    const f = $('#settingsPreviewFront'), b = $('#settingsPreviewBack');
+    if (!f || !b) return;
+    applyTheme('classic');
+    const colors = [0, 1, 2, 3].map((i) => $(`#brandColor${i}`)?.value || DEFAULT_COLORS[i]);
+    window.mountCard(f, b, {
+      fullName: 'Preview Member',
+      frontRole: 'Member',
+      node: 'SRU-01',
+      term: '2026',
+      orgName: $('#setOrgName').value,
+      orgSubline: $('#setOrgSubline').value,
+      missionLine: $('#setMissionLine').value,
+      logo: orgSettings.orgLogo || null,
+      customColors: colors,
+      domains: ['web', 'android', 'cloud', 'aiml']
+    });
   }
 
   // ---- Dashboard ----
@@ -462,7 +608,7 @@
   function startNewCard() {
     if (dirtySinceSave && currentTab === 'create' && !confirm('Start a new blank card? Unsaved changes will be lost.')) return;
     pendingAvatarBlob = null;
-    state = cloneState(DEFAULT_DATA);
+    state = freshWithOrg();
     dirtySinceSave = false;
     clearDraft();
     $('#draftBanner').style.display = 'none';
@@ -532,10 +678,18 @@
       const el = document.getElementById(id);
       if (el) el.value = state[id] ?? '';
     });
+    SHOW_FLAGS.forEach(([cid, key]) => {
+      const cb = document.getElementById(cid);
+      if (cb) cb.checked = !state[key];
+    });
+    const colors = Array.isArray(state.customColors) && state.customColors.length === 4 ? state.customColors : DEFAULT_COLORS;
+    colors.forEach((c, i) => { const el = document.getElementById(`cardColor${i}`); if (el) el.value = c; });
     $('#avatarZoom').value = state.avatarZoom ?? 100;
     $('#avatarPosX').value = state.avatarPosX ?? 50;
     $('#avatarPosY').value = state.avatarPosY ?? 32;
     $('#avatarAdjustField').style.display = state.avatar ? 'block' : 'none';
+    $('#removeAvatarBtn').hidden = !state.avatar;
+    $('#removeCardLogoBtn').hidden = !state.logo;
     $('#domainOther').value = state.domainOther ?? '';
     $('#nameFit').checked = state.nameFit !== false;
     renderThemePicker();
@@ -547,6 +701,10 @@
     FIELD_IDS.forEach((id) => {
       const el = document.getElementById(id);
       if (el) state[id] = el.value;
+    });
+    SHOW_FLAGS.forEach(([cid, key]) => {
+      const cb = document.getElementById(cid);
+      if (cb) state[key] = !cb.checked;
     });
     state.domainOther = $('#domainOther').value;
   }
@@ -816,12 +974,30 @@
         state.avatarPath = path;
         pendingAvatarBlob = null;
       }
+      const prevAvatarPath = state.id ? (cards.find((x) => x.id === state.id)?.avatar_path || null) : null;
       const cardData = {
         layout: state.layout || {},
         nameFit: state.nameFit !== false,
         domainOther: state.domainOther || '',
-        orgLogo: (state.logo && state.logo.length < 180000) ? state.logo : null
+        orgLogo: (state.logo && state.logo.length < 180000) ? state.logo : null,
+        returnTitle: state.returnTitle !== undefined ? state.returnTitle : 'If Found, Please Return To:',
+        returnLine1: state.returnLine1.trim(),
+        returnLine2: state.returnLine2.trim(),
+        codeVar: state.codeVar.trim() || 'core',
+        codeKey1: state.codeKey1.trim() || 'node',
+        codeKey2: state.codeKey2.trim() || 'term',
+        scanText: state.scanText !== undefined ? state.scanText.trim() : 'SCAN_TO_CONNECT',
+        hideCode: !!state.hideCode,
+        hideFooter: !!state.hideFooter,
+        hideBadge: !!state.hideBadge,
+        hideQr: !!state.hideQr,
+        hideDomains: !!state.hideDomains,
+        hideSocial: !!state.hideSocial,
+        hideReturn: !!state.hideReturn,
+        hideBarcode: !!state.hideBarcode,
+        customColors: Array.isArray(state.customColors) && state.customColors.length === 4 ? state.customColors : null
       };
+      const joinedReturn = [state.returnLine1.trim(), state.returnLine2.trim()].filter(Boolean).join(' · ');
       const payload = {
         full_name: state.fullName.trim(),
         front_role: state.frontRole.trim(),
@@ -829,11 +1005,11 @@
         back_title: state.backTitle.trim(),
         node: state.node.trim(),
         term: state.term.trim(),
-        access_badge: state.accessBadge.trim() || 'MEMBER',
-        org_name: state.orgName.trim() || 'GDG on Campus',
+        access_badge: state.accessBadge.trim(),
+        org_name: state.orgName.trim(),
         org_subline: state.orgSubline.trim(),
         mission_line: state.missionLine.trim(),
-        return_address: state.returnAddress.trim(),
+        return_address: joinedReturn,
         theme: state.theme,
         domains: state.domains,
         github: state.github.trim(),
@@ -851,6 +1027,10 @@
       if (state.id) {
         const { error } = await sb.from('id_cards').update(payload).eq('id', state.id);
         if (error) throw error;
+        if (prevAvatarPath && prevAvatarPath !== payload.avatar_path) {
+          const { count, error: cntErr } = await sb.from('id_cards').select('id', { count: 'exact', head: true }).eq('avatar_path', prevAvatarPath);
+          if (!cntErr && count === 0) await sb.storage.from(idp.bucket).remove([prevAvatarPath]).catch(() => {});
+        }
         await idp.logAction('update', payload.full_name);
       } else {
         const { data, error } = await sb.from('id_cards').insert(payload).select('id').single();
@@ -939,7 +1119,94 @@
       const el = document.getElementById(id);
       if (el) el.addEventListener('input', scheduleRender);
     });
+    SHOW_FLAGS.forEach(([cid]) => {
+      const cb = document.getElementById(cid);
+      if (cb) cb.addEventListener('change', scheduleRender);
+    });
     $('#domainOther').addEventListener('input', scheduleRender);
+
+    [0, 1, 2, 3].forEach((i) => {
+      const el = document.getElementById(`cardColor${i}`);
+      if (!el) return;
+      el.addEventListener('input', () => {
+        state.customColors = [0, 1, 2, 3].map((j) => document.getElementById(`cardColor${j}`).value);
+        dirtySinceSave = true;
+        renderPreview();
+        scheduleDraftSave();
+      });
+    });
+    $('#resetCardColorsBtn').addEventListener('click', () => {
+      state.customColors = null;
+      DEFAULT_COLORS.forEach((c, i) => { document.getElementById(`cardColor${i}`).value = c; });
+      dirtySinceSave = true;
+      renderPreview();
+      scheduleDraftSave();
+    });
+
+    // Double-click any card element on preview (when not in drag mode) to jump to its input field
+    ['frontCard', 'backCard'].forEach((cid) => {
+      document.getElementById(cid).addEventListener('dblclick', (e) => {
+        if (layoutOn) return;
+        const el = e.target.closest('[data-el]');
+        if (!el) return;
+        const targetId = EL_TO_INPUT[el.dataset.el];
+        const inp = targetId ? document.getElementById(targetId) : null;
+        if (!inp) return;
+        inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => { inp.focus?.(); inp.select?.(); }, 180);
+      });
+    });
+
+    // Organization settings tab events
+    ['setAppName', 'setOrgName', 'setOrgSubline', 'setMissionLine', 'setReturnLine1', 'setReturnLine2',
+     'brandColor0', 'brandColor1', 'brandColor2', 'brandColor3'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', renderSettingsPreview);
+    });
+    $('#setOrgLogoUpload').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      try {
+        const res = await window.ImageUtils.shrinkFile(f, 600, { alpha: true });
+        orgSettings.orgLogo = res.dataUrl;
+        $('#setCurrentLogoField').hidden = false;
+        $('#setCurrentLogoPreview').src = res.dataUrl;
+        renderSettingsPreview();
+      } catch (_) { showToast('Logo could not be read.', true); }
+    });
+    $('#setRemoveLogoBtn').addEventListener('click', () => {
+      orgSettings.orgLogo = null;
+      $('#setCurrentLogoField').hidden = true;
+      $('#setOrgLogoUpload').value = '';
+      renderSettingsPreview();
+    });
+    $('#saveSettingsBtn').addEventListener('click', () => {
+      orgSettings = {
+        appName: $('#setAppName').value.trim() || 'ID Card Studio',
+        orgName: $('#setOrgName').value.trim(),
+        orgSubline: $('#setOrgSubline').value.trim(),
+        missionLine: $('#setMissionLine').value.trim(),
+        returnLine1: $('#setReturnLine1').value.trim(),
+        returnLine2: $('#setReturnLine2').value.trim(),
+        orgLogo: orgSettings.orgLogo || null,
+        brandColors: [0, 1, 2, 3].map((i) => $(`#brandColor${i}`).value)
+      };
+      try { localStorage.setItem(ORG_KEY, JSON.stringify(orgSettings)); } catch (_) {}
+      applyAppName();
+      $('#loadedOrgName').textContent = orgSettings.orgName || 'GDG on Campus';
+      showToast('Organization defaults saved');
+    });
+    $('#applyOrgToCardBtn').addEventListener('click', () => {
+      state.orgName = $('#setOrgName').value.trim();
+      state.orgSubline = $('#setOrgSubline').value.trim();
+      state.missionLine = $('#setMissionLine').value.trim();
+      state.returnLine1 = $('#setReturnLine1').value.trim();
+      state.returnLine2 = $('#setReturnLine2').value.trim();
+      state.logo = orgSettings.orgLogo || null;
+      dirtySinceSave = true;
+      switchTab('create', { keepState: true });
+      showToast('Applied organization defaults to card');
+    });
 
     $('#teamPick').addEventListener('change', (e) => {
       const m = team[Number(e.target.value)];
@@ -965,6 +1232,7 @@
         $('#avatarZoom').value = 100; $('#avatarPosX').value = 50; $('#avatarPosY').value = 32;
         $('#avatarAdjustField').style.display = 'block';
         pendingAvatarBlob = await (await fetch(res.dataUrl)).blob();
+        $('#removeAvatarBtn').hidden = false;
         renderPreview();
         dirtySinceSave = true;
         scheduleDraftSave();
@@ -973,18 +1241,40 @@
       }
     });
 
+    $('#removeAvatarBtn').addEventListener('click', () => {
+      state.avatar = null;
+      state.avatarPath = null;
+      pendingAvatarBlob = null;
+      $('#avatarUpload').value = '';
+      $('#avatarAdjustField').style.display = 'none';
+      $('#removeAvatarBtn').hidden = true;
+      renderPreview();
+      dirtySinceSave = true;
+      scheduleDraftSave();
+    });
+
     $('#logoUpload').addEventListener('change', async (e) => {
       const f = e.target.files?.[0];
       if (!f) return;
       try {
         const res = await window.ImageUtils.shrinkFile(f, 600, { alpha: true });
         state.logo = res.dataUrl;
+        $('#removeCardLogoBtn').hidden = false;
         renderPreview();
         dirtySinceSave = true;
         scheduleDraftSave();
       } catch (_) {
         showToast('Logo could not be read.', true);
       }
+    });
+
+    $('#removeCardLogoBtn').addEventListener('click', () => {
+      state.logo = null;
+      $('#logoUpload').value = '';
+      $('#removeCardLogoBtn').hidden = true;
+      renderPreview();
+      dirtySinceSave = true;
+      scheduleDraftSave();
     });
 
     ['avatarZoom', 'avatarPosX', 'avatarPosY'].forEach((id) => {
@@ -1142,7 +1432,7 @@
     $('#discardDraftBtn').addEventListener('click', () => {
       clearDraft();
       $('#draftBanner').style.display = 'none';
-      state = cloneState(DEFAULT_DATA);
+      state = freshWithOrg();
       dirtySinceSave = false;
       fillFormFromState();
       renderPreview();
@@ -1167,6 +1457,7 @@
     }
 
     wire();
+    applyAppName();
     renderThemePicker();
     renderDomainChecklist();
     await loadAll();
