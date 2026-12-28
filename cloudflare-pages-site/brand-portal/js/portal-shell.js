@@ -137,10 +137,10 @@
       header.outerHTML = `
       <header class="site-header">
         <div class="wrap">
-          <a class="logo" href="/brand-portal/" aria-label="GDG on Campus brand portal home"><img src="/brand-portal/img/gdg-mark.svg" alt=""><span>GDG on Campus <small>brand portal</small></span></a>
+          <a class="logo" href="/studio/" aria-label="GDG SRU Studio home"><img src="/brand-portal/img/gdg-mark.svg" alt=""><span>GDG SRU <small>studio</small></span></a>
           <nav class="site-nav" id="siteNav" aria-label="Main">
             ${navMarkup(page)}
-            <a class="nav-mobile-only" id="navSign" href="/admin/#/brand-portal">← Mission Control</a>
+            <a class="nav-mobile-only" id="navSign" href="/admin/#/studio">← Mission Control</a>
           </nav>
           <div class="account" id="account"></div>
           <button class="btn icon-btn nav-toggle" id="navToggle" aria-label="Menu" aria-expanded="false" aria-controls="siteNav">${GDG.icons.menu}</button>
@@ -173,12 +173,13 @@
   async function renderAccount() {
     const box = document.getElementById('account');
     if (!box) return;
-    box.innerHTML = `<a class="btn btn-sm" href="/admin/#/brand-portal">← Mission Control</a>`;
+    box.innerHTML = `<a class="btn btn-sm" href="/studio/">← Studio</a> <a class="btn btn-sm" href="/admin/#/studio">MC</a>`;
     try {
       const user = await (window.GDGBrandPortal ? window.GDGBrandPortal.ready : Promise.resolve(null));
       GDG.user = user || null;
       if (user) {
-        box.innerHTML = `<a class="btn btn-sm" href="/admin/#/brand-portal">← Mission Control</a>
+        box.innerHTML = `<a class="btn btn-sm" href="/studio/">← Studio</a>
+          <a class="btn btn-sm" href="/admin/#/studio">MC</a>
           <span class="who" title="${esc(user.email || '')}"><strong>${esc(user.name || user.email)}</strong></span>`;
       }
     } catch (e) { /* blocked screen handles unauthorized state */ }

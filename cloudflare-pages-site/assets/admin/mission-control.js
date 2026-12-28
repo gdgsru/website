@@ -409,7 +409,7 @@
     try { await fn(); } catch (e) { console.error(e); toast(authErrorText(e) || 'Could not save. Please try again.'); }
     finally { if (btn?.isConnected) { btn.disabled = false; btn.textContent = label; } }
   }
-  const MC_BUILD = '20261228-p1';
+  const MC_BUILD = '20261228-p2';
   const loadScriptOnce = (src) => new Promise((resolve, reject) => { const versioned = src + '?v=' + MC_BUILD; if ([...document.scripts].some((x) => x.src.includes(src.split('/').pop().split('?')[0]) && x.src.includes(MC_BUILD))) return resolve(); const el = document.createElement('script'); el.src = versioned; el.onload = resolve; el.onerror = () => reject(new Error('Could not load ' + versioned)); document.head.appendChild(el); });
 
   async function verifyAdminAccess(user) {
@@ -663,8 +663,7 @@
       ['resources', 'Resources', 'library'],
       ['team', 'Team', 'users'],
       ['community-queue', 'Community Queue', 'doc'],
-      ['brand-portal', 'Brand Portal', 'library'],
-      ['id-portal', 'ID Card Portal', 'idcard'],
+      ['studio', 'Design Studio', 'spark'],
       ['pages', 'Page Visibility', 'eye']
     ]],
     ['Admin', [
@@ -690,8 +689,9 @@
     resources: 'resources',
     team: 'team',
     'community-queue': 'projects',
-    'brand-portal': 'brand_portal',
-    'id-portal': 'id_studio',
+    studio: null,
+    'brand-portal': null,
+    'id-portal': null,
     pages: 'settings',
     leaderboard: 'leaderboard',
     access: 'access',
@@ -710,8 +710,9 @@
     resources: 'mc-content.js',
     team: 'mc-team.js',
     'community-queue': 'mc-queue.js',
-    'brand-portal': 'mc-brand-portal.js',
-    'id-portal': 'mc-id-portal.js',
+    studio: 'mc-studio.js',
+    'brand-portal': 'mc-studio.js',
+    'id-portal': 'mc-studio.js',
     pages: 'mc-settings.js',
     badges: 'mc-settings.js',
     leaderboard: 'mc-settings.js',

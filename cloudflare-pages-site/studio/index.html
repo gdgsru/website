@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design Studio · GDG on Campus SRU</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script src="/assets/js/vendor/supabase.js?v=20261221-p2"></script>
+  <script src="/config.js?v=20261221-auth0cfg"></script>
+  <script src="/assets/admin/mc-auth0.js?v=20261221-auth0"></script>
+  <script src="/assets/shared/gdg-auth-core.js?v=20261228-p1"></script>
+  <link rel="stylesheet" href="/brand-portal/css/fonts.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { --bg: #f6f8fb; --surface: #fff; --ink: #0f172a; --mut: #64748b; --line: #e2e8f0; --blue: #1a73e8; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: 'Google Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    .st-bar { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+    .st-bar-in { max-width: 1180px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .st-strip { height: 3px; background: linear-gradient(90deg,#4285f4 25%,#ea4335 25% 50%,#f9ab00 50% 75%,#34a853 75%); }
+    .st-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-weight: 700; font-size: 16px; }
+    .st-brand img { height: 22px; }
+    .st-pill { font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #eff6ff; color: var(--blue); }
+    .st-grow { flex: 1; }
+    .st-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600; }
+    .st-btn:hover { background: #f1f5f9; }
+    .st-wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; }
+    .st-hero h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.025em; }
+    .st-hero p { margin: 0; color: var(--mut); font-size: 14.5px; max-width: 68ch; line-height: 1.5; }
+    .st-sec { margin-top: 28px; }
+    .st-sec h2 { margin: 0 0 12px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--mut); }
+    .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+    .st-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); text-decoration: none; color: inherit; transition: border-color .15s ease, box-shadow .15s ease; }
+    .st-card:hover { border-color: #93c5fd; box-shadow: 0 8px 24px -16px rgba(26,115,232,.45); }
+    .st-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .st-card b { font-size: 15px; }
+    .st-card p { margin: 0; font-size: 13px; color: var(--mut); line-height: 1.45; }
+    .st-tag { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .t-b { background: #e8f0fe; color: #1967d2; }
+    .t-g { background: #e6f4ea; color: #137333; }
+    .t-y { background: #fef7e0; color: #b06000; }
+    .t-r { background: #fce8e6; color: #c5221f; }
+    .st-note { margin-top: 28px; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; font-size: 13.5px; }
+  </style>
+</head>
+<body>
+  <header class="st-bar">
+    <div class="st-bar-in">
+      <a class="st-brand" href="/studio/">
+        <img src="/brand-portal/img/gdg-mark.svg" alt="">
+        <span>GDG SRU Studio</span>
+        <span class="st-pill" id="stUser">Private</span>
+      </a>
+      <div class="st-grow"></div>
+      <a class="st-btn" href="/admin/#/studio">← Mission Control</a>
+    </div>
+    <div class="st-strip" aria-hidden="true"></div>
+  </header>
+
+  <main class="st-wrap">
+    <div class="st-hero">
+      <h1>Branding &amp; Member Identity Studio</h1>
+      <p>One private creative workspace for <b>GDG on Campus SR University</b> — brand assets, editable templates, design studios, and CR80 member ID cards. Managed centrally from Mission Control.</p>
+    </div>
+    <div id="stSections"></div>
+    <div class="st-note">
+      <span><b>Official Certificates</b> are managed directly inside Mission Control to keep rosters, claims, and verification links in one place.</span>
+      <a class="st-btn" href="/admin/#/certificates">Open Certificates in MC →</a>
+    </div>
+  </main>
+
+  <script>
+    (async () => {
+      const core = window.GDGAuthCore;
+      const reveal = core.installHideGuard('st-checking');
+      try {
+        const session = await core.initClient();
+        if (!session) {
+          core.showBlockedScreen({
+            appName: 'GDG SRU Studio',
+            title: 'Sign in required',
+            message: 'GDG SRU Studio is private. Sign in through Mission Control with an authorized organizer account.',
+            ctaLabel: 'Sign in via Mission Control',
+            hideClass: 'st-checking'
+          });
+          return;
+        }
+        const access = await core.verifyAccess(session.client, session.user);
+        const canBrand = access.allowed && (access.can('brand_portal') || access.can('brand_portal_manage'));
+        const canId = access.allowed && access.can('id_studio');
+        if (!canBrand && !canId) {
+          core.showBlockedScreen({
+            appName: 'GDG SRU Studio',
+            title: 'Studio access restricted',
+            message: 'Ask a chapter Owner to enable <b>Brand Asset Portal</b> or <b>ID Card Portal</b> under <b>Mission Control → Access &amp; Roles</b>.',
+            hideClass: 'st-checking'
+          });
+          return;
+        }
+
+        // Load Mission Control studio tool visibility toggles (optional)
+        let toggles = {};
+        try {
+          const { data } = await session.client.from('public_site_settings').select('value').eq('key', 'studio_tools').maybeSingle();
+          if (data && data.value && typeof data.value === 'object') toggles = data.value;
+        } catch (_) {}
+        const on = (k) => toggles[k] !== false;
+
+        document.getElementById('stUser').textContent = access.displayName || access.email || 'Authorized';
+
+        const groups = [];
+        if (canBrand) {
+          const brandItems = [
+            ['brand', 'Brand Guide', 'SRU naming rules, Do/Don\'ts, CSS / Tailwind / JSON tokens', '/brand-portal/brand.html', 'Palette', 't-b'],
+            ['library', 'Asset Library', 'Search, filter & ZIP export of private logos, banners & docs', '/brand-portal/library.html', 'Assets', 't-g'],
+            ['badges', 'Profile Badges', 'Member, speaker & organizer badges (PNG / SVG)', '/brand-portal/badges.html', 'Badges', 't-y'],
+            ['templates', 'Templates', 'Social, signage, swag & slide previews + Drive links', '/brand-portal/templates.html', 'Templates', 't-r'],
+            ['naming', 'Naming Checker', 'Verify official chapter names, titles & #GDGOnCampus', '/brand-portal/naming.html', 'Tool', 't-g']
+          ].filter(([k]) => on(k));
+          if (brandItems.length) groups.push(['Brand & Assets', brandItems]);
+
+          const createItems = [
+            ['editor', 'Asset Editor', 'Editable SRU starter templates, event QR codes, masks & layers', '/brand-portal/editor.html', 'Editor', 't-r'],
+            ['poster', 'Poster Studio', 'Team reveal carousels (cover, solo, squad) to PNG / ZIP / PDF', '/brand-portal/poster.html', 'Studio', 't-y'],
+            ['letterhead', 'Letterhead Studio', 'Official A4 letterhead with dynamic signatories & PDF export', '/brand-portal/letterhead.html', 'Studio', 't-b'],
+            ['signature', 'Email Signature', 'SRU-prefilled Gmail & Outlook signature + Team picker', '/brand-portal/signature.html', 'Tool', 't-b']
+          ].filter(([k]) => on(k));
+          if (createItems.length) groups.push(['Create & Design', createItems]);
+        }
+        if (canId && on('id_cards')) {
+          groups.push(['Member Identity', [
+            ['id_cards', 'ID Card Studio', 'CR80 front/back member cards, private photos, QR & print PDFs', '/id-portal/', 'ID Cards', 't-y']
+          ]]);
+        }
+
+        document.getElementById('stSections').innerHTML = groups.map(([title, items]) => `
+          <section class="st-sec">
+            <h2>${title}</h2>
+            <div class="st-grid">
+              ${items.map(([, name, desc, href, tag, cls]) => `
+                <a class="st-card" href="${href}">
+                  <div class="st-card-top"><b>${name}</b><span class="st-tag ${cls}">${tag}</span></div>
+                  <p>${desc}</p>
+                </a>`).join('')}
+            </div>
+          </section>`).join('') || '<p style="color:#64748b;margin-top:24px">All Studio tools are currently turned off in Mission Control.</p>';
+
+        reveal();
+      } catch (err) {
+        core.showBlockedScreen({
+          appName: 'GDG SRU Studio',
+          title: 'Could not open Studio',
+          message: String(err?.message || 'Please reopen from Mission Control.'),
+          ctaLabel: 'Sign in via Mission Control',
+          hideClass: 'st-checking'
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

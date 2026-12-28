@@ -1,5 +1,5 @@
 /* GDG SRU · Brand Portal — Live Mission Control Data Sync Bar
- * Connects Certificate Studio, Letterhead Studio, Poster Studio, and Email Signature
+ * Connects Letterhead Studio, Poster Studio, Asset Editor, and Email Signature
  * directly to live Mission Control Team Directory & Events tables.
  */
 (function () {
@@ -59,7 +59,7 @@
   async function mountForPage() {
     try { await bp.ready; } catch (_) { return; }
     const page = document.body?.dataset?.page || '';
-    if (!['signature', 'certificate', 'letterhead', 'poster', 'editor'].includes(page)) return;
+    if (!['signature', 'letterhead', 'poster', 'editor'].includes(page)) return;
 
     if (page === 'editor') {
       const [events, team] = await Promise.all([
@@ -118,41 +118,6 @@
         form.dispatchEvent(new Event('input', { bubbles: true }));
         form.dispatchEvent(new Event('change', { bubbles: true }));
         bar.querySelector('#mc-sync-pop').hidden = true;
-      };
-      return;
-    }
-
-    if (page === 'certificate') {
-      const events = await bp.getEvents();
-      if (!events.length) return;
-      const bar = makeBar('Sync Event & Attendance', `
-        <p style="margin:0 0 8px;font-size:12px;color:#5f6368">Select an event to copy details or checked-in attendee names for batch PDFs.</p>
-        <select id="mc-ev-pick" style="width:100%;padding:8px 10px;border:1px solid #dadce0;border-radius:8px;font-size:12.5px;margin-bottom:8px">
-          ${events.map((e, i) => `<option value="${i}">${esc(e.title)}${e.start_at ? ` · ${esc(fmtDate(e.start_at))}` : ''}</option>`).join('')}
-        </select>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" id="mc-ev-meta" style="flex:1;padding:7px 10px;border:1px solid #dadce0;border-radius:8px;background:#fff;color:#202124;font-size:12px;font-weight:600;cursor:pointer">Copy Title &amp; Date</button>
-          <button type="button" id="mc-ev-names" style="flex:1;padding:7px 10px;border:0;border-radius:8px;background:#188038;color:#fff;font-size:12px;font-weight:600;cursor:pointer">Copy Attendees</button>
-        </div>
-        <div id="mc-ev-msg" style="margin-top:8px;font-size:11.5px;color:#5f6368"></div>`);
-      bar.querySelector('#mc-ev-meta').onclick = (evBtn) => {
-        const e = events[Number(bar.querySelector('#mc-ev-pick').value)];
-        if (!e) return;
-        const txt = `${e.title}\n${fmtDate(e.start_at)}${e.venue ? ` · ${e.venue}` : ''}`;
-        copyText(txt, evBtn.currentTarget, 'Copied!');
-      };
-      bar.querySelector('#mc-ev-names').onclick = async (evBtn) => {
-        const msgEl = bar.querySelector('#mc-ev-msg');
-        const e = events[Number(bar.querySelector('#mc-ev-pick').value)];
-        if (!e) return;
-        msgEl.textContent = 'Loading checked-in names…';
-        const names = await bp.getEventAttendees(e.id);
-        if (!names.length) {
-          msgEl.textContent = 'No checked-in attendees found yet for this event.';
-          return;
-        }
-        await copyText(names.join('\n'), evBtn.currentTarget, `Copied ${names.length}!`);
-        msgEl.textContent = `${names.length} attendee names copied (one per line). Paste directly into the batch list.`;
       };
       return;
     }

@@ -12,9 +12,9 @@
     return `<div class="tb-g${items.some((m) => m.id === page) ? ' cur' : ''}"><button type="button" class="tb-btn" aria-haspopup="true" aria-expanded="false">${g}${caret}</button><div class="tb-menu"><div class="tb-menu-in">${items.map(link).join('')}</div></div></div>`;
   }).join('');
   const tops = M.filter((m) => !m.group).map((m) => `<a class="tb-top"${m.id === page ? ' aria-current="page"' : ''} href="${m.href}">${esc(m.nav)}</a>`).join('');
-  bar.innerHTML = `<a class="tb-brand" href="/brand-portal/"><img src="/brand-portal/img/gdg-mark.svg" alt=""><span>GDG on Campus</span></a>
+  bar.innerHTML = `<a class="tb-brand" href="/studio/"><img src="/brand-portal/img/gdg-mark.svg" alt=""><span>GDG SRU Studio</span></a>
     <button type="button" class="tb-burger" aria-expanded="false" aria-label="Menu">Menu</button>
-    <div class="tb-links">${groups}<a class="tb-top" href="/admin/#/brand-portal">← Mission Control</a></div>`;
+    <div class="tb-links">${groups}<a class="tb-top" href="/id-portal/">ID Cards</a><a class="tb-top" href="/admin/#/studio">← MC</a></div>`;
   const gs = [...bar.querySelectorAll('.tb-g')], burger = bar.querySelector('.tb-burger');
   const setOpen = (g, on) => { g.classList.toggle('open', on); g.querySelector('.tb-btn').setAttribute('aria-expanded', String(on)); };
   const closeAll = (but) => gs.forEach((g) => { if (g !== but) setOpen(g, false); });
