@@ -338,10 +338,17 @@
       b.onclick = async () => {
         const src = cards.find((x) => x.id === b.dataset.id);
         if (!src) return;
+        const sb = idp.getClient();
         const copy = { ...src };
         delete copy.id; delete copy.created_at; delete copy.updated_at;
         copy.full_name = `${src.full_name || 'Member'} (Copy)`;
-        const { error } = await idp.getClient().from('id_cards').insert(copy);
+        if (src.avatar_path) {
+          const ext = (src.avatar_path.split('.').pop() || 'jpg').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'jpg';
+          const newPath = `avatars/${Date.now()}-${slugify(src.full_name)}-copy.${ext}`;
+          const { error: cpErr } = await sb.storage.from(idp.bucket).copy(src.avatar_path, newPath);
+          if (!cpErr) copy.avatar_path = newPath;
+        }
+        const { error } = await sb.from('id_cards').insert(copy);
         if (error) return showToast('Duplicate failed — ' + error.message, true);
         await idp.logAction('duplicate', copy.full_name);
         showToast('Card duplicated');
@@ -369,9 +376,15 @@
         const row = cards.find((x) => x.id === b.dataset.id);
         if (!row || !confirm(`Delete "${b.dataset.name || 'this card'}"? This cannot be undone.`)) return;
         const sb = idp.getClient();
-        if (row.avatar_path) await sb.storage.from(idp.bucket).remove([row.avatar_path]).catch(() => {});
         const { error } = await sb.from('id_cards').delete().eq('id', row.id);
         if (error) return showToast('Delete failed — ' + error.message, true);
+        if (row.avatar_path) {
+          // Only delete the photo from storage if NO other card still references it.
+          const { count, error: cntErr } = await sb.from('id_cards').select('id', { count: 'exact', head: true }).eq('avatar_path', row.avatar_path);
+          if (!cntErr && count === 0) {
+            await sb.storage.from(idp.bucket).remove([row.avatar_path]).catch(() => {});
+          }
+        }
         await idp.logAction('delete', row.full_name);
         showToast('Card deleted');
         await loadAll();

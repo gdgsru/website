@@ -8,7 +8,8 @@ Usage (PowerShell):
   python scripts/import-id-cards.py
 
 Optional:
-  --dry-run   Inspect how many cards & photos would be imported without writing anything.
+  --dry-run              Inspect how many cards & photos would be imported without writing anything.
+  --restore-photos-only  Re-upload only member photos to id-card-assets (no DB inserts, fixes missing photos).
 """
 
 import argparse
@@ -58,6 +59,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--zip", default="branding asset portal.zip")
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--restore-photos-only", action="store_true")
     args = p.parse_args()
 
     if not os.path.exists(args.zip):
@@ -82,8 +84,18 @@ def main():
             raw_cards = list(raw_cards.values())
         print(f"Found {len(raw_cards)} offline ID cards in {db_name}.")
 
+        existing_keys = set()
+        if not args.dry_run and not args.restore_photos_only:
+            try:
+                rows = req_json(f"{supa_url}/rest/v1/id_cards?select=full_name,avatar_path", "GET", key) or []
+                for r in rows:
+                    existing_keys.add((str(r.get("full_name") or "").strip().lower(), str(r.get("avatar_path") or "")))
+            except Exception as e:
+                print(f"WARN: could not check existing rows ({e}); proceeding carefully.")
+
         uploads = 0
         imported = 0
+        skipped = 0
         for c in raw_cards:
             if not isinstance(c, dict):
                 continue
@@ -101,6 +113,14 @@ def main():
                         ctype = mimetypes.guess_type(fname)[0] or "image/jpeg"
                         upload_bytes(supa_url, key, avatar_path, data, ctype)
                     uploads += 1
+
+            if args.restore_photos_only:
+                continue
+
+            dedup_key = (full_name.lower(), str(avatar_path or ""))
+            if dedup_key in existing_keys:
+                skipped += 1
+                continue
 
             row = {
                 "full_name": full_name,
@@ -128,10 +148,14 @@ def main():
             }
             if not args.dry_run:
                 req_json(f"{supa_url}/rest/v1/id_cards", "POST", key, row, {"Prefer": "return=minimal"})
+                existing_keys.add(dedup_key)
             imported += 1
 
     mode = "Dry run:" if args.dry_run else "Done!"
-    print(f"{mode} {imported} cards, {uploads} member photos.")
+    if args.restore_photos_only:
+        print(f"{mode} Restored {uploads} member photos (no card rows inserted).")
+    else:
+        print(f"{mode} {imported} cards inserted, {skipped} skipped as duplicates, {uploads} member photos uploaded.")
 
 
 if __name__ == "__main__":
