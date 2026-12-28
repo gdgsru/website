@@ -2,7 +2,7 @@ name: Site CI Checks
 
 on:
   push:
-    branches: [main, reveal-wait-content]
+    branches: [main]
   pull_request:
     branches: [main]
 
