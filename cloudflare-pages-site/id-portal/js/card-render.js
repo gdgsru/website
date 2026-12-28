@@ -20,10 +20,12 @@ const TECH_DOMAINS = {
 const DOMAIN_COLORS = ['c-blue', 'c-green', 'c-yellow', 'c-red'];
 const DEFAULT_DOMAINS = ['web', 'android', 'cloud', 'aiml'];
 
+const FIXED_ORG_NAME = 'Google Developer Group';
+const FIXED_FOOTER_TAGLINE = 'CONNECT • LEARN • GROW';
+
 function frontMarkup(data) {
   const hasLogo = !!(data.logo || data.orgLogo);
   const logoSrc = data.logo || data.orgLogo;
-  const orgName = data.orgName !== undefined ? data.orgName : 'Your Organization';
   const codeVar = (data.codeVar || 'core').trim() || 'core';
   const codeKey1 = (data.codeKey1 || 'node').trim() || 'node';
   const codeKey2 = (data.codeKey2 || 'term').trim() || 'term';
@@ -37,8 +39,8 @@ function frontMarkup(data) {
     <div class="front-content">
       <div data-el="header" class="org-header ${hasLogo ? '' : 'no-logo'}">
         ${hasLogo ? `<img class="org-logo" src="${logoSrc}" alt="Logo">` : ''}
-        ${orgName ? `<div class="org-name">${escapeHTML(orgName)}</div>` : ''}
-        ${data.orgSubline ? `<div class="org-subline">${escapeHTML(data.orgSubline)}</div>` : ''}
+        <div class="org-name">${FIXED_ORG_NAME}</div>
+        <div class="org-subline"><span class="sub-blue">On Campus</span> • SR University</div>
       </div>
       <div class="profile-section">
         <div data-el="avatar" class="avatar-container">
@@ -58,7 +60,7 @@ function frontMarkup(data) {
           };
         </div>
       </div>`}
-      ${(!data.hideFooter && data.missionLine) ? `<div data-el="footer" class="front-footer"><div class="mission">${escapeHTML(data.missionLine)}</div></div>` : ''}
+      <div data-el="footer" class="front-footer"><div class="mission">${FIXED_FOOTER_TAGLINE}</div></div>
     </div>
   `;
 }

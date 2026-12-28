@@ -57,11 +57,12 @@
 .org-header { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0; }
 .org-logo { height: 15mm; width: auto; object-fit: contain; }
 .org-name {
-  font-family: var(--card-font-heading); font-size: 3.2mm; font-weight: 700;
-  color: var(--card-dark); letter-spacing: -0.1px; margin-top: -2.5mm;
+  font-family: var(--card-font-heading); font-size: 2.95mm; font-weight: 700;
+  color: var(--card-dark); letter-spacing: -0.1px; margin-top: -2.5mm; white-space: nowrap;
 }
 .org-header.no-logo .org-name { margin-top: 0; }
 .org-subline { font-family: var(--card-font-body); font-size: 2mm; font-weight: 500; color: #444; margin-top: 0.5mm; }
+.org-subline .sub-blue { color: var(--card-blue, #4285F4); font-weight: 700; }
 
 .profile-section { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .avatar-container { padding: 1mm; border-radius: 50%; background: linear-gradient(135deg, var(--card-blue), var(--card-red), var(--card-yellow), var(--card-green)); }

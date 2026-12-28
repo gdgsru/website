@@ -40,7 +40,6 @@
   const FIELD_IDS = [
     'fullName', 'frontRole', 'backTitle', 'department',
     'term', 'node', 'accessBadge',
-    'orgName', 'orgSubline', 'missionLine',
     'returnTitle', 'returnLine1', 'returnLine2',
     'codeVar', 'codeKey1', 'codeKey2', 'scanText',
     'profileUrl', 'github', 'linkedin', 'discord'
@@ -48,7 +47,6 @@
 
   const SHOW_FLAGS = [
     ['showCode', 'hideCode'],
-    ['showFooter', 'hideFooter'],
     ['showBadge', 'hideBadge'],
     ['showQr', 'hideQr'],
     ['showDomains', 'hideDomains'],
@@ -58,8 +56,8 @@
   ];
 
   const EL_TO_INPUT = {
-    header: 'orgName', avatar: 'avatarUpload', name: 'fullName', role: 'frontRole',
-    code: 'codeVar', footer: 'missionLine',
+    header: 'logoUpload', avatar: 'avatarUpload', name: 'fullName', role: 'frontRole',
+    code: 'codeVar',
     'b-role': 'backTitle', 'b-dept': 'department', 'b-badge': 'accessBadge',
     'b-qr': 'profileUrl', 'b-scan': 'scanText', 'b-domains': 'domainChecklist',
     'b-social': 'github', 'b-return': 'returnLine1'
@@ -75,11 +73,15 @@
   const ORG_KEY = 'gdg_id_studio_org_v1';
   const DEFAULT_COLORS = ['#4285F4', '#EA4335', '#F9AB00', '#34A853'];
 
+  const FIXED_ORG_NAME = 'Google Developer Group';
+  const FIXED_SUBLINE = 'On Campus • SR University';
+  const FIXED_TAGLINE = 'CONNECT • LEARN • GROW';
+
   const DEFAULT_ORG = {
     appName: 'ID Card Studio',
-    orgName: 'GDG on Campus',
-    orgSubline: 'SR University',
-    missionLine: '#GDGOnCampus',
+    orgName: FIXED_ORG_NAME,
+    orgSubline: FIXED_SUBLINE,
+    missionLine: FIXED_TAGLINE,
     returnLine1: 'gdg@sru.edu.in',
     returnLine2: 'gdgsru.pages.dev',
     orgLogo: null,
@@ -101,9 +103,9 @@
     term: '2026',
     node: 'SR University',
     accessBadge: 'MEMBER',
-    orgName: 'GDG on Campus',
-    orgSubline: 'SR University',
-    missionLine: '#GDGOnCampus',
+    orgName: FIXED_ORG_NAME,
+    orgSubline: FIXED_SUBLINE,
+    missionLine: FIXED_TAGLINE,
     returnTitle: 'If Found, Please Return To:',
     returnLine1: 'gdg@sru.edu.in',
     returnLine2: 'gdgsru.pages.dev',
@@ -367,12 +369,8 @@
 
   function fillSettingsForm() {
     $('#setAppName').value = orgSettings.appName || 'ID Card Studio';
-    $('#setOrgName').value = orgSettings.orgName || '';
-    $('#setOrgSubline').value = orgSettings.orgSubline || '';
-    $('#setMissionLine').value = orgSettings.missionLine || '';
     $('#setReturnLine1').value = orgSettings.returnLine1 || '';
     $('#setReturnLine2').value = orgSettings.returnLine2 || '';
-    $('#loadedOrgName').textContent = orgSettings.orgName || 'GDG on Campus';
     const colors = Array.isArray(orgSettings.brandColors) && orgSettings.brandColors.length === 4 ? orgSettings.brandColors : DEFAULT_COLORS;
     colors.forEach((c, i) => { const el = $(`#brandColor${i}`); if (el) el.value = c; });
     const hasLogo = !!orgSettings.orgLogo;
@@ -390,9 +388,6 @@
       frontRole: 'Member',
       node: 'SRU-01',
       term: '2026',
-      orgName: $('#setOrgName').value,
-      orgSubline: $('#setOrgSubline').value,
-      missionLine: $('#setMissionLine').value,
       logo: orgSettings.orgLogo || null,
       customColors: colors,
       domains: ['web', 'android', 'cloud', 'aiml']
@@ -1006,9 +1001,9 @@
         node: state.node.trim(),
         term: state.term.trim(),
         access_badge: state.accessBadge.trim(),
-        org_name: state.orgName.trim(),
-        org_subline: state.orgSubline.trim(),
-        mission_line: state.missionLine.trim(),
+        org_name: FIXED_ORG_NAME,
+        org_subline: FIXED_SUBLINE,
+        mission_line: FIXED_TAGLINE,
         return_address: joinedReturn,
         theme: state.theme,
         domains: state.domains,
@@ -1158,7 +1153,7 @@
     });
 
     // Organization settings tab events
-    ['setAppName', 'setOrgName', 'setOrgSubline', 'setMissionLine', 'setReturnLine1', 'setReturnLine2',
+    ['setAppName', 'setReturnLine1', 'setReturnLine2',
      'brandColor0', 'brandColor1', 'brandColor2', 'brandColor3'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('input', renderSettingsPreview);
@@ -1183,9 +1178,9 @@
     $('#saveSettingsBtn').addEventListener('click', () => {
       orgSettings = {
         appName: $('#setAppName').value.trim() || 'ID Card Studio',
-        orgName: $('#setOrgName').value.trim(),
-        orgSubline: $('#setOrgSubline').value.trim(),
-        missionLine: $('#setMissionLine').value.trim(),
+        orgName: FIXED_ORG_NAME,
+        orgSubline: FIXED_SUBLINE,
+        missionLine: FIXED_TAGLINE,
         returnLine1: $('#setReturnLine1').value.trim(),
         returnLine2: $('#setReturnLine2').value.trim(),
         orgLogo: orgSettings.orgLogo || null,
@@ -1193,13 +1188,9 @@
       };
       try { localStorage.setItem(ORG_KEY, JSON.stringify(orgSettings)); } catch (_) {}
       applyAppName();
-      $('#loadedOrgName').textContent = orgSettings.orgName || 'GDG on Campus';
       showToast('Organization defaults saved');
     });
     $('#applyOrgToCardBtn').addEventListener('click', () => {
-      state.orgName = $('#setOrgName').value.trim();
-      state.orgSubline = $('#setOrgSubline').value.trim();
-      state.missionLine = $('#setMissionLine').value.trim();
       state.returnLine1 = $('#setReturnLine1').value.trim();
       state.returnLine2 = $('#setReturnLine2').value.trim();
       state.logo = orgSettings.orgLogo || null;

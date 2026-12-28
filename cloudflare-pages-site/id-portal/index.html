@@ -13,7 +13,7 @@
   <script src="/id-portal/js/id-auth.js?v=20261228-p1"></script>
   <link rel="stylesheet" href="/brand-portal/css/fonts.css">
   <link rel="stylesheet" href="/id-portal/css/id-portal.css?v=20261228-orig3">
-  <link rel="stylesheet" href="/id-portal/css/card.css">
+  <link rel="stylesheet" href="/id-portal/css/card.css?v=20261228-fixed1">
   <link rel="stylesheet" id="cardThemeLink" href="/id-portal/css/themes/gdg-on-campus.css">
 </head>
 <body>
@@ -185,10 +185,8 @@
             </div>
 
             <div class="field-group">
-              <h3>Organization header &amp; footer</h3>
-              <div class="field"><label for="orgName">Organization name (blank to hide)</label><input type="text" id="orgName" placeholder="GDG on Campus"></div>
-              <div class="field"><label for="orgSubline">Subline (blank to hide)</label><input type="text" id="orgSubline" placeholder="SR University"></div>
-              <div class="field"><label for="missionLine">Front footer tagline (blank to hide)</label><input type="text" id="missionLine" placeholder="#GDGOnCampus"></div>
+              <h3>Back return address</h3>
+              <div class="hint" style="margin-bottom:10px;">Header (<b>Google Developer Group</b> · <b style="color:#4285F4">On Campus</b> • SR University) and footer (<b>CONNECT • LEARN • GROW</b>) are permanently fixed.</div>
               <div class="field"><label for="returnTitle">Back return heading</label><input type="text" id="returnTitle" placeholder="If Found, Please Return To:"></div>
               <div class="field"><label for="returnLine1">Return address — line 1</label><input type="text" id="returnLine1" placeholder="gdg@sru.edu.in"></div>
               <div class="field"><label for="returnLine2">Return address — line 2</label><input type="text" id="returnLine2" placeholder="gdgsru.pages.dev"></div>
@@ -207,7 +205,6 @@
               <label style="display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:6px">Show on card</label>
               <div class="mini-checks">
                 <label><input type="checkbox" id="showCode" checked> Code block</label>
-                <label><input type="checkbox" id="showFooter" checked> Front tagline</label>
                 <label><input type="checkbox" id="showBadge" checked> Access badge</label>
                 <label><input type="checkbox" id="showQr" checked> QR &amp; caption</label>
                 <label><input type="checkbox" id="showDomains" checked> Tech domains</label>
@@ -363,21 +360,22 @@
 
         <div class="settings-banner" id="settingsLoadedBanner">
           <span class="sync-dot" style="background:var(--g-green);"></span>
-          <span>Editing default studio settings for <strong id="loadedOrgName">GDG on Campus</strong>.</span>
+          <span>Permanent chapter identity locked for <strong>Google Developer Group</strong> · <strong style="color:#4285F4">On Campus</strong> • SR University.</span>
         </div>
 
         <div class="editor-layout">
           <form id="settingsForm" onsubmit="return false;">
             <div class="field-group">
-              <h3>Studio &amp; organization name</h3>
+              <h3>Studio &amp; locked branding</h3>
               <div class="field"><label for="setAppName">Studio name (sidebar &amp; tab title)</label><input type="text" id="setAppName" placeholder="ID Card Studio"></div>
-              <div class="field"><label for="setOrgName">Organization name (front of card)</label><input type="text" id="setOrgName" placeholder="GDG on Campus"></div>
-              <div class="field"><label for="setOrgSubline">Subline (chapter or university)</label><input type="text" id="setOrgSubline" placeholder="SR University"></div>
-            </div>
-
-            <div class="field-group">
-              <h3>Footer tagline (front of card)</h3>
-              <div class="field"><label for="setMissionLine">Tagline — leave blank to hide</label><input type="text" id="setMissionLine" placeholder="#GDGOnCampus"></div>
+              <div class="field">
+                <label>Locked on every ID card</label>
+                <div style="padding:10px 12px;border-radius:7px;background:var(--paper);font-size:12.5px;line-height:1.6;">
+                  <div><strong>Organization:</strong> Google Developer Group</div>
+                  <div><strong>Subline:</strong> <span style="color:#4285F4;font-weight:700">On Campus</span> • SR University</div>
+                  <div><strong>Footer tagline:</strong> CONNECT • LEARN • GROW</div>
+                </div>
+              </div>
             </div>
 
             <div class="field-group">
@@ -438,8 +436,8 @@
 <script src="/id-portal/vendor/jspdf.umd.min.js"></script>
 <script src="/id-portal/vendor/jszip.min.js"></script>
 <script src="/id-portal/js/image-utils.js?v=20261228-orig1"></script>
-<script src="/id-portal/js/card-render.js?v=20261228-orig3"></script>
-<script src="/id-portal/js/tilt.js?v=20261228-orig3"></script>
-<script src="/id-portal/js/id-portal.js?v=20261228-orig3"></script>
+<script src="/id-portal/js/card-render.js?v=20261228-fixed1"></script>
+<script src="/id-portal/js/tilt.js?v=20261228-fixed1"></script>
+<script src="/id-portal/js/id-portal.js?v=20261228-fixed1"></script>
 </body>
 </html>
