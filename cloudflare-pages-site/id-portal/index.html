@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ID Card Portal · GDG on Campus SRU</title>
+  <title>GDG ID Card Studio</title>
   <link rel="icon" href="/id-portal/img/favicon.svg" type="image/svg+xml">
   <script src="/assets/js/vendor/supabase.js?v=20261221-p2"></script>
   <script src="/config.js?v=20261221-auth0cfg"></script>
@@ -12,42 +12,322 @@
   <script src="/assets/shared/gdg-auth-core.js?v=20261228-p1"></script>
   <script src="/id-portal/js/id-auth.js?v=20261228-p1"></script>
   <link rel="stylesheet" href="/brand-portal/css/fonts.css">
+  <link rel="stylesheet" href="/id-portal/css/id-portal.css?v=20261228-orig1">
   <link rel="stylesheet" href="/id-portal/css/card.css">
-  <link rel="stylesheet" id="idp-theme-css" href="/id-portal/css/themes/gdg-on-campus.css">
-  <link rel="stylesheet" href="/id-portal/css/id-portal.css?v=20261228-id1">
+  <link rel="stylesheet" id="cardThemeLink" href="/id-portal/css/themes/gdg-on-campus.css">
 </head>
 <body>
-  <header class="idp-top">
-    <a class="idp-brand" href="/id-portal/">
-      <img src="/id-portal/img/gdg-mark.svg" alt="">
-      <span>ID Card Portal</span>
-      <small>Private · Supabase</small>
+<div class="shell">
+
+  <nav class="global-nav" aria-label="ID Card Studio navigation">
+    <div class="nav-strip"><span></span><span></span><span></span><span></span></div>
+    <a class="brand" href="/id-portal/">
+      <img class="brand-mark" src="/id-portal/img/gdg-mark.svg" alt="">
+      <span class="brand-label">ID Card Studio</span>
     </a>
-    <div class="idp-grow"></div>
-    <input type="search" class="idp-search" id="idpSearch" placeholder="Search cards by name, role, dept…" autocomplete="off">
-    <button type="button" class="idp-btn" id="idpZipAll">Export All ZIP</button>
-    <button type="button" class="idp-btn primary" id="idpNewBtn">+ New ID Card</button>
-    <a class="idp-btn" href="/studio/">← Studio</a>
-    <a class="idp-btn" href="/admin/#/studio">Mission Control</a>
-  </header>
 
-  <main class="idp-wrap">
-    <div id="idpStatus" class="idp-status" hidden></div>
-    <section id="idpGalleryView"></section>
-    <section id="idpEditorView" hidden></section>
+    <div class="nav-links">
+      <button type="button" class="nav-link active" data-tab="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 4v16"/></svg>
+        <span class="nav-label">Dashboard</span>
+      </button>
+      <button type="button" class="nav-link" data-tab="create">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg>
+        <span class="nav-label">Create card</span>
+      </button>
+      <button type="button" class="nav-link" data-tab="gallery">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span class="nav-label">Saved cards</span>
+        <span class="badge" id="navBadge">0</span>
+      </button>
+      <button type="button" class="nav-link" data-tab="log">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        <span class="nav-label">Activity log</span>
+      </button>
+
+      <div class="nav-sep"></div>
+
+      <a class="nav-link" href="/studio/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+        <span class="nav-label">Design Studio</span>
+      </a>
+      <a class="nav-link" href="/admin/#/studio">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 4 5v6c0 5 3.5 9.5 8 11 4.5-1.5 8-6 8-11V5z"/></svg>
+        <span class="nav-label">Mission Control</span>
+      </a>
+    </div>
+
+    <div class="nav-footer">
+      <div class="nav-user-line" id="navUserLine">—</div>
+      <div class="sync-pill" id="syncPill"><span class="sync-dot"></span><span id="syncLabel">Connecting…</span></div>
+    </div>
+  </nav>
+
+  <main class="page">
+    <div class="page-inner">
+      <div class="status-banner" id="setupBanner" hidden></div>
+
+      <!-- ============ DASHBOARD VIEW ============ -->
+      <section id="view-dashboard">
+        <div class="masthead">
+          <svg class="masthead-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="5" y="7" width="38" height="34" rx="4" fill="#fff" stroke="#1C1A17" stroke-width="2"/>
+            <rect x="6" y="8" width="9" height="4" fill="#3E6FF2"/><rect x="15" y="8" width="9" height="4" fill="#F2624A"/>
+            <rect x="24" y="8" width="9" height="4" fill="#F2A93B"/><rect x="33" y="8" width="9" height="4" fill="#2FAE84"/>
+            <circle cx="24" cy="21" r="5" fill="none" stroke="#1C1A17" stroke-width="1.6"/>
+            <rect x="16" y="30" width="16" height="2.4" rx="1.2" fill="#1C1A17"/>
+            <rect x="19" y="34.5" width="10" height="2" rx="1" fill="#9A9388"/>
+          </svg>
+          <div>
+            <h1>GDG on Campus SRU — ID Card Studio</h1>
+            <p class="subtitle">Generate, preview, and export official CR80 member ID cards stored privately in Supabase.</p>
+          </div>
+        </div>
+
+        <div class="stat-ledger">
+          <div class="stat-cell"><span class="stat-label">Cards saved</span><span class="stat-value" id="statTotal">0</span></div>
+          <div class="stat-cell"><span class="stat-label">Last updated</span><span class="stat-value" id="statLast">—</span></div>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-lg" id="dashCreateBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          Create a new card
+        </button>
+
+        <div class="welcome-hero" id="welcomeHero">
+          <svg class="welcome-card-icon" viewBox="0 0 54 86" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="2" width="50" height="82" rx="4" stroke="#C9C2AC" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <rect x="2" y="2" width="50" height="3" fill="#3E6FF2"/><rect x="15.5" y="2" width="12.5" height="3" fill="#F2624A"/>
+            <rect x="28" y="2" width="12.5" height="3" fill="#F2A93B"/><rect x="40.5" y="2" width="11.5" height="3" fill="#2FAE84"/>
+            <circle cx="27" cy="34" r="11" fill="none" stroke="#C9C2AC" stroke-width="1.5"/>
+            <rect x="17" y="50" width="20" height="3" rx="1.5" fill="#C9C2AC"/>
+            <rect x="20" y="56" width="14" height="2.4" rx="1.2" fill="#C9C2AC"/>
+            <rect x="12" y="68" width="30" height="10" rx="2" stroke="#C9C2AC" stroke-width="1.5"/>
+          </svg>
+          <div class="welcome-body">
+            <h2>Let's print your first card</h2>
+            <p>Three steps and you'll have a front and back, ready to export.</p>
+            <ol class="welcome-steps">
+              <li><span class="step-no">1</span><div><strong>Fill in the details</strong><span>Name, role, term, links and a photo — or quick-fill from Team Directory.</span></div></li>
+              <li><span class="step-no">2</span><div><strong>Pick a design</strong><span>Choose from GDG on Campus, Google, Classic, Minimal, or Terminal.</span></div></li>
+              <li><span class="step-no">3</span><div><strong>Save &amp; export</strong><span>Saved privately in Supabase — download PNG or CR80 print PDF anytime.</span></div></li>
+            </ol>
+            <button type="button" class="btn btn-primary" id="welcomeStartBtn">Get started</button>
+          </div>
+        </div>
+
+        <div id="recentSection" hidden>
+          <h2 class="section-heading">Recent cards</h2>
+          <div class="gallery-grid" id="recentList"></div>
+        </div>
+      </section>
+
+      <!-- ============ CREATE / EDIT VIEW ============ -->
+      <section id="view-create" hidden>
+        <h1 id="pageTitle">Create a new card</h1>
+        <p class="subtitle">Fill in the fields — the card updates live. Save privately to Supabase, or download the PNGs &amp; print PDF directly.</p>
+
+        <div class="draft-banner" id="draftBanner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Z"/></svg>
+          <span>Restored an unsaved draft — remember to <strong>save to gallery</strong> to keep it for good.</span>
+          <button type="button" id="discardDraftBtn">Discard</button>
+        </div>
+
+        <div class="editor-layout">
+          <form id="cardForm" onsubmit="return false;">
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="saveBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+                Save to gallery
+              </button>
+              <button type="button" class="btn btn-ghost" id="newBtn">New card</button>
+            </div>
+
+            <div class="field-group" id="teamPrefillBox" hidden>
+              <h3>Quick-fill from Team Directory</h3>
+              <div class="field">
+                <select id="teamPick"><option value="">Choose a team member…</option></select>
+                <div class="hint">Pulls name, role, department, and photo straight from Mission Control.</div>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <h3>Design</h3>
+              <div class="theme-picker" id="themePicker"></div>
+              <div class="hint" style="margin-bottom:12px;">Switch themes to preview instantly — saved per card.</div>
+            </div>
+
+            <div class="field-group">
+              <h3>Identity</h3>
+              <div class="field"><label for="fullName">Full name</label><input type="text" id="fullName" placeholder="Narayan Bora"></div>
+              <div class="field"><label for="frontRole">Role tag (front, short)</label><input type="text" id="frontRole" placeholder="Lead Organizer"></div>
+              <div class="field"><label for="backTitle">Title (back, full)</label><input type="text" id="backTitle" placeholder="Core Team"></div>
+              <div class="field"><label for="department">Department</label><input type="text" id="department" placeholder="Chapter Leadership"></div>
+            </div>
+
+            <div class="field-group">
+              <h3>Membership</h3>
+              <div class="field"><label for="term">Term</label><input type="text" id="term" placeholder="2026"></div>
+              <div class="field"><label for="node">Node / member ID</label><input type="text" id="node" placeholder="SR University"></div>
+              <div class="field"><label for="accessBadge">Access badge text</label><input type="text" id="accessBadge" placeholder="MEMBER"></div>
+            </div>
+
+            <div class="field-group">
+              <h3>Organization header &amp; footer</h3>
+              <div class="field"><label for="orgName">Organization name</label><input type="text" id="orgName" placeholder="GDG on Campus"></div>
+              <div class="field"><label for="orgSubline">Subline</label><input type="text" id="orgSubline" placeholder="SR University"></div>
+              <div class="field"><label for="missionLine">Front footer tagline</label><input type="text" id="missionLine" placeholder="#GDGOnCampus"></div>
+              <div class="field"><label for="returnAddress">Return address (back)</label><input type="text" id="returnAddress" placeholder="gdg@sru.edu.in · gdgsru.pages.dev"></div>
+            </div>
+
+            <div class="field-group">
+              <h3>Tech domains (back of card)</h3>
+              <label style="display:block; font-size:12px; font-weight:600; color:var(--ink-soft); margin-bottom:8px;">
+                Select your top 4 <span id="domainCount">(0/4)</span>
+              </label>
+              <div class="domain-checklist" id="domainChecklist"></div>
+              <div class="field" id="domainOtherField" style="display:none; margin-top:4px;">
+                <label for="domainOther">Custom label for "Other"</label>
+                <input type="text" id="domainOther" placeholder="e.g. Blockchain">
+              </div>
+            </div>
+
+            <div class="field-group">
+              <h3>Links &amp; QR</h3>
+              <div class="field"><label for="profileUrl">Profile URL (encoded as QR)</label><input type="url" id="profileUrl" placeholder="https://gdgsru.pages.dev"></div>
+              <div class="field"><label for="github">GitHub line</label><input type="text" id="github" placeholder="github.com/username"></div>
+              <div class="field"><label for="linkedin">LinkedIn line</label><input type="text" id="linkedin" placeholder="in/username"></div>
+              <div class="field"><label for="discord">Discord line</label><input type="text" id="discord" placeholder="username"></div>
+            </div>
+
+            <div class="field-group">
+              <h3>Photo &amp; logo</h3>
+              <div class="field">
+                <label for="avatarUpload">Profile photo</label>
+                <input type="file" id="avatarUpload" accept="image/*">
+              </div>
+              <div class="field" id="avatarAdjustField" style="display:none;">
+                <label>Adjust photo</label>
+                <div class="avatar-adjust-row"><span>Zoom</span><input type="range" id="avatarZoom" min="100" max="260" value="100"></div>
+                <div class="avatar-adjust-row"><span>Left / right</span><input type="range" id="avatarPosX" min="0" max="100" value="50"></div>
+                <div class="avatar-adjust-row"><span>Up / down</span><input type="range" id="avatarPosY" min="0" max="100" value="32"></div>
+                <div class="hint">Drag to zoom and re-centre the crop until it looks right in the preview.</div>
+              </div>
+              <div class="field">
+                <label for="logoUpload">Org logo (optional)</label>
+                <input type="file" id="logoUpload" accept="image/*">
+                <div class="hint">Leave blank to show text-only header.</div>
+              </div>
+            </div>
+          </form>
+
+          <div class="stage">
+            <div class="layout-bar" id="layoutBar">
+              <button type="button" class="btn" id="layoutToggle" aria-pressed="false">Move things on the card</button>
+              <div class="layout-tools" id="layoutTools" hidden>
+                <span id="layoutSel">Click something on the card, then drag it. Arrow keys nudge it.</span>
+                <label>Size <input type="range" id="elScale" min="40" max="220" value="100" disabled aria-label="Size of the selected element"></label>
+                <button type="button" class="btn btn-ghost" id="elReset" disabled>Reset this</button>
+                <button type="button" class="btn btn-ghost" id="elResetAll">Reset all</button>
+                <label><input type="checkbox" id="nameFit" checked> Shrink long names to one line</label>
+              </div>
+            </div>
+
+            <div class="stage-card">
+              <span class="label">Front — hover to tilt</span>
+              <div class="card-tilt"><div class="id-card" id="frontCard"></div><div class="sheen"></div></div>
+              <button type="button" class="btn btn-ghost dl-btn" data-target="frontCard" data-side="front">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                Download front PNG
+              </button>
+            </div>
+
+            <div class="stage-card">
+              <span class="label">Back — hover to tilt</span>
+              <div class="card-tilt"><div class="id-card card-back" id="backCard"></div><div class="sheen"></div></div>
+              <button type="button" class="btn btn-ghost dl-btn" data-target="backCard" data-side="back">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                Download back PNG
+              </button>
+            </div>
+
+            <div class="stage-footer-actions">
+              <button type="button" class="btn btn-primary" id="expPdfBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                Download print PDF (54 × 86 mm)
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SAVED CARDS VIEW ============ -->
+      <section id="view-gallery" hidden>
+        <h1>Saved cards</h1>
+        <p class="subtitle">Every member card saved privately in Supabase, ready to edit, duplicate, or export.</p>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="galNewBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            New card
+          </button>
+          <button type="button" class="btn btn-ghost" id="zipAllBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            Export all (.zip)
+          </button>
+          <button type="button" class="btn btn-ghost" id="backupBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg>
+            Download backup
+          </button>
+          <button type="button" class="btn btn-ghost" id="restoreBtn">Restore backup</button>
+          <input type="file" id="restoreFile" accept="application/json" style="display:none;">
+          <button type="button" class="btn btn-danger" id="clearAllBtn">Clear all</button>
+        </div>
+
+        <div class="gallery-toolbar">
+          <input type="search" id="searchInput" placeholder="Search by name, role, or department…">
+          <select id="sortSelect" aria-label="Sort saved cards">
+            <option value="updated">Recently updated</option>
+            <option value="created">Recently created</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+        </div>
+
+        <div class="gallery-grid" id="galleryGrid"></div>
+        <div class="empty-state" id="galleryEmpty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span id="galleryEmptyMsg">No cards saved yet. <button type="button" class="linkish" id="emptyCreateBtn">Create one</button> and hit "Save to gallery".</span>
+        </div>
+      </section>
+
+      <!-- ============ ACTIVITY LOG VIEW ============ -->
+      <section id="view-log" hidden>
+        <h1>Activity log</h1>
+        <p class="subtitle">Recent ID card changes and exports recorded in Mission Control audit logs.</p>
+        <div class="log-list" id="logList"></div>
+        <div class="empty-state" id="logEmpty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          <span>No ID card activity recorded yet.</span>
+        </div>
+      </section>
+    </div>
   </main>
+</div>
 
-  <script>
-    window.escapeHTML = window.escapeHTML || function (s) {
-      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    };
-  </script>
-  <script src="/id-portal/vendor/qrcode.js"></script>
-  <script src="/id-portal/vendor/html2canvas.min.js"></script>
-  <script src="/id-portal/vendor/jspdf.umd.min.js"></script>
-  <script src="/id-portal/vendor/jszip.min.js"></script>
-  <script src="/id-portal/js/image-utils.js?v=20261228-id1"></script>
-  <script src="/id-portal/js/card-render.js?v=20261228-id1"></script>
-  <script src="/id-portal/js/id-portal.js?v=20261228-id1"></script>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  window.escapeHTML = window.escapeHTML || function (s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  };
+</script>
+<script src="/id-portal/vendor/qrcode.js"></script>
+<script src="/id-portal/vendor/html2canvas.min.js"></script>
+<script src="/id-portal/vendor/jspdf.umd.min.js"></script>
+<script src="/id-portal/vendor/jszip.min.js"></script>
+<script src="/id-portal/js/image-utils.js?v=20261228-orig1"></script>
+<script src="/id-portal/js/card-render.js?v=20261228-orig1"></script>
+<script src="/id-portal/js/tilt.js?v=20261228-orig1"></script>
+<script src="/id-portal/js/id-portal.js?v=20261228-orig1"></script>
 </body>
 </html>
