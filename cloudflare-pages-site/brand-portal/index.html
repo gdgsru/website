@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<script src="/assets/js/vendor/supabase.js?v=20261221-p2"></script>
+<script src="/config.js?v=20261221-auth0cfg"></script>
+<script src="/assets/admin/mc-auth0.js?v=20261221-auth0"></script>
+<script src="/brand-portal/js/portal-auth.js?v=20261228-bp1"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GDG on Campus portal</title>
+<meta name="description" content="Brand guide, asset library, templates, email signature generator and ID card studio for GDG on Campus chapters.">
+<link rel="icon" href="/brand-portal/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/brand-portal/css/portal.css">
+<link rel="stylesheet" href="/brand-portal/css/home.css">
+</head>
+<body data-page="home">
+<div id="site-header"></div>
+<main>
+  <section class="hero wrap">
+    <h1>Everything your GDG on Campus chapter needs to look the part.</h1>
+    <p class="lede">Logos, banners, badges, templates, naming rules and ID cards, all from the official brand guide. Pick a section to preview it here.</p>
+    <div class="search" id="search">
+      <div class="search-box">
+        <span aria-hidden="true" id="searchIcon"></span>
+        <label class="sr-only" for="q">Search the portal</label>
+        <input id="q" type="search" placeholder="Search logos, colors, templates, badges…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+        <kbd aria-hidden="true">/</kbd>
+      </div>
+      <div class="results" id="results" role="listbox" aria-label="Search results" hidden></div>
+    </div>
+    <div class="hero-grid">
+      <div>
+        <div class="modlist" id="modlist"></div>
+        <p class="list-note">Select a section to preview it. The arrow opens it.</p>
+      </div>
+      <section class="stage" aria-label="Section preview" aria-live="polite">
+        <div class="stage-bar"><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div><div class="stage-path" id="stagePath">/</div><a class="btn btn-sm btn-primary" id="stageOpen" href="/brand-portal/">Open</a></div>
+        <div class="stage-body" id="stageBody"></div>
+      </section>
+    </div>
+  </section>
+
+  <section class="section wrap" aria-labelledby="rulesH">
+    <div class="section-head"><div><h2 id="rulesH">The rules you need most often</h2><p>Copy them straight into a bio, a flyer or a post.</p></div><a class="btn btn-sm" href="/brand-portal/naming.html">Open naming tools</a></div>
+    <div class="rules">
+      <div class="panel tint-blue rule"><h3>Group name</h3>
+        <div class="copyrow"><code>Google Developer Group on Campus [Campus Name]</code><button class="btn btn-sm" data-copy="Google Developer Group on Campus [Campus Name]">Copy</button></div>
+        <div class="copyrow"><code>GDG on Campus [Campus Name]</code><button class="btn btn-sm" data-copy="GDG on Campus [Campus Name]">Copy</button></div>
+        <p class="note">Avoid the bare term “GDG”. It gets confused with other GDG groups.</p></div>
+      <div class="panel tint-green rule"><h3>Organizer title</h3>
+        <div class="copyrow"><code>Google Developer Groups on Campus Organizer</code><button class="btn btn-sm" data-copy="Google Developer Groups on Campus Organizer">Copy</button></div>
+        <div class="copyrow"><code>GDG on Campus Organizer</code><button class="btn btn-sm" data-copy="GDG on Campus Organizer">Copy</button></div>
+        <p class="note">Use the full title on social media and on resumes.</p></div>
+      <div class="panel tint-yellow rule"><h3>Hashtag</h3>
+        <div class="copyrow"><code>#GDGOnCampus</code><button class="btn btn-sm" data-copy="#GDGOnCampus">Copy</button></div>
+        <p class="note">Use it on every social post about your chapter so it stays separate from other GDG activity.</p></div>
+    </div>
+  </section>
+
+  <section class="section wrap" aria-labelledby="palH">
+    <div class="section-head"><div><h2 id="palH">Core colors</h2><p>Click a color to copy its HEX value.</p></div><a class="btn btn-sm" href="/brand-portal/brand.html#colors">All colors and print values</a></div>
+    <div class="palette" id="homePalette"></div>
+  </section>
+</main>
+<div id="site-footer"></div>
+<script src="/brand-portal/js/modules.js"></script>
+<script src="/brand-portal/js/portal-shell.js"></script>
+<script src="/brand-portal/js/brand-data.js"></script>
+<script src="/brand-portal/js/naming-lib.js"></script>
+<script src="/brand-portal/js/signature-lib.js"></script>
+<script src="/brand-portal/vendor/qrcode.js"></script>
+<script src="/brand-portal/js/home.js"></script>
+</body>
+</html>

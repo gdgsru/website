@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<script src="/assets/js/vendor/supabase.js?v=20261221-p2"></script>
+<script src="/config.js?v=20261221-auth0cfg"></script>
+<script src="/assets/admin/mc-auth0.js?v=20261221-auth0"></script>
+<script src="/brand-portal/js/portal-auth.js?v=20261228-bp1"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Letterhead studio · GDG on Campus portal</title>
+<link rel="stylesheet" href="/brand-portal/css/topbar.css">
+<link rel="icon" href="/brand-portal/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/brand-portal/css/doc-fonts.css">
+
+<script src="/brand-portal/vendor/html2canvas.min.js"></script>
+<script src="/brand-portal/vendor/jszip.min.js"></script>
+<script src="/brand-portal/vendor/jspdf.umd.min.js"></script>
+<script src="/brand-portal/js/image-utils.js"></script>
+<style>
+    :root {
+        /* Official Google Brand Colors */
+        --g-blue: #4285F4; --g-red: #EA4335; --g-yellow: #FBBC05; --g-green: #34A853;
+        
+        /* Studio UI Colors */
+        --ui-bg: #0B0D14; --ui-panel: #151822; --ui-border: #2A303C;
+        
+        /* Paper Colors */
+        --paper-bg: #FFFFFF; --text-primary: #000000; --text-secondary: #475569; --border-light: #E2E8F0;
+        
+        /* Typography */
+        --font-body: 'Inter', sans-serif;
+        --font-display: 'Space Grotesk', sans-serif;
+        --font-title: 'Outfit', sans-serif;
+        --font-mono: 'JetBrains Mono', monospace;
+        --font-sign: 'Kalam', cursive;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--ui-bg); font-family: var(--font-body); display: flex; flex-direction: column; height: 100vh; overflow: hidden; color: #fff; }
+    ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-thumb { background: #3C4043; border-radius: 10px; }
+
+    /* --- SIDEBAR WORKBENCH --- */
+    .sidebar { width: 380px; flex: none; background: var(--ui-panel); border-right: 1px solid var(--ui-border); display: flex; flex-direction: column; z-index: 100; box-shadow: 4px 0 20px rgba(0,0,0,0.5);}
+    .sidebar-header { padding: 24px; border-bottom: 1px solid var(--ui-border); background: linear-gradient(180deg, rgba(255,255,255,0.02) 0%, transparent 100%);}
+    .sidebar-header h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.5px;}
+    .sidebar-header p { margin: 0; font-size: 13px; color: #9AA0A6; line-height: 1.4; }
+    
+    .sidebar-content { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+    .sidebar-footer { padding: 20px 24px; border-top: 1px solid var(--ui-border); background: var(--ui-panel);}
+
+    .input-group { display: flex; flex-direction: column; gap: 8px; }
+    .input-group label { font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: #8AB4F8; text-transform: uppercase; letter-spacing: 0.5px; }
+    input[type=text], select { width: 100%; padding: 12px; background: #0B0D14; border: 1px solid var(--ui-border); border-radius: 6px; color: #fff; font-family: var(--font-body); font-size: 13px; outline: none; transition: 0.2s;}
+    input[type=text]:focus, select:focus { border-color: var(--g-blue); }
+    
+    .row { display: flex; gap: 12px; } .row > div { flex: 1; }
+
+    .file-btn { display: flex; justify-content: center; align-items: center; width: 100%; padding: 12px; background: rgba(255,255,255,0.02); border: 1px dashed #444; border-radius: 6px; font-size: 11px; font-weight: 600; color: #ccc; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; transition: 0.2s; text-align: center;}
+    .file-btn:hover { background: rgba(66,133,244,0.1); color: var(--g-blue); border-color: var(--g-blue); }
+    input[type=file] { display: none; }
+
+    .btn-print { width: 100%; padding: 16px; background: var(--g-blue); color: #fff; border: none; border-radius: 8px; font-family: var(--font-display); font-weight: 700; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 15px rgba(66,133,244,0.2);}
+    .btn-print:hover { background: #3367D6; transform: translateY(-2px); }
+
+    .section-title { font-family: var(--font-display); font-size: 14px; font-weight: 700; color: #fff; border-bottom: 1px solid var(--ui-border); padding-bottom: 8px; margin-bottom: -8px;}
+
+    [contenteditable="true"] { outline: none; border-bottom: 1px dashed transparent; transition: 0.2s; }
+    [contenteditable="true"]:hover { border-bottom: 1px dashed var(--g-blue); background: rgba(66, 133, 244, 0.05); }
+    [contenteditable="true"]:focus { border-bottom: 1px solid var(--g-blue); }
+
+    /* --- CANVAS --- */
+    .canvas-viewport { flex: 1; overflow: auto; display: flex; padding: 40px; justify-content: center; align-items: flex-start;}
+
+    /* =========================================================
+       THE A4 PAPER (DEVELOPER WAVE DESIGN)
+       ========================================================= */
+    .a4-paper {
+        width: 210mm;
+        min-height: 297mm;
+        background: #FFFFFF;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        position: relative;
+        color: var(--text-primary);
+        display: flex;
+        flex-direction: column;
+        padding: 40mm 25mm 30mm 25mm; 
+        overflow: hidden;
+    }
+
+    /* Background Grid Texture */
+    .paper-texture { position: absolute; inset: 0; background-image: radial-gradient(rgba(0,0,0,0.05) 1px, transparent 1px); background-size: 20px 20px; z-index: 0; pointer-events: none;}
+
+    /* --- WAVY BORDERS (SVG Overlays) --- */
+    .wave-top { position: absolute; top: 0; left: 0; width: 100%; height: auto; z-index: 10; pointer-events: none;}
+    .wave-bottom { position: absolute; bottom: 0; left: 0; width: 100%; height: auto; z-index: 10; pointer-events: none; transform: rotate(180deg);}
+
+    /* --- FLOATING GOOGLE DEVELOPER ASSETS --- */
+    .dev-asset { position: absolute; font-family: var(--font-mono); font-weight: 800; opacity: 0.04; z-index: 0; pointer-events: none; user-select: none;}
+    .da-1 { top: 12%; right: -2%; font-size: 180px; color: var(--g-blue); transform: rotate(15deg);}
+    .da-2 { top: 40%; left: -4%; font-size: 240px; color: var(--g-yellow); transform: rotate(-10deg);}
+    .da-3 { bottom: 25%; right: 5%; font-size: 150px; color: var(--g-green); transform: rotate(-5deg);}
+    .da-4 { bottom: 5%; left: 5%; font-size: 120px; color: var(--g-red); transform: rotate(10deg);}
+
+    /* Header */
+    .letter-header { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 15px; border-bottom: 2px solid var(--text-primary); margin-bottom: 30px; position: relative; z-index: 5;}
+    
+    .logo-area { display: flex; align-items: center; gap: 14px; }
+    .logo-area svg { width: 45px; }
+    .custom-logo { max-width: 200px; max-height: 48px; object-fit: contain; display: none; }
+    .logo-text h1 { margin: 0 0 2px 0; font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--text-primary); letter-spacing: -0.5px;}
+    .logo-text h2 { margin: 0; font-family: var(--font-title); font-weight: 600; font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 2px;}
+
+    /* Modern Developer Metadata */
+    .meta-data { text-align: right; font-family: var(--font-mono); font-size: 9.5px; line-height: 1.6; color: var(--text-secondary);}
+    .meta-data .lbl { color: var(--text-primary); font-weight: 700; margin-right: 8px;}
+    .meta-data .val { color: var(--g-blue); font-weight: 800;}
+
+    /* Document Title */
+    .doc-title { font-family: var(--font-display); font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; color: var(--text-primary); margin: 0 0 25px 0; position: relative; z-index: 5;}
+
+    /* Enhanced Body Text (Inter for crispness) */
+    .letter-body { flex: 1; font-family: var(--font-body); font-size: 11pt; line-height: 1.7; color: var(--text-primary); position: relative; z-index: 5; text-align: justify; }
+    .letter-body p { margin-top: 0; margin-bottom: 18px; }
+    
+    /* Code-Style Highlights */
+    .highlight-name { font-weight: 700; color: var(--g-blue); }
+    .highlight-role { font-family: var(--font-mono); font-weight: 700; font-size: 10pt; color: var(--text-primary); background: #F1F5F9; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-light);}
+
+    /* Data Clearances (Official Institutional Data) */
+    .clearance-table { width: 100%; border-collapse: collapse; margin: 25px 0; font-family: var(--font-mono); font-size: 10pt; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px var(--border-light);}
+    .clearance-table td { padding: 14px 18px; border-bottom: 1px solid var(--border-light); }
+    .clearance-table tr:last-child td { border-bottom: none; }
+    .clearance-table td:first-child { background: #F8F9FA; font-weight: 700; width: 40%; color: var(--text-secondary); text-transform: uppercase; font-size: 8.5pt; letter-spacing: 1px;}
+    .clearance-table td:last-child { font-weight: 700; color: var(--text-primary); }
+
+    /* Signatures */
+    .signatures { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 30px; position: relative; z-index: 5; gap: 20px;}
+    .sig-col { flex: 1; display: flex; flex-direction: column; align-items: flex-start;}
+    
+    .sig-img-container { height: 50px; display: flex; align-items: flex-end; margin-bottom: 8px; position: relative; width: 100%;}
+    .sig-img { max-width: 100%; max-height: 100%; object-fit: contain; display: none; mix-blend-mode: multiply; }
+    .sig-fallback { font-family: var(--font-sign); font-size: 32px; color: var(--text-primary); transform: rotate(-3deg); line-height: 0.8;}
+    
+    .sig-line { width: 100%; height: 1.5px; background: var(--text-primary); margin-bottom: 8px; position: relative;}
+
+    .sig-name { font-family: var(--font-display); font-weight: 700; font-size: 12px; margin-bottom: 2px; color: var(--text-primary);}
+    .sig-role { font-family: var(--font-mono); font-size: 8.5px; font-weight: 500; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;}
+
+    /* Footer */
+    .footer { margin-top: auto; padding-top: 15px; border-top: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: flex-end; position: relative; z-index: 5;}
+    
+    .legal-text { font-family: var(--font-body); font-size: 8.5px; color: var(--text-secondary); line-height: 1.6; max-width: 75%; text-align: justify;}
+    .legal-text strong { color: var(--text-primary); font-weight: 700; font-family: var(--font-display); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px;}
+    
+    .footer-right { display: flex; align-items: center; gap: 12px; }
+    .google-dots { display: flex; gap: 6px; }
+    .google-dots span { width: 10px; height: 10px; border-radius: 50%; }
+
+    /* Center Overlay Logo - Perfect Opacity */
+    .center-logo-watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 130mm; opacity: 0.08; z-index: 1; pointer-events: none; mix-blend-mode: multiply;}
+    .center-logo-watermark img { width: 100%; display: none; }
+    .center-logo-watermark svg { width: 100%; fill: #000; }
+
+    /* PRINT RULES */
+    @media print {
+        @page { size: A4 portrait; margin: 0; }
+        body { background: #fff; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .sidebar { display: none !important; }
+        .canvas-viewport { padding: 0; display: block; background: #fff;}
+        .a4-paper { box-shadow: none; margin: 0; width: 210mm; height: 297mm; }
+        [contenteditable="true"] { border: none !important; background: transparent !important; }
+    }
+
+    .app { display: flex; flex: 1; min-height: 0; }
+    .app > .sidebar { min-height: 0; }
+    .docbox { background: #0B0D14; border: 1px solid #3C4043; border-radius: 8px; padding: 12px; margin: 14px 0; display: flex; flex-direction: column; gap: 10px; }
+    .docbox .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+    .docbox .st { font-size: 12px; color: #9AA0A6; }
+    .docbox .st.bad { color: #F28B82; }
+    .mini-btn { background: #202124; color: #fff; border: 1px solid #3C4043; border-radius: 6px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    .mini-btn:hover { border-color: #8AB4F8; }
+    .mini-btn:disabled { opacity: .5; cursor: default; }
+    .docbox textarea { width: 100%; min-height: 110px; padding: 10px; background: #050608; border: 1px solid #3C4043; border-radius: 6px; color: #fff; font-family: 'Inter', sans-serif; font-size: 13px; box-sizing: border-box; resize: vertical; }
+    .docbox label.chk { display: flex; gap: 8px; align-items: center; font-size: 12px; color: #C4C7CC; }
+    @media print { .topbar { display: none !important; } .app { display: block !important; height: auto !important; } .sidebar { display: none !important; } }
+</style>
+<script src="/brand-portal/js/modules.js"></script>
+<script src="/brand-portal/js/topbar.js" defer></script>
+</head>
+<body data-page="letterhead">
+<nav class="topbar" aria-label="GDG portal"></nav>
+<div class="app">
+<div class="sidebar">
+    <div class="sidebar-header">
+        <h2>GDG Letter Studio</h2>
+        <p>Developer Wave + Authentic Credentials.</p>
+    </div>
+    
+    <div class="sidebar-content">
+        
+        <div class="section-title">1. Official Roster Integration</div>
+        <div class="input-group">
+            <label>Auto-Fill from Master List</label>
+            <select id="memberSelect" onchange="loadMemberData(this.value)">
+                <!-- Auto-populated from script -->
+            </select>
+        </div>
+
+        <div class="section-title" style="margin-top: 10px;">2. Document Tracking</div>
+        <div class="row">
+            <div class="input-group">
+                <label>Issue Date</label>
+                <input type="text" value="OCT 03, 2026" oninput="updateText('docDate', this.value)">
+            </div>
+            <div class="input-group">
+                <label>Ref Number</label>
+                <input type="text" value="GDG-SRU-26-01" oninput="updateText('docRef', this.value)">
+            </div>
+        </div>
+
+        <div class="section-title" style="margin-top: 10px;">3. Custom Branding</div>
+        <div class="row">
+            <label class="file-btn">Header Logo<input type="file" accept="image/*" onchange="handleImg(this, 'headLogo', 'defLogo')"></label>
+            <label class="file-btn" style="border-color: var(--g-yellow); color: var(--g-yellow);">Center Watermark<input type="file" accept="image/*" onchange="handleImg(this, 'wmImg', 'wmSvg')"></label>
+        </div>
+
+        <div class="section-title" style="margin-top: 10px;">4. Authorized Signatories</div>
+        <div class="input-group">
+            <label>Lead Organizer</label>
+            <div class="row">
+                <input type="text" value="Narayan Bora" oninput="updateText('sig1Name', this.value)">
+                <label class="file-btn" style="flex: 0.4;">Sign<input type="file" accept="image/*" onchange="handleImg(this, 'sImg1', 'sTxt1')"></label>
+            </div>
+        </div>
+        <div class="input-group">
+            <label>Faculty Advisor</label>
+            <div class="row">
+                <input type="text" value="Dr. S. Bhattacharyya" oninput="updateText('sig2Name', this.value)">
+                <label class="file-btn" style="flex: 0.4;">Sign<input type="file" accept="image/*" onchange="handleImg(this, 'sImg2', 'sTxt2')"></label>
+            </div>
+        </div>
+        <div class="input-group">
+            <label>Outgoing Organizer</label>
+            <div class="row">
+                <input type="text" value="B. Rohit" oninput="updateText('sig3Name', this.value)">
+                <label class="file-btn" style="flex: 0.4;">Sign<input type="file" accept="image/*" onchange="handleImg(this, 'sImg3', 'sTxt3')"></label>
+            </div>
+        </div>
+
+    </div>
+    
+    <div class="sidebar-footer">
+        <div class="docbox" id="docBox">
+            <div class="row"><span class="st" id="docStatus" role="status" aria-live="polite">Loading…</span><button type="button" class="mini-btn" id="docReset">Reset</button></div>
+        </div>
+        <button class="btn-print" id="btnPdf" onclick="exportLetterPDF()">Download PDF (A4)</button>
+        <button class="btn-print" onclick="window.print()" style="margin-top:10px;background:#202124;color:#fff;border:1px solid #3C4043">Print / save from the browser</button>
+    </div>
+</div>
+
+<div class="canvas-viewport">
+    <div class="a4-paper" id="paper">
+
+        <!-- Background Textures & Assets -->
+        <div class="paper-texture"></div>
+        
+        <div class="dev-asset da-1">&lt;/&gt;</div>
+        <div class="dev-asset da-2">{ }</div>
+        <div class="dev-asset da-3">()</div>
+        <div class="dev-asset da-4">/* */</div>
+
+        <!-- Google Wavy SVG Borders -->
+        <svg class="wave-top" viewBox="0 0 1000 80" preserveAspectRatio="none">
+            <path fill="rgba(234, 67, 53, 0.9)" d="M0,0 V40 Q150,80 350,50 T750,60 T1000,30 V0 Z" />
+            <path fill="rgba(251, 188, 5, 0.9)" d="M0,0 V30 Q200,60 400,30 T800,50 T1000,20 V0 Z" />
+            <path fill="rgba(52, 168, 83, 0.9)" d="M0,0 V20 Q250,40 500,20 T900,40 T1000,10 V0 Z" />
+            <path fill="rgba(66, 133, 244, 0.95)" d="M0,0 V10 Q100,20 300,10 T700,30 T1000,5 V0 Z" />
+        </svg>
+
+        <svg class="wave-bottom" viewBox="0 0 1000 80" preserveAspectRatio="none">
+            <path fill="rgba(66, 133, 244, 0.8)" d="M0,0 V40 Q150,80 350,50 T750,60 T1000,30 V0 Z" />
+            <path fill="rgba(52, 168, 83, 0.8)" d="M0,0 V30 Q200,60 400,30 T800,50 T1000,20 V0 Z" />
+            <path fill="rgba(251, 188, 5, 0.8)" d="M0,0 V20 Q250,40 500,20 T900,40 T1000,10 V0 Z" />
+            <path fill="rgba(234, 67, 53, 0.9)" d="M0,0 V10 Q100,20 300,10 T700,30 T1000,5 V0 Z" />
+        </svg>
+
+        <!-- Center Watermark - Increased Opacity to 8% -->
+        <div class="center-logo-watermark">
+            <svg id="wmSvg" viewBox="0 0 100 60">
+                <path d="M40,10 L10,30 L40,50" fill="none" stroke="#202124" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M60,10 L90,30 L60,50" fill="none" stroke="#34A853" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <img id="wmImg" src="">
+        </div>
+
+        <!-- Header -->
+        <div class="letter-header">
+            <div class="logo-area">
+                <svg id="defLogo" viewBox="0 0 100 60" style="width: 50px;">
+                    <path d="M40,10 L10,30 L40,50" fill="none" stroke="#4285F4" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M60,10 L90,30 L60,50" fill="none" stroke="#34A853" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <img id="headLogo" class="custom-logo" src="">
+                <div class="logo-text">
+                    <h1>Google Developer Groups</h1>
+                    <h2 contenteditable="true" spellcheck="false">On Campus • SR University</h2>
+                </div>
+            </div>
+
+            <div class="meta-data">
+                <div><span class="lbl">DATE</span><span class="val" id="docDate" contenteditable="true" spellcheck="false">OCT 03, 2026</span></div>
+                <div><span class="lbl">REF</span><span class="val" id="docRef" contenteditable="true" spellcheck="false">GDG-SRU-26-01</span></div>
+            </div>
+        </div>
+
+        <h3 class="doc-title" contenteditable="true" spellcheck="false">Offer of Appointment</h3>
+
+        <!-- Body (Crisp Inter Font) -->
+        <div class="letter-body">
+            <p>Dear <span id="docName" class="highlight-name" contenteditable="true" spellcheck="false">Narayan Bora</span>,</p>
+            
+            <p>We are delighted to formally offer you the position of <span id="docRole" class="highlight-role" contenteditable="true" spellcheck="false">Chapter Organizer & Executive Lead</span> on the Core Committee of <strong>Google Developer Groups (GDG) On Campus at SR University</strong>.</p>
+            
+            <p>This appointment is extended in recognition of your exceptional technical acumen, demonstrated leadership, and unwavering commitment to community growth. As a Core Committee member, you will be instrumental in executing our chapter’s strategic vision—bridging the gap between theoretical knowledge and practical developer skills.</p>
+
+            <p>You are expected to uphold the highest global standards set forth by GDG, facilitating peer-to-peer learning, driving technological innovation, and fostering an inclusive ecosystem on campus.</p>
+
+            <p>Your committee placement and official tenure details are recorded as follows:</p>
+
+            <!-- Authentic University Clearance Table -->
+            <table class="clearance-table">
+                <tr>
+                    <td>Department / Division</td>
+                    <td id="docDeptBox" contenteditable="true" spellcheck="false" style="color: var(--g-blue);">Executive</td>
+                </tr>
+                <tr>
+                    <td>Tenure / Academic Term</td>
+                    <td id="docTerm" contenteditable="true" spellcheck="false">2026 - 2027 Academic Year</td>
+                </tr>
+            </table>
+
+            <p>Please retain this document for your records. We anticipate a highly productive academic term and look forward to achieving great milestones together this year.</p>
+            
+            <br>
+            <p style="font-weight: 700; font-family: var(--font-title);">Sincerely,</p>
+        </div>
+
+        <!-- Signatures -->
+        <div class="signatures">
+            <div class="sig-col">
+                <div class="sig-img-container">
+                    <img id="sImg1" class="sig-img" src="">
+                    <div id="sTxt1" class="sig-fallback" contenteditable="true" spellcheck="false">N. Bora</div>
+                </div>
+                <div class="sig-line"></div>
+                <div class="sig-name" id="sig1Name" contenteditable="true" spellcheck="false">Narayan Bora</div>
+                <div class="sig-role" contenteditable="true" spellcheck="false">Lead Organizer</div>
+            </div>
+
+            <div class="sig-col">
+                <div class="sig-img-container">
+                    <img id="sImg2" class="sig-img" src="">
+                    <div id="sTxt2" class="sig-fallback" contenteditable="true" spellcheck="false">Bhattacharyya</div>
+                </div>
+                <div class="sig-line"></div>
+                <div class="sig-name" id="sig2Name" contenteditable="true" spellcheck="false">Dr. S. Bhattacharyya</div>
+                <div class="sig-role" contenteditable="true" spellcheck="false">Faculty Advisor</div>
+            </div>
+
+            <div class="sig-col">
+                <div class="sig-img-container">
+                    <img id="sImg3" class="sig-img" src="">
+                    <div id="sTxt3" class="sig-fallback" contenteditable="true" spellcheck="false">B. Rohit</div>
+                </div>
+                <div class="sig-line"></div>
+                <div class="sig-name" id="sig3Name" contenteditable="true" spellcheck="false">B. Rohit</div>
+                <div class="sig-role" contenteditable="true" spellcheck="false">Outgoing Organizer</div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <div class="legal-text">
+                <strong>Code of Conduct & Institutional Record</strong>
+                <span contenteditable="true" spellcheck="false">By accepting this appointment, the member agrees to adhere strictly to the global Google Developer Groups Anti-Harassment Policy and Community Guidelines. This document serves as an official institutional record. Committee status verified via GDG Core protocols.</span>
+            </div>
+            <div class="footer-right">
+                <div class="google-dots">
+                    <span style="background:var(--g-blue)"></span>
+                    <span style="background:var(--g-red)"></span>
+                    <span style="background:var(--g-yellow)"></span>
+                    <span style="background:var(--g-green)"></span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+</div><!-- /app -->
+
+<script>
+    // --- EXACT DATA EXTRACTED FROM PROVIDED PDF REFERENCE ---
+    const committeeRoster = [
+        { name: "Dr. Siddhartha Bhattacharyya", role: "Faculty Advisor", dept: "Advisory Board" },
+        { name: "B. Rohit", role: "Student Advisor & Former Organizer", dept: "Advisory Board" },
+        { name: "Shrivardhan Reddy", role: "Student Advisor", dept: "Advisory Board" },
+        { name: "Narayan Bora", role: "Chapter Organizer & Executive Lead", dept: "Executive" },
+        { name: "Manchena Keerthana", role: "Chapter Organizer & Executive Lead", dept: "Executive" },
+        { name: "Suram Varshini", role: "Chapter Organizer & Executive Lead", dept: "Executive" },
+        { name: "Uttam Chaurasia", role: "Technical Programs Lead", dept: "Technical Programs" },
+        { name: "Vydya Varshith", role: "AI & Cloud Technical Associate", dept: "Technical Programs" },
+        { name: "Gaurav Kumar", role: "Web & Open Source Associate", dept: "Technical Programs" },
+        { name: "Govinda Sharma", role: "Data Science & Machine Learning Associate", dept: "Technical Programs" },
+        { name: "Kattekola Rahul", role: "Program Operations Lead", dept: "Program Operations" },
+        { name: "Bhargav Sai", role: "Program Operations Associate", dept: "Program Operations" },
+        { name: "Ankit Kumar", role: "Logistics & Venue Coordinator", dept: "Program Operations" },
+        { name: "Shivshakti Kumar", role: "Volunteer & Flow Coordinator", dept: "Program Operations" },
+        { name: "Gagan Raj Nagi", role: "Outreach & Public Relations Lead", dept: "Outreach & PR" },
+        { name: "Sandhya Kumari", role: "Community Outreach Associate", dept: "Outreach & PR" },
+        { name: "Shivank Pandey", role: "Head of Research & Publications", dept: "Research & Publications" },
+        { name: "Mohit Jalan", role: "Technical Research & Documentation Associate", dept: "Research & Publications" },
+        { name: "Esthwari Khose", role: "Design & Brand Identity Lead", dept: "Design & Media" },
+        { name: "Sharvari Panchal", role: "Visual Design & Media Associate", dept: "Design & Media" }
+    ];
+
+    window.onload = function() {
+        const selectBox = document.getElementById('memberSelect');
+        committeeRoster.forEach((member, index) => {
+            let option = document.createElement('option');
+            option.value = index;
+            option.text = `${member.name} - ${member.dept}`;
+            if(member.name === "Narayan Bora") option.selected = true;
+            selectBox.appendChild(option);
+        });
+        loadMemberData(3); 
+    }
+
+    function loadMemberData(index) {
+        const member = committeeRoster[index];
+        updateText('docName', member.name);
+        updateText('docRole', member.role); 
+        updateText('docDeptBox', member.dept); 
+    }
+
+    function updateText(elementId, value) {
+        const el = document.getElementById(elementId);
+        if(el) el.innerText = value;
+    }
+
+
+    /* ================= Portal additions: autosave, sharper uploads, extras ================= */
+    const DOC_ID = 'letterhead';
+    const $id = (x) => document.getElementById(x);
+    const IMGS = {};
+    function setDocStatus(t, bad) { const e = $id('docStatus'); if (e) { e.textContent = t; e.className = 'st' + (bad ? ' bad' : ''); } }
+    function applyImg(imgId, src, fbId) {
+        const i = $id(imgId); if (!i) return;
+        i.src = src; i.style.display = 'block';
+        if (fbId) { const f = $id(fbId); if (f) f.style.display = 'none'; }
+        IMGS[imgId] = { src, fb: fbId || null };
+    }
+    async function pickImg(input, imgId, fbId) {
+        const f = input.files && input.files[0]; if (!f) return;
+        try { const r = await ImageUtils.shrinkFile(f, 1400, { alpha: true }); applyImg(imgId, r.dataUrl, fbId); queueSave(); }
+        catch (e) { alert('That image could not be read. Please use a PNG or JPG.'); }
+    }
+    function handleImg(input, imgId, fbId) { return pickImg(input, imgId, fbId); }
+    function handlePartnerLogo(input, imgId) { return pickImg(input, imgId, null); }
+
+    const DocStore = (function () {
+        let p;
+        const open = () => p || (p = new Promise((res, rej) => {
+            if (!window.indexedDB) return rej(new Error('no IndexedDB'));
+            const r = indexedDB.open('gdg-docs', 1);
+            r.onupgradeneeded = () => r.result.createObjectStore('docs', { keyPath: 'id' });
+            r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+        }));
+        const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('docs', mode), rq = fn(t.objectStore('docs')); t.oncomplete = () => res(rq && rq.result); t.onerror = () => rej(t.error); }); };
+        return { get: () => tx('readonly', (s) => s.get(DOC_ID)), put: (v) => tx('readwrite', (s) => s.put(v)), del: () => tx('readwrite', (s) => s.delete(DOC_ID)) };
+    })();
+    const fields = () => [...document.querySelectorAll('.sidebar input[type=text], .sidebar select, .sidebar textarea[data-save]')];
+    const editables = () => [...document.querySelectorAll('[contenteditable]')];
+    function collect() { return { id: DOC_ID, updated: Date.now(), side: fields().map((e) => e.value), edit: editables().map((e) => e.innerHTML), imgs: IMGS }; }
+    let saveT = 0, restoring = true;
+    function queueSave() {
+        if (restoring) return;
+        setDocStatus('Saving…'); clearTimeout(saveT);
+        saveT = setTimeout(async () => { try { await DocStore.put(collect()); setDocStatus('Saved on this device'); } catch (e) { setDocStatus('This browser blocks saving. Your work is not kept after closing.', true); } }, 600);
+    }
+    ['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && e.target.closest && (e.target.closest('.sidebar') || e.target.isContentEditable)) queueSave(); }, true));
+    function clean(html) {   // keep simple formatting only
+        const d = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
+        d.querySelectorAll('script,iframe,object,embed,style,link').forEach((n) => n.remove());
+        d.querySelectorAll('*').forEach((n) => [...n.attributes].forEach((a) => { if (/^on/i.test(a.name) || /javascript:/i.test(a.value)) n.removeAttribute(a.name); }));
+        return d.body.innerHTML;
+    }
+    async function restore() {
+        let rec = null;
+        try { rec = await DocStore.get(); } catch (e) { setDocStatus('This browser blocks saving. Your work is not kept after closing.', true); restoring = false; return; }
+        if (rec) {
+            const f = fields();
+            (rec.side || []).forEach((v, i) => { const el = f[i]; if (el && typeof v === 'string' && el.value !== v) { el.value = v; el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); } });
+            const ed = editables();
+            (rec.edit || []).forEach((h, i) => { if (ed[i] && typeof h === 'string' && ed[i].innerHTML !== h) ed[i].innerHTML = clean(h); });
+            Object.entries(rec.imgs || {}).forEach(([id, v]) => { if (v && typeof v.src === 'string' && /^data:image\//.test(v.src)) applyImg(id, v.src, v.fb); });
+            setDocStatus('Restored your last changes');
+        } else setDocStatus('Changes are saved on this device');
+        restoring = false;
+    }
+    window.addEventListener('load', () => setTimeout(restore, 80));
+    $id('docReset').addEventListener('click', async () => { if (confirm('Clear your saved changes and go back to the defaults?')) { try { await DocStore.del(); } catch (e) { /* ignore */ } location.reload(); } });
+    const safeName = (s) => String(s || 'document').trim().replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '').slice(0, 60) || 'document';
+    const fontsDone = () => (document.fonts && document.fonts.ready) || Promise.resolve();
+    function download(blob, name) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000); }
+
+    /* ---- Direct PDF download (A4, multi-page if the letter is long) ---- */
+    async function exportLetterPDF() {
+        const btn = $id('btnPdf'), paper = $id('paper'), label = btn.textContent;
+        btn.disabled = true; btn.textContent = 'Creating PDF…';
+        if (document.activeElement) document.activeElement.blur();
+        const prevShadow = paper.style.boxShadow, prevMargin = paper.style.margin;
+        paper.style.boxShadow = 'none'; paper.style.margin = '0';
+        try {
+            await fontsDone(); await new Promise((r) => setTimeout(r, 150));
+            const canvas = await html2canvas(paper, { scale: 2, backgroundColor: '#FFFFFF', useCORS: true, logging: false });
+            const pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+            const pageH = Math.round(canvas.width * 297 / 210), full = canvas.getContext('2d', { willReadFrequently: true });
+            // Break at a blank gap near the page boundary so a line of text is never cut in half.
+            const blankBand = (y) => { const d = full.getImageData(0, Math.max(0, y - 6), canvas.width, 6).data; for (let k = 0; k < d.length; k += 16) { if (d[k] < 238 || d[k + 1] < 238 || d[k + 2] < 238) return false; } return true; };
+            const cuts = [0]; let y0 = 0;
+            while (canvas.height - y0 > pageH + 8 && cuts.length < 20) {
+                let end = y0 + pageH;
+                for (let y = end; y > end - 220; y--) { if (blankBand(y)) { end = y; break; } }
+                cuts.push(end); y0 = end;
+            }
+            cuts.push(canvas.height);
+            for (let i = 0; i < cuts.length - 1; i++) {
+                const h = cuts[i + 1] - cuts[i], s = document.createElement('canvas');
+                s.width = canvas.width; s.height = h;
+                const g = s.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, s.width, h); g.drawImage(canvas, 0, cuts[i], canvas.width, h, 0, 0, canvas.width, h);
+                if (i) pdf.addPage();
+                pdf.addImage(s.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, h * 210 / canvas.width);
+            }
+            pdf.save(`GDG_Letter_${safeName($id('docName') ? $id('docName').innerText : 'letter')}.pdf`);
+        } catch (e) { console.error(e); alert('Could not create the PDF. Try "Print / Save as PDF" instead.'); }
+        finally { paper.style.boxShadow = prevShadow; paper.style.margin = prevMargin; btn.disabled = false; btn.textContent = label; }
+    }
+
+</script>
+</body>
+</html>

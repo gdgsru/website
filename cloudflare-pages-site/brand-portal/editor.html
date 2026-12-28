@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<script src="/assets/js/vendor/supabase.js?v=20261221-p2"></script>
+<script src="/config.js?v=20261221-auth0cfg"></script>
+<script src="/assets/admin/mc-auth0.js?v=20261221-auth0"></script>
+<script src="/brand-portal/js/portal-auth.js?v=20261228-bp1"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asset editor · GDG on Campus portal</title>
+<meta name="description" content="Edit any GDG on Campus asset: replace text, add text, shapes and images, then export PNG, JPG or WebP.">
+<link rel="icon" href="/brand-portal/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/brand-portal/css/portal.css">
+<link rel="stylesheet" href="/brand-portal/css/editor.css">
+</head>
+<body data-page="editor" class="ed-body">
+<div id="site-header"></div>
+<main class="ed" id="ed">
+  <div class="ed-bar" role="toolbar" aria-label="Editor toolbar">
+    <div class="grp">
+      <button class="btn btn-sm" id="btnStart" type="button" title="Start from an asset, template or blank canvas">Open asset…</button>
+      <button class="btn btn-sm" id="btnMine" type="button">My designs</button>
+    </div>
+    <div class="grp" role="group" aria-label="Tools">
+      <button class="tool" data-tool="select" aria-pressed="true" type="button" title="Select and move (V)"><span class="ico" data-ico="cursor"></span><span>Select</span></button>
+      <button class="tool" data-tool="replace" aria-pressed="false" type="button" title="Drag over existing text to replace it (E)"><span class="ico" data-ico="replace"></span><span>Replace text</span></button>
+      <button class="tool" data-tool="text" aria-pressed="false" type="button" title="Add text (T)"><span class="ico" data-ico="text"></span><span>Text</span></button>
+      <button class="tool" data-tool="rect" aria-pressed="false" type="button" title="Rectangle (R)"><span class="ico" data-ico="rect"></span><span>Rectangle</span></button>
+      <button class="tool" data-tool="ellipse" aria-pressed="false" type="button" title="Ellipse (O)"><span class="ico" data-ico="ellipse"></span><span>Ellipse</span></button>
+      <button class="tool" data-tool="image" aria-pressed="false" type="button" title="Insert an asset or upload an image (I)"><span class="ico" data-ico="image"></span><span>Image</span></button>
+    </div>
+    <div class="grp">
+      <button class="btn btn-sm icon-btn" id="btnUndo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><span class="ico" data-ico="undo"></span></button>
+      <button class="btn btn-sm icon-btn" id="btnRedo" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled><span class="ico" data-ico="redo"></span></button>
+    </div>
+    <div class="grp">
+      <button class="btn btn-sm icon-btn" id="zOut" type="button" aria-label="Zoom out">−</button>
+      <button class="btn btn-sm" id="zFit" type="button" title="Fit to screen"><span id="zLabel">Fit</span></button>
+      <button class="btn btn-sm icon-btn" id="zIn" type="button" aria-label="Zoom in">+</button>
+    </div>
+    <div class="grp grow">
+      <label class="sr-only" for="dName">Design name</label>
+      <input id="dName" type="text" maxlength="80" value="Untitled design" class="dname">
+      <span class="status" id="saveStatus" role="status" aria-live="polite"></span>
+    </div>
+  </div>
+
+  <div class="ed-main">
+    <div class="ed-stage" id="stage">
+      <div class="ed-empty" id="empty">
+        <h1>Edit any GDG asset</h1>
+        <p>Open a logo, banner, header, badge or template. Cover the placeholder text with your campus name, add shapes and other assets, then export at full size.</p>
+        <button class="btn btn-primary" id="emptyStart" type="button">Choose an asset</button>
+      </div>
+      <div class="cv-wrap" id="cvWrap" hidden><canvas id="cv" aria-label="Design canvas. Use the panel on the right to change the selected layer."></canvas></div>
+    </div>
+    <aside class="ed-side" id="side" aria-label="Properties">
+      <section class="card" id="propsCard"></section>
+      <section class="card"><h2>Layers</h2><div id="layers" class="layers"></div></section>
+      <section class="card"><h2>Canvas</h2>
+        <div class="kv"><span>Size</span><b id="cSize">–</b></div>
+        <div class="kv" id="bgRow" hidden><span>Background</span><input type="color" id="cBg" aria-label="Background color"></div>
+        <div class="row"><label class="sr-only" for="cScale">Resize canvas</label><select id="cScale"><option value="">Resize canvas…</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1.5">150%</option><option value="2">200%</option></select></div>
+        <p class="hint">Resizing scales the whole design, including text and shapes.</p>
+      </section>
+      <section class="card"><h2>Export</h2>
+        <div class="row2"><div><label for="xFmt">Format</label><select id="xFmt"><option value="png">PNG</option><option value="jpeg">JPG</option><option value="webp">WebP</option></select></div>
+        <div><label for="xScale">Size</label><select id="xScale"><option value="1">1x (native)</option><option value="2">2x</option><option value="0.5">0.5x</option></select></div></div>
+        <button class="btn btn-primary" id="btnExport" type="button" style="width:100%;margin-top:10px">Export image</button>
+        <div class="row2" style="margin-top:8px"><button class="btn btn-sm" id="btnSaveFile" type="button">Save project file</button><button class="btn btn-sm" id="btnOpenFile" type="button">Open project file</button></div>
+        <input type="file" id="fileProject" accept=".json,application/json" hidden>
+        <input type="file" id="fileImage" accept="image/*" hidden>
+      </section>
+    </aside>
+  </div>
+</main>
+<script src="/brand-portal/js/modules.js"></script>
+<script src="/brand-portal/js/portal-shell.js"></script>
+<script src="/brand-portal/js/brand-data.js"></script>
+<script src="/brand-portal/js/image-utils.js"></script>
+<script src="/brand-portal/js/editor.js"></script>
+</body>
+</html>

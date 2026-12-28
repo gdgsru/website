@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<script src="/assets/js/vendor/supabase.js?v=20261221-p2"></script>
+<script src="/config.js?v=20261221-auth0cfg"></script>
+<script src="/assets/admin/mc-auth0.js?v=20261221-auth0"></script>
+<script src="/brand-portal/js/portal-auth.js?v=20261228-bp1"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naming & messaging · GDG on Campus portal</title>
+<meta name="description" content="Get correct GDG on Campus names and check your copy.">
+<link rel="icon" href="/brand-portal/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/brand-portal/css/portal.css">
+<link rel="stylesheet" href="/brand-portal/css/pages.css">
+</head>
+<body data-page="naming">
+<div id="site-header"></div>
+<main>
+
+<div class="wrap page-head">
+  <p class="crumb"><a href="/brand-portal/">Home</a> / Naming &amp; messaging</p>
+  <h1>Naming &amp; messaging</h1>
+  <p class="lede">Get the right names for your chapter, then paste a draft to check it against the brand rules.</p>
+</div>
+<section class="wrap section">
+  <div class="panel pad"><h2 style="font-size:1.3rem">Your chapter names</h2>
+    <div class="field" style="max-width:420px;margin:14px 0"><label for="campus">Campus name</label><input id="campus" type="text" maxlength="80" placeholder="e.g. JNTU Hyderabad"></div>
+    <div id="nameOut" class="out-grid"></div></div>
+</section>
+<section class="wrap section" aria-labelledby="chkH">
+  <div class="two">
+    <div class="panel pad"><h2 id="chkH" style="font-size:1.3rem">Copy checker</h2><p class="muted" style="margin:6px 0 14px">Paste a bio, caption or announcement. Nothing leaves your browser.</p>
+      <div class="field"><label for="draft">Your text</label><textarea id="draft" rows="8" placeholder="Join GDG for our next workshop!"></textarea></div>
+      <label class="chk"><input type="checkbox" id="social"> This is a social media post (check for the hashtag)</label>
+      <div class="row-gap" style="margin-top:14px"><button class="btn btn-primary" id="fix" type="button" disabled>Apply all fixes</button><button class="btn" id="copyFixed" type="button" disabled>Copy text</button></div></div>
+    <div class="panel pad"><h2 style="font-size:1.3rem">Result</h2><div id="result" class="result-box" aria-live="polite"><p class="muted">Paste some text to check it.</p></div></div>
+  </div>
+</section>
+
+</main>
+<div id="site-footer"></div>
+<script src="/brand-portal/js/modules.js"></script>
+<script src="/brand-portal/js/portal-shell.js"></script>
+<script src="/brand-portal/js/naming-lib.js"></script><script src="/brand-portal/js/naming.js"></script>
+</body>
+</html>

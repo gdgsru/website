@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<script src="/assets/js/vendor/supabase.js?v=20261221-p2"></script>
+<script src="/config.js?v=20261221-auth0cfg"></script>
+<script src="/assets/admin/mc-auth0.js?v=20261221-auth0"></script>
+<script src="/brand-portal/js/portal-auth.js?v=20261228-bp1"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Poster studio · GDG on Campus portal</title>
+<link rel="icon" href="/brand-portal/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/brand-portal/css/poster-fonts.css">
+<!-- Authentic Certificate Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+
+<script src="/brand-portal/vendor/html2canvas.min.js"></script>
+<script src="/brand-portal/vendor/jszip.min.js"></script>
+<script src="/brand-portal/vendor/jspdf.umd.min.js"></script>
+<script src="/brand-portal/js/image-utils.js"></script>
+
+<style>
+    :root {
+        --g-blue: #4285F4; --g-red: #EA4335; --g-yellow: #FBBC05; --g-green: #34A853;
+        --g-light-yellow: #FEF0C3;
+        --bg-paper: #F1F1F1; --text-ink: #202124; --text-light: #3C4043; --card-bg: #ffffff;
+        
+        --font-display: 'Space Grotesk', sans-serif; 
+        --font-title: 'Google Sans', 'Product Sans', 'Outfit', sans-serif;
+        --font-body: 'Google Sans', 'Product Sans', 'Outfit', 'Inter', sans-serif;
+        --font-hand: 'Kalam', cursive; 
+        --font-code: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; }
+    body { background-color: #000; margin: 0; font-family: var(--font-body); display: flex; flex-direction: column; height: 100vh; overflow: hidden; color: #fff; }
+
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #0b0c0f; }
+    ::-webkit-scrollbar-thumb { background: #3C4043; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #5F6368; }
+
+    .sidebar, .canvas-viewport { user-select: none; }
+
+    [contenteditable] { user-select: text; cursor: text; outline: none; border: 2px dashed transparent; border-radius: 6px; transition: all 0.2s ease; }
+    [contenteditable]:hover { border-color: rgba(0,0,0,0.15); }
+    [contenteditable]:focus { border-color: var(--g-blue); background: rgba(66,133,244,0.08); }
+    .dark [contenteditable]:hover { border-color: rgba(255,255,255,0.3); }
+    .dark [contenteditable]:focus { background: rgba(255,255,255,0.1); }
+    .export-host [contenteditable] { outline: none !important; }
+
+    /* --- PORTAL UI & SIDEBAR --- */
+    .topbar { height: 48px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 14px; background: #0b0c0f; border-bottom: 1px solid #202124; z-index: 200; overflow-x: auto; }
+    .topbar a { color: #C4C7CC; text-decoration: none; font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 8px; white-space: nowrap; font-family: 'Inter', sans-serif; }
+    .topbar a:hover { background: #202124; color: #fff; }
+    .topbar a[aria-current="page"] { background: rgba(66,133,244,0.15); color: #8AB4F8; }
+    .topbar .brand { display: flex; align-items: center; gap: 10px; color: #fff; margin-right: 10px; }
+    .topbar .brand img { height: 22px; width: auto; display: block; }
+    .ps-app { display: flex; flex: 1; min-height: 0; }
+    
+    .sidebar { width: 420px; flex: none; background: #0b0c0f; border-right: 1px solid #202124; z-index: 10; display: flex; flex-direction: column; }
+    .sidebar-header { padding: 24px; border-bottom: 1px solid #202124; }
+    .sidebar-header h2 { margin: 0 0 4px; font-family: var(--font-display); font-size: 22px; font-weight: 900; }
+    .sidebar-header p { margin: 0; font-size: 13px; color: #9AA0A6; }
+    .sidebar-content { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+    .sidebar-footer { padding: 20px; border-top: 1px solid #202124; display: flex; flex-direction: column; gap: 10px; }
+
+    .control-group { display: flex; flex-direction: column; gap: 8px; }
+    .control-group label, .lbl { font-size: 11px; font-weight: 700; color: #9AA0A6; text-transform: uppercase; letter-spacing: 1px; display:flex; justify-content:space-between;}
+    select { width: 100%; padding: 12px; background: #202124; border: 1px solid #3C4043; border-radius: 6px; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+    select:hover { border-color: var(--g-blue); }
+    input[type=range] { width: 100%; accent-color: var(--g-blue); }
+
+    .toggle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-toggle { padding: 12px; background: #1a1c23; border: 1px solid #3C4043; border-radius: 8px; color: #9AA0A6; font-size: 11px; font-weight: 700; text-transform: uppercase; cursor: pointer; transition: 0.2s; }
+    .btn-toggle.active { background: rgba(66,133,244,0.1); color: var(--g-blue); border-color: var(--g-blue); }
+
+    .accordion-item { background: #1a1c23; border: 1px solid #3C4043; border-radius: 8px; overflow: hidden; margin-bottom: 8px; }
+    .accordion-header { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; transition: background 0.2s; }
+    .accordion-header:hover { background: rgba(255,255,255,0.05); }
+    .accordion-content { padding: 0 16px; max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out; }
+    .accordion-item.active .accordion-content { padding: 16px; max-height: 600px; border-top: 1px solid #3C4043; overflow-y: auto;}
+    .accordion-item.active .accordion-header { color: var(--g-blue); border-left: 4px solid var(--g-blue); }
+
+    .row { display: flex; gap: 10px; }
+    .file-upload { display: flex; justify-content: center; align-items: center; padding: 14px; background: rgba(66,133,244,0.1); border: 1px dashed var(--g-blue); border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: 700; color: var(--g-blue); text-transform: uppercase; margin-bottom: 12px; flex: 1; transition: 0.2s; }
+    .file-upload:hover { background: var(--g-blue); color: #fff; }
+    input[type=file] { display: none; }
+
+    .btn { padding: 14px; border: 1px solid #3C4043; background: #1a1c23; border-radius: 8px; color: #fff; font-family: var(--font-body); font-weight: 700; font-size: 12px; text-transform: uppercase; cursor: pointer; transition: 0.2s; }
+    .btn:hover { background: #2a2d38; }
+    .btn-download { padding: 18px; background: var(--g-blue); border: 0; font-size: 14px; box-shadow: 0 4px 15px rgba(66,133,244,0.3); }
+    .btn-download:hover { background: #3367D6; box-shadow: 0 6px 20px rgba(66,133,244,0.5); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .visible-sizing-box { background: rgba(66,133,244,0.05); border: 2px solid var(--g-blue); border-radius: 8px; padding: 16px; margin-bottom: 12px; box-shadow: 0 4px 15px rgba(66,133,244,0.1); }
+    textarea { width: 100%; height: 160px; background: #202124; color: #fff; border: 1px solid #3C4043; border-radius: 6px; padding: 10px; font-family: var(--font-body); font-size: 12px; margin: 8px 0; }
+    
+    /* --- CANVAS VIEWPORT & POSTER WRAPPER --- */
+    .canvas-viewport { flex: 1; background: #111; overflow: auto; display: flex; }
+    .canvas-scaler { margin: auto; padding: 40px; box-sizing: content-box; transform-origin: top left; }
+    .poster-wrapper { box-shadow: 0 20px 80px rgba(0,0,0,0.9); width: 794px; height: 1123px; transform-origin: top left; }
+
+    /* =========================================================
+       A4 POSTER 794x1123 · CERTIFICATE EDITION
+       Flat grey paper, thick dark outlines, Google-colour shapes
+       ========================================================= */
+    .poster {
+        width: 794px; height: 1123px; background: var(--bg-paper); position: relative; overflow: hidden; color: var(--text-ink); font-family: var(--font-body);
+        --sh-orange: #FBAA05; --sh-green: #CDEFD3; --sh-pink: #F8D7DA;
+        --scale-logo:1;--scale-title:1;--scale-name:1;--scale-role:1;--scale-misc:1;--scale-stamp:1;--scale-header:1;--scale-footer:1;--scale-dots:1;--scale-quote:1;--scale-term:1;--scale-card:1;
+        --solo-frame:14px;--solo-photo-h:450px;
+        --scale-squad:1; --squad-w:1; --squad-photo:1; --squad-radius:22px; --squad-gap:1;
+        --squad-frame: 14px; --squad-border: 3px;
+    }
+    .poster.dark { --bg-paper: #202124; --text-ink: #F1F3F4; --text-light: #BDC1C6; --card-bg: #2D2F33; --sh-green: #2F6B3F; --sh-pink: #7A4048; }
+
+    .off-bg .deco { display: none; }
+    .off-bg .solo-side { display: none; }
+    .off-tape .tape, .off-tape .squad-tape { display: none; }
+    .off-terminal .terminal-sticker, .off-terminal .squad-chip { display: none; }
+    .off-quote .solo-quote-wrap { display: none; }
+    .off-stamp .opt-stamp { display: none; }
+    .off-meta .footer-mid { display: none; }
+    .hidden { display: none !important; }
+
+    /* --- HEADER --- */
+    .header-master { position: absolute; top: 40px; left: 40px; right: 40px; z-index: 20; display: flex; align-items: center; transform: scale(var(--scale-header)); transform-origin: left top; pointer-events: none; }
+    .header-master > * { pointer-events: auto; }
+    .header-logo-group { display: inline-flex; align-items: center; gap: 20px; }
+    .gdg-chevron { width: calc(92px * var(--scale-logo)); flex: none; }
+    .custom-logo { max-width: calc(320px * var(--scale-logo)); max-height: calc(84px * var(--scale-logo)); object-fit: contain; display: none; }
+    .header-text-group { display: flex; flex-direction: column; gap: 3px; }
+    .header-line-1 { font-family: var(--font-title); font-size: 40px; font-weight: 600; color: var(--text-ink); line-height: 1.05; letter-spacing: -0.3px; white-space: nowrap; }
+    .header-line-2 { font-family: var(--font-body); font-size: 23px; font-weight: 500; color: var(--g-blue); line-height: 1.1; white-space: nowrap; }
+
+    /* --- FOOTER --- */
+    .bottom-bar { position: absolute; bottom: 40px; left: 40px; right: 40px; z-index: 15; display: flex; justify-content: space-between; align-items: center; padding-top: 16px; border-top: 2.5px solid var(--text-ink); }
+    .footer-left { transform: scale(var(--scale-footer)); transform-origin: left center; font-family: var(--font-title); font-size: 27px; font-weight: 700; letter-spacing: 1px; display: flex; align-items: center; gap: 8px; color: var(--text-ink); }
+    .footer-left span { color: var(--text-light); font-weight: 500; }
+    .footer-mid { position: absolute; left: 50%; top: calc(50% + 8px); transform: translate(-50%, -50%) scale(var(--scale-footer)); display: flex; align-items: center; gap: 14px; font-family: var(--font-title); font-weight: 700; letter-spacing: 2px; font-size: 21px; color: var(--text-light); white-space: nowrap; }
+    #swipe { color: var(--g-blue); }
+    .google-dots { transform: scale(var(--scale-dots)); transform-origin: right center; display: flex; gap: 11px; }
+    .google-dots span { width: 21px; height: 21px; border-radius: 50%; border: 2.5px solid var(--text-ink); }
+
+    /* --- shared bits --- */
+    .deco { position: relative; flex: 1; min-height: 0; width: 100%; margin-top: 20px; }
+    .deco svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .role-chip { display: inline-flex; align-self: flex-start; background: var(--sh-pink); border: 2.5px solid var(--text-ink); border-radius: 999px; padding: 8px 26px; font-family: var(--font-title); font-size: calc(23px * var(--scale-role)); font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-ink); max-width: 100%; }
+    .role-chip.sm { padding: 4px 14px; font-size: calc(15px * var(--scale-role)); letter-spacing: 1px; align-self: center; }
+
+    /* --- COVER --- */
+    .view-cover { position: absolute; inset: 0; z-index: 5; padding: 205px 40px 100px; display: flex; flex-direction: column; align-items: flex-start; }
+    .cover-pre-title { display: inline-flex; margin-bottom: 24px; background: var(--sh-orange); border: 2.5px solid var(--text-ink); border-radius: 999px; padding: 10px 28px; font-family: var(--font-title); font-weight: 700; font-size: calc(23px * var(--scale-misc)); letter-spacing: 3px; text-transform: uppercase; color: #202124; }
+    .cover-title { font-family: var(--font-title); font-size: calc(110px * var(--scale-title)); font-weight: 900; line-height: 0.93; letter-spacing: -2px; text-transform: uppercase; white-space: nowrap; width: max-content; color: var(--text-ink); margin: 0; }
+    .cover-title span { color: var(--g-blue); }
+    .cover-sub { margin-top: 26px; max-width: 660px; font-size: calc(33px * var(--scale-misc)); line-height: 1.3; font-weight: 500; color: var(--text-light); }
+    .cover-tags { margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap; }
+    .tag { display: inline-flex; align-items: center; gap: 10px; padding: 8px 22px 8px 9px; border: 2.5px solid var(--text-ink); border-radius: 999px; background: var(--card-bg); font-family: var(--font-code); font-weight: 700; font-size: calc(19px * var(--scale-misc)); color: var(--text-ink); }
+    .tag.pink { background: var(--sh-pink); padding-left: 22px; }
+    .tag .ic { width: 36px; height: 36px; border-radius: 50%; background: var(--g-blue); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .opt-stamp { position: absolute; top: 36px; right: 40px; width: 176px; height: 176px; border-radius: 50%; background: var(--sh-green); border: 2.5px solid var(--text-ink); display: flex; align-items: center; justify-content: center; transform: scale(var(--scale-stamp)); transform-origin: top right; color: var(--text-ink); }
+    .stamp-text { font-family: var(--font-title); font-size: 33px; font-weight: 800; text-align: center; line-height: 1.1; letter-spacing: 0.5px; }
+
+    /* --- SOLO --- */
+    .view-solo { position: absolute; inset: 0; z-index: 5; padding: 170px 40px 100px; display: flex; flex-direction: column; gap: 22px; }
+    .solo-top { display: flex; gap: 26px; align-items: flex-start; }
+    .solo-card { position: relative; flex: 1; min-width: 0; background: var(--card-bg); padding: var(--solo-frame); border-radius: 28px; border: 2.5px solid var(--text-ink); box-shadow: 10px 10px 0 var(--member-color, var(--g-blue)); transform: scale(var(--scale-card)); transform-origin: top left; }
+    .tape { position: absolute; top: -15px; right: 40px; width: 74px; height: 28px; background: var(--sh-orange); border: 2.5px solid var(--text-ink); border-radius: 4px; transform: skewX(-20deg); z-index: 3; }
+    .solo-photo-window { width: 100%; height: var(--solo-photo-h); background: #E8EAED; border-radius: 18px; overflow: hidden; border: 2.5px solid var(--text-ink); }
+    .solo-photo-window img { width: 100%; height: 100%; object-fit: cover; object-position: bottom; }
+    .solo-top .solo-side { flex: none; width: 190px; align-self: stretch; margin: 0; }
+    .solo-info { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; margin-top: 8px; }
+    .solo-name { font-family: var(--font-title); font-size: calc(68px * var(--scale-name)); font-weight: 900; line-height: 1.02; letter-spacing: -1.5px; white-space: nowrap; align-self: stretch; margin: 0; color: var(--text-ink); }
+    .solo-bottom { display: flex; gap: 24px; align-items: stretch; margin-top: auto; }
+    .solo-quote-wrap { flex: 1; min-width: 0; display: flex; align-items: center; border-left: 6px solid var(--member-color, var(--g-blue)); padding-left: 18px; transform: scale(var(--scale-quote)); transform-origin: left center; }
+    .solo-quote { font-family: var(--font-body); font-size: 33px; line-height: 1.22; font-weight: 500; color: var(--text-ink); }
+    .terminal-sticker { margin-left: auto; width: 335px; flex: none; background: var(--card-bg); border: 2.5px solid var(--text-ink); border-radius: 16px; padding: 14px 18px; box-shadow: 6px 6px 0 var(--g-green); transform: scale(var(--scale-term)); transform-origin: right bottom; }
+    .terminal-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; border-bottom: 2px dashed var(--text-light); padding-bottom: 6px; }
+    .term-dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--text-ink); }
+    .code-text { font-family: var(--font-code); font-size: calc(14.5px * var(--s-code-txt, 1)); line-height: 1.5; color: var(--text-ink); font-weight: 700; }
+    .kw { color: var(--g-red); font-weight: 800; } .prop { color: var(--g-blue); font-weight: 800; } .str { color: var(--g-green); font-weight: 800; }
+
+    /* --- SQUAD --- */
+    .view-squad { position: absolute; inset: 0; z-index: 5; padding: 150px 40px 100px; display: flex; flex-direction: column; }
+    .squad-grid-container { flex: none; width: 714px; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; align-items: flex-start; gap: calc(var(--gap, 30px) * var(--squad-gap)); }
+    .squad-deco { margin-top: 24px; }
+    [data-count="1"] + .squad-deco, [data-count="4"] + .squad-deco, [data-count="5"] + .squad-deco, [data-count="6"] + .squad-deco { display: none; }
+
+    .squad-card { position: relative; flex: none; background: var(--card-bg); width: calc(var(--cw) * var(--scale-squad) * var(--squad-w)); padding: var(--squad-frame) var(--squad-frame) calc(var(--squad-frame) + 8px); border-radius: var(--squad-radius); border: var(--squad-border) solid var(--text-ink); box-shadow: 7px 7px 0 var(--member-color); }
+    .squad-tape { position: absolute; top: -13px; right: 24px; width: 56px; height: 22px; transform: skewX(-20deg); background: var(--member-color); border: 2.5px solid var(--text-ink); border-radius: 4px; z-index: 2; }
+    .squad-photo { width: 100%; height: calc(var(--ph) * var(--scale-squad) * var(--squad-photo)); background: #E8EAED; border-radius: calc(var(--squad-radius) * .6); overflow: hidden; border: 2.5px solid var(--text-ink); }
+    .squad-photo img { width: 100%; height: 100%; object-fit: cover; object-position: bottom; }
+    .squad-info { margin-top: 14px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .squad-name { font-family: var(--font-title); font-size: calc(var(--nf) * var(--scale-name)); font-weight: 900; line-height: 1.05; letter-spacing: -.5px; width: 100%; overflow-wrap: anywhere; color: var(--text-ink); margin: 0; }
+    .squad-underline { width: 80px; height: 10px; margin: 0; }
+    .squad-underline path { stroke: var(--member-color); stroke-width: 5; fill: none; stroke-linecap: round; }
+    .squad-role { font-family: var(--font-title); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-ink); }
+    .squad-chip { background: var(--card-bg); color: var(--text-ink); font-family: var(--font-code); font-size: calc(14px * var(--s-code-txt, 1)); font-weight: 700; padding: 4px 12px; border-radius: 999px; border: 2px solid var(--text-ink); }
+    .squad-chip b { color: var(--g-blue); }
+
+    /* Grid maths for the 714px content width; 1-3 cards leave room for the shape band underneath */
+    [data-count="1"] { --cw: 560px; --ph: 600px; --nf: 56px; --gap: 30px; }
+    [data-count="2"] { --cw: 340px; --ph: 470px; --nf: 40px; --gap: 34px; }
+    [data-count="3"] { --cw: 222px; --ph: 340px; --nf: 29px; --gap: 24px; }
+    [data-count="4"] { --cw: 340px; --ph: 215px; --nf: 32px; --gap: 34px; }
+    [data-count="5"], [data-count="6"] { --cw: 222px; --ph: 220px; --nf: 26px; --gap: 24px; }
+    [data-count="3"] .role-chip.sm, [data-count="5"] .role-chip.sm, [data-count="6"] .role-chip.sm { font-size: calc(12.5px * var(--scale-role)); padding: 3px 10px; }
+    [data-count="3"] .squad-chip, [data-count="5"] .squad-chip, [data-count="6"] .squad-chip { font-size: calc(12.5px * var(--scale-misc)); }
+    .solo-photo-window, .squad-photo { cursor: grab; touch-action: none; }
+
+    .dark .solo-photo-window, .dark .squad-photo { background: #3A3C40; }
+    .dark .terminal-sticker { background: #17181B; }
+    .dark .kw { color: #F28B82; } .dark .prop { color: #8AB4F8; } .dark .str { color: #81C995; }
+</style>
+</head>
+<body>
+<nav class="topbar" aria-label="GDG portal">
+    <a class="brand" href="/brand-portal/"><img src="/brand-portal/img/gdg-mark.svg" alt=""><span>GDG on Campus</span></a>
+    <a href="/brand-portal/">Home</a><a href="/brand-portal/brand.html">Brand guide</a><a href="/brand-portal/library.html">Library</a><a href="/brand-portal/templates.html">Templates</a><a href="/brand-portal/editor.html">Editor</a><a href="/brand-portal/poster.html" aria-current="page">Posters</a><a href="/brand-portal/certificate.html">Certificates</a><a href="/brand-portal/letterhead.html">Letterhead</a><a href="/brand-portal/signature.html">Signature</a><a href="/admin/#/brand-portal">ID cards</a>
+</nav>
+<div class="ps-app">
+<div class="sidebar">
+    <div class="sidebar-header">
+        <h2>Poster studio</h2>
+        <p>Tech Neo-Brutalist Edition (A4 Portrait).</p>
+    </div>
+
+    <div class="sidebar-content">
+        <div class="control-group" id="psBox">
+            <label><span>My posters · <span id="psCount">0 posters</span></span><span id="psUsage"></span></label>
+            <select id="psSel" aria-label="Choose a poster"></select>
+            <div class="row"><button class="btn" id="psNew" type="button">New</button><button class="btn" id="psDup" type="button">Duplicate</button><button class="btn" id="psRen" type="button">Rename</button><button class="btn" id="psDel" type="button">Delete</button></div>
+            <div class="row"><button class="btn" id="psBackup" type="button">Backup all (ZIP)</button><label class="btn file-btn">Restore backup<input type="file" id="psRestore" accept=".zip,.json" multiple></label></div>
+            <div id="psStatus" role="status" aria-live="polite"></div>
+        </div>
+        <div class="control-group">
+            <label>Canvas zoom</label>
+            <input type="range" id="zoom" min="0.2" max="1" step="0.01">
+        </div>
+        <div class="control-group">
+            <label>1. Slide View</label>
+            <select id="sel"></select>
+        </div>
+        <div class="control-group">
+            <label>2. Load Team</label>
+            <select id="dept"></select>
+        </div>
+
+        <div class="row" style="margin-top: 10px;">
+            <label class="file-upload">
+                Upload Header Logo
+                <input type="file" accept="image/png,image/jpeg,image/webp" id="logoIn">
+            </label>
+            <button class="btn" style="margin-bottom:12px" id="logoReset">Reset Logo</button>
+        </div>
+
+        <div class="control-group">
+            <label>3. Elements (click to toggle)</label>
+            <div class="toggle-grid">
+                <button class="btn-toggle active" data-t="terminal">Terminal Code</button>
+                <button class="btn-toggle active" data-t="quote">Quote</button>
+                <button class="btn-toggle active" data-t="tape">Photo Tape</button>
+                <button class="btn-toggle active" data-t="stamp">Core Stamp</button>
+                <button class="btn-toggle active" data-t="bg">Shapes</button>
+                <button class="btn-toggle active" data-t="meta">Slide No. + Swipe</button>
+                <button class="btn-toggle" id="darkBtn">Dark Theme</button>
+            </div>
+        </div>
+
+        <div class="visible-sizing-box">
+            <span class="lbl" style="color: var(--g-blue); margin-bottom: 12px; display: block; font-size: 13px;">📐 RESIZE ELEMENTS</span>
+            <div id="sizingMain"></div>
+            
+            <div class="accordion-item" style="margin: 12px 0 0 0; border: 1px solid #3C4043;">
+                <div class="accordion-header" onclick="this.parentElement.classList.toggle('active')">
+                    <span>More Sizes (Cards, Fonts)</span><span>▾</span>
+                </div>
+                <div class="accordion-content">
+                    <div id="sizingAdv" style="padding-top:16px"></div>
+                </div>
+            </div>
+            <button class="btn" style="width:100%; margin-top:12px; border-color: var(--g-blue); color: var(--g-blue);" onclick="resetSizes()">Reset All Sizes</button>
+        </div>
+
+        <div>
+            <span class="lbl" style="display:block;margin-bottom:8px">4. Edit Members</span>
+            <div id="editors"></div>
+        </div>
+        <div class="row">
+            <button class="btn" style="flex:1;margin-bottom:12px" onclick="addMember()">+ Add member</button>
+            <label class="file-upload" style="margin-bottom:12px">Bulk photos<input type="file" multiple accept="image/*" id="bulkIn"></label>
+        </div>
+        <a href="https://www.remove.bg" target="_blank" rel="noopener" style="color:#9AA0A6;font-size:12px">Need a cut-out photo? Remove background (remove.bg) ↗</a>
+        
+        <div class="control-group" style="margin-top:10px;"><label>5. Project</label>
+            <div class="toggle-grid">
+                <button class="btn" onclick="undo()">Undo (Ctrl+Z)</button><button class="btn" onclick="resetTeam()">Reset this team</button>
+                <button class="btn" id="prjSave">Save project</button><label class="btn" style="text-align:center;cursor:pointer">Open project<input type="file" accept=".json" id="prjOpen"></label>
+            </div>
+        </div>
+        <div class="accordion-item"><div class="accordion-header" onclick="this.parentElement.classList.toggle('active');genCaption()"><span>✍️ Caption helper</span><span>▾</span></div>
+            <div class="accordion-content"><textarea id="cap"></textarea><div class="row"><button class="btn" style="flex:1" onclick="genCaption()">Regenerate</button><button class="btn" style="flex:1" onclick="copyCap()">Copy</button></div></div></div>
+    </div>
+
+    <div class="sidebar-footer">
+        <select id="fmt"><option value="png">Format: PNG</option><option value="jpg">Format: JPG (smaller)</option></select>
+        <button class="btn btn-download" id="dl">Export this slide</button>
+        <button class="btn" id="dlAll">Export all slides (ZIP)</button>
+        <button class="btn" id="dlPdf">Export all slides (PDF)</button>
+    </div>
+</div>
+
+<div class="canvas-viewport" id="view">
+    <div class="canvas-scaler" id="scaler">
+        <div class="poster-wrapper" id="wrap">
+            
+            <div class="poster" id="poster">
+
+                <!-- Header -->
+                <div class="header-master">
+                    <div class="header-logo-group">
+                        <svg id="defIcon" class="gdg-chevron" viewBox="0 0 100 60">
+                            <rect x="6" y="12.5" width="38" height="17" rx="8.5" transform="rotate(-34 25 21)" fill="#4285F4"/>
+                            <rect x="6" y="30.5" width="38" height="17" rx="8.5" transform="rotate(34 25 39)" fill="#EA4335"/>
+                            <rect x="56" y="12.5" width="38" height="17" rx="8.5" transform="rotate(34 75 21)" fill="#34A853"/>
+                            <rect x="56" y="30.5" width="38" height="17" rx="8.5" transform="rotate(-34 75 39)" fill="#FBBC05"/>
+                        </svg>
+                        <img id="logoImg" class="custom-logo" alt="Chapter logo" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+                        <div class="header-text-group">
+                            <div class="header-line-1" contenteditable="true" spellcheck="false" data-single data-g="h1">GDG On Campus</div>
+                            <div class="header-line-2" contenteditable="true" spellcheck="false" data-single data-g="h2">SR University</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <div class="bottom-bar">
+                    <div class="footer-left">&lt;GDG&gt;&nbsp;<span contenteditable="true" spellcheck="false" data-single data-g="loc">LATUR, IN</span></div>
+                    <div class="footer-mid"><span id="pg"></span><span id="swipe"></span></div>
+                    <div class="google-dots"><span style="background:var(--g-blue)"></span><span style="background:var(--g-red)"></span><span style="background:var(--g-yellow)"></span><span style="background:var(--g-green)"></span></div>
+                </div>
+
+                <!-- COVER -->
+                <div class="view-cover" id="vCover">
+                    <div class="opt-stamp"><div class="stamp-text" contenteditable="true" spellcheck="false" data-g="stamp">CORE<br>TEAM</div></div>
+                    <div class="cover-pre-title"><span contenteditable="true" spellcheck="false" data-single data-g="pre">DEPARTMENT REVEAL</span></div>
+                    <div class="cover-title" id="cover" contenteditable="true" spellcheck="false"></div>
+                    <div class="cover-sub" contenteditable="true" spellcheck="false" data-g="sub">Meet the people powering GDG On Campus this year.</div>
+                    <div class="cover-tags">
+                        <div class="tag"><span class="ic">&lt;/&gt;</span>#GoogleDeveloper</div>
+                        <div class="tag pink">NODE_ACTIVE // 2026</div>
+                    </div>
+                    <div class="deco" id="decoCover"></div>
+                </div>
+
+                <!-- SOLO -->
+                <div class="view-solo hidden" id="vSolo">
+                    <div class="solo-top">
+                        <div class="solo-card">
+                            <div class="tape"></div>
+                            <div class="solo-photo-window"><img id="sImg" alt="Member photo" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div>
+                        </div>
+                        <div class="solo-side deco" id="decoSolo"></div>
+                    </div>
+                    <div class="solo-info">
+                        <div class="solo-name" id="sName" data-f="name" data-single contenteditable="true" spellcheck="false"></div>
+                        <div class="role-chip"><span id="sRole" data-f="role" data-single contenteditable="true" spellcheck="false"></span></div>
+                    </div>
+                    <div class="solo-bottom">
+                        <div class="solo-quote-wrap"><div class="solo-quote" id="sQuote" data-f="quote" data-single contenteditable="true" spellcheck="false"></div></div>
+                        <div class="terminal-sticker">
+                            <div class="terminal-head">
+                                <div class="term-dot" style="background:var(--g-red);"></div>
+                                <div class="term-dot" style="background:var(--g-yellow);"></div>
+                                <div class="term-dot" style="background:var(--g-green);"></div>
+                                <span style="font-family:var(--font-code); font-size:13px; font-weight:800; margin-left:6px; color:var(--text-light);">SHELL_SESSION</span>
+                            </div>
+                            <div class="code-text">
+                                &gt; <span class="kw">const</span> core = {<br>
+                                &gt; &nbsp;&nbsp;<span class="prop">node</span>: "<span class="str" id="sNode" data-f="node" data-single contenteditable="true" spellcheck="false"></span>",<br>
+                                &gt; &nbsp;&nbsp;<span class="prop">term</span>: "<span class="str" id="sTerm" data-f="term" data-single contenteditable="true" spellcheck="false"></span>"<br>
+                                &gt; };
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SQUAD -->
+                <div class="view-squad hidden" id="vSquad">
+                    <div class="squad-grid-container" id="grid" data-count="3"></div>
+                    <div class="squad-deco deco" id="decoSquad"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div><!-- /ps-app -->
+
+<script>
+    const $ = id => document.getElementById(id), KEY = 'gdgStudioV11', DV = 2;
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const COL = { blue: '#4285F4', red: '#EA4335', yellow: '#FBBC05', green: '#34A853' };
+    const TXT = { blue: '#4285F4', red: '#EA4335', yellow: '#B06D00', green: '#1E8E3E' };
+    const PH = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800"><rect width="600" height="800" fill="#E8EAED"/><circle cx="300" cy="350" r="120" fill="#BDC1C6"/><path d="M100 800 Q300 450 500 800Z" fill="#BDC1C6"/></svg>');
+
+    const D = {
+        executive: ['EXECUTIVE<br><span>BOARD</span>', 'Executive Team', ['Lead Organizer', 'Co-Organizer', 'Co-Organizer'], ['Narayan Narendra Bora', 'Member 2', 'Member 3']],
+        technical: ['TECHNICAL<br><span>PROGRAM</span>', 'Technical Program Team', ['Tech Lead', 'Associate', 'Associate', 'Associate'], ['Member 1', 'Member 2', 'Member 3', 'Member 4']],
+        advisory: ['ADVISORY<br><span>BOARD</span>', 'Advisory Board', ['Faculty Advisor', 'Student Advisor'], ['Member 1', 'Member 2']],
+        operations: ['PROGRAM<br><span>OPERATIONS</span>', 'Program Operations Team', ['Ops Lead', 'Associate'], ['Member 1', 'Member 2']],
+        outreach: ['OUTREACH<br><span>& PR</span>', 'Outreach and PR Team', ['Outreach Lead', 'PR Associate'], ['Member 1', 'Member 2']],
+        content: ['CONTENT<br><span>& EDITORIAL</span>', 'Content & Editorial Team', ['Content Lead', 'Editor'], ['Member 1', 'Member 2']],
+        design: ['DESIGN<br><span>& MEDIA</span>', 'Design & Media Team', ['Design Lead', 'Media Associate'], ['Member 1', 'Member 2']],
+        coordinator: ['PROGRAM<br><span>COORDINATORS</span>', 'Program Coordinators', ['Program Coordinator', 'Program Coordinator'], ['Member 1', 'Member 2']]
+    };
+
+    const poster = $('poster'), sel = $('sel'), cover = $('cover'), grid = $('grid');
+    let dept = 'executive', team = [], saved = {}, logo = '', curSolo = null;
+    const find = id => team.find(m => m.id == id);
+
+    const SZ_MAIN = [
+        ['Header (Logo + Text)', '--scale-header', 0.5, 2.5, 0.05, 1, ''],
+        ['Quote', '--scale-quote', 0.5, 2.5, 0.05, 1, ''],
+        ['Terminal Snippet', '--scale-term', 0.5, 2.5, 0.05, 1, ''],
+        ['Footer Text & Swipe', '--scale-footer', 0.5, 2.5, 0.05, 1, ''],
+        ['Google Dots', '--scale-dots', 0.5, 2.5, 0.05, 1, '']
+    ];
+    
+    const SZ_ADV = [
+        ['Main title','--scale-title',.5,1.5,.05,1,''],
+        ['Pre-title pill & node','--scale-misc',.5,2,.05,1,''],
+        ['Header logo icon only','--scale-logo',.5,2.5,.1,1,''],
+        ['Stamp badge','--scale-stamp',.5,2,.05,1,''],
+        ['Solo card (whole)','--scale-card',.6,1.4,.02,1,''],
+        ['Solo photo height','--solo-photo-h',250,720,10,450,'px'],
+        ['Solo card frame','--solo-frame',8,60,2,14,'px'],
+        ['Member names','--scale-name',.5,2,.05,1,''],
+        ['Member roles','--scale-role',.5,2,.05,1,''],
+        ['Squad cards size','--scale-squad',.5,1.5,.02,1,''],
+        ['Squad card width','--squad-w',.5,1.5,.02,1,''],
+        ['Squad photo height','--squad-photo',.5,1.6,.02,1,''],
+        ['Squad frame thickness','--squad-frame',8,70,2,14,'px'],
+        ['Squad border','--squad-border',0,12,1,3,'px'],
+        ['Squad corner radius','--squad-radius',0,60,2,22,'px'],
+        ['Squad spacing','--squad-gap',0,2,.05,1,'']
+    ];
+    
+    const SZ = [...SZ_MAIN, ...SZ_ADV];
+    const getVars = () => Object.fromEntries(SZ.map(z => [z[1], poster.style.getPropertyValue(z[1])]).filter(x => x[1]));
+    let szT;
+
+    function buildSizing() {
+        const renderSlider = (z, i) => `<div class="control-group" style="margin-bottom:12px"><label>${z[0]} <span id="szv${i}" style="color:#fff"></span></label><input type="range" id="sz${i}" min="${z[2]}" max="${z[3]}" step="${z[4]}" value="${z[5]}" oninput="szSet(${i},this.value)"></div>`;
+        $('sizingMain').innerHTML = SZ_MAIN.map((z, j) => renderSlider(z, j)).join('');
+        $('sizingAdv').innerHTML = SZ_ADV.map((z, j) => renderSlider(z, j + SZ_MAIN.length)).join('');
+        SZ.forEach((z, i) => szSet(i, z[5], true));
+    }
+    
+    function szSet(i, v, skip) {
+        const z = SZ[i]; poster.style.setProperty(z[1], v + z[6]); $('szv' + i).textContent = v + z[6];
+        if(z[1] === '--scale-title') fitCover(); 
+        if (!skip) { clearTimeout(szT); szT = setTimeout(save, 300); }
+    }
+    
+    function resetSizes() { SZ.forEach((z, i) => { $('sz' + i).value = z[5]; szSet(i, z[5], true); }); save(); }
+    
+    function syncToggles() {
+        document.querySelectorAll('.btn-toggle[data-t]').forEach(b => b.classList.toggle('active', !poster.classList.contains('off-' + b.dataset.t)));
+        $('darkBtn').classList.toggle('active', poster.classList.contains('dark'));
+        renderDeco();
+    }
+
+    function getText(el) {
+        const t = document.createElement('div');
+        t.innerHTML = el.innerHTML.replace(/<br\s*\/?>/gi, '\n').replace(/<\/div>\s*<div[^>]*>/gi, '\n');
+        return t.textContent;
+    }
+    const setText = (el, v) => { el.innerHTML = esc(v).replace(/\n/g, '<br>'); };
+
+    function stash() { if (team.length) saved[dept] = { members: team, cover: cover.innerHTML }; }
+    let warned = false, hist = [], lastSnap = '';
+    function projectData() {
+        stash(); const g = {}; document.querySelectorAll('[data-g]').forEach(e => g[e.dataset.g] = getText(e));
+        return { dept, saved, g, logo, vars: getVars(), cls: poster.className, dv: DV };
+    }
+    function save() {
+        const j = JSON.stringify(projectData());
+        if (j !== lastSnap) { if (lastSnap) { hist.push(lastSnap); const maxH = j.length > 3e6 ? 5 : 15; while (hist.length > maxH) hist.shift(); } lastSnap = j; }
+        queuePersist(j);
+    }
+    function applyProject(st) {
+        saved = st.saved || {}; dept = D[st.dept] ? st.dept : 'executive';
+        if (st.cls && st.cls.includes('poster')) poster.className = st.cls;
+        Object.entries(st.g || {}).forEach(([k, v]) => { const el = document.querySelector(`[data-g="${k}"]`); if (el) setText(el, v); });
+        setLogo(st.logo || '');
+        SZ.forEach((z, i) => { $('sz' + i).value = z[5]; szSet(i, z[5], true); });
+        Object.entries(st.dv === DV ? (st.vars || {}) : {}).forEach(([k, v]) => { const i = SZ.findIndex(z => z[1] == k); if (i >= 0) { const n = parseFloat(v); $('sz' + i).value = n; szSet(i, n, true); } });
+        syncToggles(); $('dept').value = dept; team = []; load(dept, true);
+    }
+    function undo() {
+        const j = hist.pop(); if (!j) return;
+        lastSnap = j; applyProject(JSON.parse(j)); queuePersist(j);
+    }
+    function resetTeam() {
+        if (!confirm('Reset this team to defaults? Its photos and edits will be lost.')) return;
+        delete saved[dept]; team = []; load(dept, true); save();
+    }
+    function refreshTeam(v) { grid.dataset.count = team.length; buildSelector(v); buildEditors(); save(); }
+    function addMember() {
+        if (team.length >= 6) return alert('Maximum 6 members per team slide.');
+        const id = Math.max(-1, ...team.map(m => m.id)) + 1;
+        team.push({ id, name: 'New Member', role: 'Associate', color: ['blue','red','yellow','green'][id % 4], quote: 'Empowering students to build what matters.', node: `26-${dept.slice(0,4).toUpperCase()}-0${id+1}`, term: '2026-2027', scale: 1, x: 0, y: 0, img: '' });
+        refreshTeam(id);
+    }
+    function removeMember(id) {
+        if (team.length <= 1) return alert('A team needs at least one member.');
+        if (!confirm('Remove this member?')) return;
+        team = team.filter(m => m.id != id); refreshTeam('squad');
+    }
+    function genCaption() {
+        const org = ['h1', 'h2'].map(k => getText(document.querySelector(`[data-g="${k}"]`))).join(' ').trim();
+        $('cap').value = `Meet the ${D[dept][1]}! 🎉\n\nThe people powering ${org} this year:\n${team.map(m => `• ${m.name} -${m.role}`).join('\n')}\n\nSwipe through to meet each of them 👉\n\n#GDG #GoogleDeveloperGroups #GDGOnCampus #BuildWithGoogle`;
+    }
+    function copyCap() { $('cap').select(); if (navigator.clipboard) navigator.clipboard.writeText($('cap').value); }
+
+    function load(key, first) {
+        if (!first) stash();
+        dept = key;
+        const [title, , roles, names] = D[key];
+        if (saved[key]) {
+            team = saved[key].members;
+            cover.innerHTML = saved[key].cover;
+        } else {
+            team = roles.map((r, i) => ({
+                id: i, name: names[i], role: r, color: ['blue','red','yellow','green'][i % 4],
+                quote: 'Empowering students to build what matters.',
+                node: `26-${key.slice(0,4).toUpperCase()}-0${i+1}`, term: '2026-2027',
+                scale: 1, x: 0, y: 0, img: ''
+            }));
+            cover.innerHTML = title;
+        }
+        grid.dataset.count = team.length;
+        buildSelector('cover'); buildEditors();
+    }
+
+    function buildSelector(v) {
+        sel.innerHTML = '';
+        const add = (val, txt) => { const o = document.createElement('option'); o.value = val; o.textContent = txt; sel.appendChild(o); };
+        add('cover', 'Slide 1: Cover Title');
+        team.forEach(m => add(m.id, 'Solo: ' + m.name));
+        add('squad', 'Final Slide: Squad Grid');
+        sel.value = v; applyView();
+    }
+
+    /* Certificate-style shapes. Built as literal-colour SVG so html2canvas exports them exactly. */
+    function renderDeco() {
+        const dark = poster.classList.contains('dark');
+        const P = dark ? { ink: '#F1F3F4', or: '#F9AB00', gr: '#2F6B3F', pk: '#7A4048', bl: '#4285F4' } : { ink: '#202124', or: '#FBAA05', gr: '#CDEFD3', pk: '#F8D7DA', bl: '#4285F4' };
+        const st = `stroke="${P.ink}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+        const css = '<style>path,circle,ellipse,polygon,rect{vector-effect:non-scaling-stroke}</style>';
+        const slashes = `<g fill="${P.or}" ${st}><polygon points="36,0 84,0 48,170 0,170"/><polygon points="108,0 156,0 120,170 72,170"/></g>`;
+        const circles = `<g fill="${P.gr}" ${st}><circle cx="30" cy="30" r="30"/><circle cx="30" cy="110" r="30"/></g>`;
+        const brace = `<path d="M0 0C22 0 25 12 25 32V58C25 74 33 85 46 85C33 85 25 96 25 112V138C25 158 22 170 0 170" fill="none" ${st}/>`;
+        const lblock = `<g ${st}><path d="M26 0H338A26 26 0 0 1 364 26V84A26 26 0 0 1 338 110H250A26 26 0 0 0 224 136V184A26 26 0 0 1 198 210H26A26 26 0 0 1 0 184V26A26 26 0 0 1 26 0Z" fill="${P.bl}"/><path d="M284 128L276 192M306 128L298 192M262 148H326M258 172H322" fill="none"/></g>`;
+        const arrow = `<path d="M0 0V114M-30 86C-15 90-5 98 0 114C5 98 15 90 30 86" fill="none" ${st}/>`;
+        const globe = `<g fill="none" ${st}><circle r="52"/><ellipse rx="22" ry="52"/><path d="M-49 -17H49M-49 17H49"/></g>`;
+        const scallops = `<path d="M0 0a31 31 0 0 0 62 0a31 31 0 0 0 62 0a31 31 0 0 0 62 0a31 31 0 0 0 62 0" fill="none" ${st}/>`;
+        const pill = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${P.pk}" ${st}/>`;
+        const wrap = (vb, par, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" preserveAspectRatio="${par}">${css}${inner}</svg>`;
+
+        const wide = wrap('-4 -4 722 358', 'xMidYMid meet',
+            `<g transform="translate(2,0)">${slashes}</g><g transform="translate(196,15)">${circles}</g><g transform="translate(284,0)">${brace}</g><g transform="translate(350,0)">${lblock}</g>` +
+            `<g transform="translate(62,292)">${globe}</g><g transform="translate(150,252)">${scallops}</g>${pill(150, 306, 330, 36)}<g transform="translate(560,236)">${arrow}</g><g transform="translate(626,248) scale(.5)">${slashes}</g>`);
+        const tall = wrap('-3 -3 196 506', 'xMidYMin meet',
+            `<g transform="scale(.7)">${slashes}</g><g transform="translate(118,6) scale(.7)">${circles}</g><g transform="translate(166,8) scale(.5)">${brace}</g>` +
+            `<g transform="translate(0,140) scale(.52)">${lblock}</g><g transform="translate(34,290) scale(.8)">${arrow}</g><g transform="translate(130,345) scale(.8)">${globe}</g>` +
+            `<g transform="translate(14,418) scale(.68)">${scallops}</g>${pill(14, 458, 164, 30)}`);
+        $('decoCover').innerHTML = wide; $('decoSquad').innerHTML = wide; $('decoSolo').innerHTML = tall;
+    }
+
+    function fitCover() {
+        if (cover.offsetParent === null) return;
+        cover.style.fontSize = '100px';
+        const w = cover.scrollWidth || 1, max = 700;
+        const s = Math.max(40, Math.min(150, Math.floor(100 * max / w)));
+        cover.style.fontSize = `calc(${s}px * var(--scale-title))`;
+    }
+    cover.addEventListener('input', fitCover);
+
+    function buildEditors() {
+        const box = $('editors'); box.innerHTML = '';
+        team.forEach(m => {
+            const d = document.createElement('div'); d.className = 'accordion-item'; d.id = 'acc-' + m.id;
+            d.innerHTML = `
+                <div class="accordion-header" onclick="accClick(${m.id})">
+                    <span id="hdr-${m.id}">${esc(m.role)}</span><span>▾</span>
+                </div>
+                <div class="accordion-content">
+                    <div style="padding-top:10px;">
+                        <div class="control-group"><label>Accent</label><select onchange="upd(${m.id},'color',this.value)">${Object.keys(COL).map(c=>`<option value="${c}" ${m.color===c?'selected':''}>Google${c[0].toUpperCase()+c.slice(1)}</option>`).join('')}</select></div>
+                        <div class="row" style="margin-top:12px"><label class="file-upload">Upload Photo<input type="file" accept="image/png,image/jpeg,image/webp" onchange="photo(this,${m.id})"></label></div>
+                        <div class="control-group"><label>Zoom</label><input type="range" min="0.5" max="2.5" step="0.05" value="${m.scale}" oninput="upd(${m.id},'scale',this.value)"></div>
+                        <div class="row" style="margin-top:12px">
+                            <div class="control-group" style="flex:1"><label>Pan Y</label><input type="range" min="-400" max="400" step="5" value="${m.y}" oninput="upd(${m.id},'y',this.value)"></div>
+                            <div class="control-group" style="flex:1"><label>Pan X</label><input type="range" min="-400" max="400" step="5" value="${m.x}" oninput="upd(${m.id},'x',this.value)"></div>
+                        </div>
+                        <button class="btn" style="width:100%;margin-top:12px;border-color:var(--g-red);color:var(--g-red);" onclick="removeMember(${m.id})">Remove member</button>
+                    </div>
+                </div>`;
+            box.appendChild(d);
+        });
+    }
+
+    function accClick(id) {
+        const open = !$('acc-' + id).classList.contains('active');
+        document.querySelectorAll('#editors .accordion-item').forEach(a => a.classList.remove('active'));
+        if (open) { $('acc-' + id).classList.add('active'); sel.value = id; applyView(); }
+    }
+
+    function applyView() {
+        const v = sel.value;
+        ['vCover', 'vSolo', 'vSquad'].forEach(i => $(i).classList.add('hidden'));
+        document.querySelectorAll('#editors .accordion-item').forEach(a => a.classList.toggle('active', a.id === 'acc-' + v));
+
+        if (v === 'cover') { $('vCover').classList.remove('hidden'); fitCover(); }
+        else if (v === 'squad') { $('vSquad').classList.remove('hidden'); renderSquad(); }
+        else { $('vSolo').classList.remove('hidden'); renderSolo(v); }
+        updateMeta();
+    }
+
+    function updateMeta() {
+        const n = sel.options.length, i = sel.selectedIndex;
+        $('pg').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(n).padStart(2, '0');$('swipe').textContent = i < n - 1 ? 'SWIPE →' : '';
+    }
+    const imgStyle = m => `translate(${m.x}px,${m.y}px) scale(${m.scale})`;
+
+    function renderSolo(id) {
+        const m = find(id); if (!m) return; curSolo = m.id;
+        $('vSolo').style.setProperty('--member-text', TXT[m.color]); $('vSolo').style.setProperty('--member-color', COL[m.color]);
+        const i = $('sImg'); i.src = m.img || PH; i.style.transform = imgStyle(m);
+        [['sName','name'],['sRole','role'],['sQuote','quote'],['sNode','node'],['sTerm','term']].forEach(([e, f]) => {
+            $(e).textContent = m[f];$(e).dataset.id = m.id;
+        });
+        fitSolo();
+    }
+
+    function fitSolo() {
+        const el = $('sName'); if (!el || el.offsetParent === null) return;
+        let n = 68; el.style.fontSize = `calc(${n}px * var(--scale-name))`;
+        while (el.scrollWidth > el.clientWidth + 1 && n > 34) { n -= 2; el.style.fontSize = `calc(${n}px * var(--scale-name))`; }
+    }
+    $('sName').addEventListener('input', fitSolo);
+
+    function renderSquad() {
+        grid.innerHTML = '';
+        team.forEach(m => {
+            const el = document.createElement('div'); el.className = 'squad-card';
+            el.style.setProperty('--member-color', COL[m.color]); el.style.setProperty('--member-text', TXT[m.color]);
+            el.innerHTML = `
+                <div class="squad-tape"></div>
+                <div class="squad-photo" data-id="${m.id}"><img alt="${esc(m.name)}" src="${esc(m.img||PH)}" style="transform:${imgStyle(m)}"></div>
+                <div class="squad-info">
+                    <div class="squad-name" data-f="name" data-id="${m.id}" data-single contenteditable="true" spellcheck="false">${esc(m.name)}</div>
+                    <svg class="squad-underline" viewBox="0 0 100 12"><path d="M3 6 Q20 1 40 5 T80 5 T97 4"/></svg>
+                    <div class="role-chip sm"><span class="squad-role" data-f="role" data-id="${m.id}" data-single contenteditable="true" spellcheck="false">${esc(m.role)}</span></div>
+                    <div class="squad-chip">&gt; <b>node</b>: "${esc(m.node)}"</div>
+                </div>`;
+            grid.appendChild(el);
+        });
+    }
+
+    function upd(id, prop, val) {
+        const m = find(id); m[prop] = ['scale', 'x', 'y'].includes(prop) ? parseFloat(val) : val;
+        if (sel.value == id) renderSolo(id); else if (sel.value === 'squad') renderSquad();
+        save();
+    }
+
+    function shrink(file, max, cb) {
+        const r = new FileReader();
+        r.onload = e => {
+            const i = new Image();
+            i.onload = () => {
+                const alpha = /png|webp|gif/.test(file.type), lim = alpha ? Math.min(max, 1100) : max;
+                const k = Math.min(1, lim / Math.max(i.width, i.height));
+                const w = Math.max(1, Math.round(i.width * k)), h = Math.max(1, Math.round(i.height * k));
+                const c = (window.ImageUtils && window.ImageUtils.hqScale) ? window.ImageUtils.hqScale(i, w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+                if (!(window.ImageUtils && window.ImageUtils.hqScale)) c.getContext('2d').drawImage(i, 0, 0, w, h);
+                cb(alpha ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.88));
+            };
+            i.onerror = () => alert('Could not read that image.');
+            i.src = e.target.result;
+        };
+        r.readAsDataURL(file);
+    }
+
+    function photo(input, id) {
+        if (!input.files[0]) return;
+        shrink(input.files[0], 1200, url => {
+            const m = find(id); m.img = url; m.scale = 1; m.x = 0; m.y = 0;
+            buildEditors(); sel.value = id; applyView(); save();
+        });
+    }
+
+    function setLogo(url) {
+        logo = url; $('logoImg').style.display = url ? 'block' : 'none'; $('defIcon').style.display = url ? 'none' : 'block';
+        if(url) $('logoImg').src = url;
+    }
+    $('logoIn').onchange = e => { if (e.target.files[0]) shrink(e.target.files[0], 600, u => { setLogo(u); save(); }); };
+    $('logoReset').onclick = () => { setLogo('');$('logoIn').value = ''; save(); };
+
+    $('bulkIn').onchange = async e => {
+        const norm = t => t.toLowerCase().replace(/\.[^.]+$/, '').replace(/[^a-z0-9]/g, '');
+        const free = team.filter(m => !m.img);
+        for (const f of [...e.target.files]) {
+            const fn = norm(f.name);
+            let m = team.find(t => norm(t.name) && fn.includes(norm(t.name))) || team.find(t => { const k = norm(t.name.split(' ')[0]); return k.length > 2 && fn.includes(k); });
+            if (m) { const k = free.indexOf(m); if (k >= 0) free.splice(k, 1); } else m = free.shift();
+            if (!m) continue;
+            await new Promise(r => { shrink(f, 1200, u => { m.img = u; m.scale = 1; m.x = 0; m.y = 0; r(); }); setTimeout(r, 8000); });
+        }
+        e.target.value = ''; buildEditors(); applyView(); save();
+    };
+
+    poster.addEventListener('focusout', e => {
+        const t = e.target, f = t.dataset && t.dataset.f;
+        if (f) {
+            const m = find(t.dataset.id);
+            if (m) {
+                const v = t.textContent.trim();
+                if (v) m[f] = v; else t.textContent = m[f]; 
+                if (f === 'name') { const o = sel.querySelector(`option[value="${m.id}"]`); if (o) o.textContent = 'Solo: ' + m.name; }
+                if (f === 'role') { const h = $('hdr-' + m.id); if (h) h.textContent = m.role; }
+            }
+        }
+        save();
+    });
+
+    document.addEventListener('paste', e => {
+        if (e.target.isContentEditable) {
+            e.preventDefault();
+            document.execCommand('insertText', false, e.clipboardData.getData('text/plain').replace(/\n+/g, ' '));
+        }
+    });
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && e.target.hasAttribute && e.target.hasAttribute('data-single')) { e.preventDefault(); e.target.blur(); }
+    });
+
+    document.querySelectorAll('.btn-toggle[data-t]').forEach(b => {
+        b.onclick = () => { b.classList.toggle('active'); poster.classList.toggle('off-' + b.dataset.t, !b.classList.contains('active')); save(); };
+    });
+    $('darkBtn').onclick = () => { poster.classList.toggle('dark'); syncToggles(); save(); };
+
+    let drag = null, wt;
+    const photoBox = e => e.target.closest && e.target.closest('.solo-photo-window,.squad-photo');
+    poster.addEventListener('pointerdown', e => {
+        const w = photoBox(e); if (!w) return; const m = find(w.dataset.id || sel.value); if (!m) return;
+        drag = { m, w, x: e.clientX, y: e.clientY, ox: m.x, oy: m.y }; w.setPointerCapture(e.pointerId); w.style.cursor = 'grabbing';
+    });
+    poster.addEventListener('pointermove', e => {
+        if (!drag) return; const z = parseFloat($('zoom').value) || 1;
+        drag.m.x = Math.round(drag.ox + (e.clientX - drag.x) / z); drag.m.y = Math.round(drag.oy + (e.clientY - drag.y) / z);
+        drag.w.querySelector('img').style.transform = imgStyle(drag.m);
+    });
+    poster.addEventListener('pointerup', () => { if (!drag) return; drag.w.style.cursor = ''; drag = null; buildEditors(); applyView(); save(); });
+    poster.addEventListener('wheel', e => {
+        const w = photoBox(e); if (!w) return; const m = find(w.dataset.id || sel.value); if (!m) return; e.preventDefault();
+        m.scale = Math.min(3, Math.max(.5, +(m.scale * (e.deltaY < 0 ? 1.05 : .95)).toFixed(2)));
+        w.querySelector('img').style.transform = imgStyle(m);
+        clearTimeout(wt); wt = setTimeout(() => { buildEditors(); applyView(); save(); }, 300);
+    }, { passive: false });
+
+    $('prjSave').onclick = () => saveFile(new Blob([JSON.stringify(projectData())], { type: 'application/json' }), 'gdg-project.json');$('prjOpen').onchange = e => {
+        const f = e.target.files[0]; if (!f) return;
+        f.text().then(t => { try { const st = JSON.parse(t); if (!st.saved) throw 0; applyProject(st); save(); } catch (x) { alert('Not a valid project file.'); } });
+        e.target.value = '';
+    };
+    document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.target.isContentEditable && !/INPUT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); undo(); }
+    });
+
+    $('dept').innerHTML = Object.entries(D).map(([k, v]) => `<option value="${k}">${v[1]} (${v[2].length} members)</option>`).join('');
+    $('dept').onchange = e => { load(e.target.value); save(); };
+    sel.onchange = applyView;
+
+    function setZoom(s) {
+        s = parseFloat(s); $('zoom').value = s;
+        $('wrap').style.transform = `scale(${s})`;
+        $('scaler').style.width = (794 * s) + 'px';$('scaler').style.height = (1123 * s) + 'px';
+    }
+    $('zoom').oninput = e => setZoom(e.target.value);
+
+    async function snap() {
+        if (document.activeElement) document.activeElement.blur();
+        await document.fonts.ready;
+        fitCover();
+        const host = document.createElement('div'); host.className = 'export-host';
+        host.style.cssText = 'position:fixed;left:-20000px;top:0;width:794px;height:1123px;';
+        const c = poster.cloneNode(true); c.removeAttribute('id');
+        host.appendChild(c); document.body.appendChild(host);
+        try {
+            return await window.html2canvas(c, { scale: 2, width: 794, height: 1123, backgroundColor: getComputedStyle(poster).backgroundColor, useCORS: true, logging: false });
+        } finally {
+            host.remove();
+        }
+    }
+
+    const mime = () => $('fmt').value === 'jpg' ? 'image/jpeg' : 'image/png';$('dlPdf').onclick = async () => {
+        busy(true, 'Exporting PDF...'); const cur = sel.value;
+        try {
+            const PDFLib = window.jspdf ? window.jspdf.jsPDF : window.jsPDF;
+            const pdf = new PDFLib({ unit: 'px', format: [794, 1123], orientation: 'portrait', hotfix: ['px_scaling'] });
+            for (let i = 0; i < sel.options.length; i++) {
+                sel.value = sel.options[i].value; applyView();
+                const cv = await snap(); if (i) pdf.addPage([794, 1123], 'portrait');
+                pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 794, 1123);
+            }
+            pdf.save(`GDG_${dept}_poster.pdf`);
+        } catch (e) { console.error(e); alert('PDF export failed.'); }
+        sel.value = cur; applyView(); busy(false, 'Export this slide');
+    };
+    const safe = s => String(s).replace(/[^\w\-]+/g, '_').replace(/^_+|_+$/g, '') || 'slide';
+    const fname = v => v === 'cover' ? 'GDG_Cover' : v === 'squad' ? 'GDG_Squad' : 'GDG_Solo_' + safe(find(v).name);
+
+    function saveFile(blob, name) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = name; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    const busy = (on, txt) => { ['dl', 'dlAll', 'dlPdf'].forEach(i => $(i).disabled = on); if (txt)$('dl').textContent = txt; };
+
+    $('dl').onclick = async () => {
+        busy(true, 'Exporting...');
+        try {
+            const cv = await snap();
+            const b = await new Promise(r => cv.toBlob(r, mime(), 0.92));
+            saveFile(b, fname(sel.value) + '.' + $('fmt').value);
+        } catch (e) { console.error(e); alert('Export failed.'); }
+        busy(false, 'Export this slide');
+    };
+
+    $('dlAll').onclick = async () => {
+        busy(true, 'Exporting ZIP...'); const cur = sel.value;
+        try {
+            const ZipLib = window.JSZip || window.zip;
+            const z = new ZipLib();
+            for (let i = 0; i < sel.options.length; i++) {
+                sel.value = sel.options[i].value; applyView();
+                const cv = await snap(), b = await new Promise(r => cv.toBlob(r, mime(), 0.92));
+                z.file(`${i + 1}_${fname(sel.value)}.${$('fmt').value}`, b);
+            }
+            saveFile(await z.generateAsync({ type: 'blob' }), `GDG_${dept}_poster.zip`);
+        } catch (e) { console.error(e); alert('Batch export failed.'); }
+        sel.value = cur; applyView(); busy(false, 'Export this slide');
+    };
+
+    const PS = (function () {
+        let dbp;
+        const open = () => dbp || (dbp = new Promise((res, rej) => {
+            if (!window.indexedDB) return rej(new Error('This browser has no IndexedDB'));
+            const r = indexedDB.open('gdg-posters', 1);
+            r.onupgradeneeded = () => { r.result.createObjectStore('meta', { keyPath: 'id' }); r.result.createObjectStore('data', { keyPath: 'id' }); };
+            r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+        }));
+        const run = async (stores, mode, fn) => {
+            const db = await open();
+            return new Promise((res, rej) => {
+                const t = db.transaction(stores, mode), rq = fn(...stores.map(s => t.objectStore(s)));
+                t.oncomplete = () => res(rq && 'result' in rq ? rq.result : undefined);
+                t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+            });
+        };
+        return {
+            list: () => run(['meta'], 'readonly', m => m.getAll()),
+            get: id => run(['data'], 'readonly', d => d.get(id)),
+            put: (meta, json) => run(['meta', 'data'], 'readwrite', (m, d) => { m.put(meta); return d.put({ id: meta.id, json }); }),
+            del: id => run(['meta', 'data'], 'readwrite', (m, d) => { m.delete(id); return d.delete(id); })
+        };
+    })();
+    const CUR_KEY = 'gdgPosterCurrent', clone = o => JSON.parse(JSON.stringify(o));
+    const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
+    let curId = null, curName = 'Poster 1', pendingJson = null, persistT = 0, DEF = null, storageOK = true;
+    function psStatus(txt, bad) { const e = $('psStatus'); e.textContent = txt; e.style.color = bad ? '#F28B82' : '#9AA0A6'; }
+    function queuePersist(j) { if (!curId || !storageOK) return; pendingJson = j; psStatus('Saving…'); clearTimeout(persistT); persistT = setTimeout(flushPersist, 500); }
+    async function flushPersist() {
+        clearTimeout(persistT);
+        if (pendingJson == null || !curId) return;
+        const j = pendingJson; pendingJson = null;
+        try { await PS.put({ id: curId, name: curName, updated: Date.now(), bytes: j.length, dept }, j); psStatus('Saved on this device'); refreshList(); }
+        catch (e) { psStatus(e && e.name === 'QuotaExceededError' ? 'This device is out of storage. Delete a poster or use Backup all.' : 'Could not save: ' + ((e && e.message) || e), true); }
+    }
+    async function refreshList() {
+        let list = [];
+        try { list = (await PS.list()).sort((a, b) => b.updated - a.updated); } catch (e) { /* storage blocked */ }
+        $('psSel').innerHTML = list.map(p => `<option value="${esc(p.id)}"${p.id === curId ? ' selected' : ''}>${esc(p.name)} · ${mb(p.bytes || 0)}</option>`).join('');
+        $('psCount').textContent = list.length + (list.length === 1 ? ' poster' : ' posters');
+        try { const est = await navigator.storage.estimate(); $('psUsage').textContent = mb(est.usage || 0) + ' used'; } catch (e) { /* not supported */ }
+        return list;
+    }
+    function resetHist() { hist.length = 0; lastSnap = JSON.stringify(projectData()); }
+    async function openPoster(id) {
+        await flushPersist();
+        const [rec, list] = [await PS.get(id), await PS.list()];
+        if (!rec) return;
+        const meta = list.find(p => p.id === id);
+        curId = id; curName = meta ? meta.name : 'Poster';
+        try { localStorage.setItem(CUR_KEY, id); } catch (e) { /* ignore */ }
+        let st = null; try { st = JSON.parse(rec.json); } catch (e) { /* damaged */ }
+        applyProject(st && st.saved ? st : clone(DEF)); resetHist(); refreshList(); psStatus('Opened ' + curName);
+    }
+    async function createPoster(name, st) {
+        await flushPersist();
+        curId = uid(); curName = name;
+        try { localStorage.setItem(CUR_KEY, curId); } catch (e) { /* ignore */ }
+        applyProject(st || clone(DEF)); resetHist();
+        const j = JSON.stringify(projectData());
+        try { await PS.put({ id: curId, name, updated: Date.now(), bytes: j.length, dept }, j); psStatus('Created ' + name); }
+        catch (e) { psStatus('Could not save: ' + ((e && e.message) || e), true); }
+        refreshList();
+    }
+    $('psSel').onchange = e => openPoster(e.target.value);
+    $('psNew').onclick = async () => { const n = (await PS.list()).length; createPoster('Poster ' + (n + 1)); };$('psDup').onclick = () => createPoster(curName + ' (copy)', clone(projectData()));
+    $('psRen').onclick = async () => { const n = prompt('Poster name', curName); if (n && n.trim()) { curName = n.trim().slice(0, 60); pendingJson = JSON.stringify(projectData()); await flushPersist(); } };$('psDel').onclick = async () => {
+        if (!confirm('Delete "' + curName + '" from this device? Back it up first if you might need it.')) return;
+        try { await PS.del(curId); } catch (e) { psStatus('Could not delete: ' + e.message, true); return; }
+        pendingJson = null; const list = await refreshList();
+        if (list.length) await openPoster(list[0].id); else await createPoster('Poster 1');
+    };
+    $('psBackup').onclick = async () => {
+        await flushPersist();
+        const list = await PS.list(); if (!list.length) return;
+        busyPs(true, 'Zipping…');
+        try {
+            const ZipLib = window.JSZip || window.zip;
+            const z = new ZipLib();
+            for (const p of list) { const r = await PS.get(p.id); z.file(safe(p.name) + '-' + p.id + '.gdgposter.json', r.json); }
+            saveFile(await z.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } }), 'gdg-posters-backup-' + new Date().toISOString().slice(0, 10) + '.zip');
+            psStatus('Backed up ' + list.length + ' poster' + (list.length === 1 ? '' : 's'));
+        } catch (e) { psStatus('Backup failed: ' + e.message, true); }
+        busyPs(false);
+    };
+    const busyPs = (on, txt) => { $('psBackup').disabled = on; $('psBackup').textContent = on ? txt : 'Backup all (ZIP)'; };
+    $('psRestore').onchange = async e => {
+        const files = [...e.target.files]; e.target.value = ''; let ok = 0, bad = 0;
+        const add = async (name, text) => {
+            try {
+                const st = JSON.parse(text); if (!st || typeof st.saved !== 'object' || !st.saved) throw 0;
+                await PS.put({ id: uid(), name: name.slice(0, 60) || 'Restored poster', updated: Date.now(), bytes: text.length, dept: D[st.dept] ? st.dept : 'executive' }, text); ok++;
+            } catch (x) { bad++; }
+        };
+        const ZipLib = window.JSZip || window.zip;
+        for (const f of files) {
+            if (/\.zip$/i.test(f.name) && ZipLib) {
+                try { const z = await ZipLib.loadAsync(f); for (const k of Object.keys(z.files)) { if (z.files[k].dir || !/\.json$/i.test(k)) continue; await add(k.replace(/^.*\//, '').replace(/-[a-z0-9]+\.gdgposter\.json$|\.gdgposter\.json$|\.json$/i, ''), await z.files[k].async('string')); } } catch (x) { bad++; }
+            } else await add(f.name.replace(/\.gdgposter\.json$|\.json$/i, ''), await f.text());
+        }
+        await refreshList(); psStatus('Restored ' + ok + ' poster' + (ok === 1 ? '' : 's') + (bad ? ' (' + bad + ' file' + (bad === 1 ? '' : 's') + ' skipped)' : ''), !ok && bad > 0);
+    };
+    window.addEventListener('pagehide', () => { flushPersist(); });
+
+    (async function () {
+        buildSizing(); DEF = projectData();
+        let list = [], st = null;
+        try { list = await PS.list(); } catch (e) { storageOK = false; psStatus('This browser blocks saving (private mode?). Use Save project.', true); }
+        if (storageOK) {
+            let legacy = null; try { legacy = localStorage.getItem(KEY); } catch (e) { /* ignore */ }
+            if (!list.length && legacy) {
+                try { const p = JSON.parse(legacy); if (p && p.saved) { await PS.put({ id: uid(), name: 'Imported poster', updated: Date.now(), bytes: legacy.length, dept: p.dept || 'executive' }, legacy); try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } list = await PS.list(); } } catch (e) { /* damaged */ }
+            }
+            if (!list.length) { const j = JSON.stringify(DEF); await PS.put({ id: uid(), name: 'Poster 1', updated: Date.now(), bytes: j.length, dept: 'executive' }, j); list = await PS.list(); }
+            let want = null; try { want = localStorage.getItem(CUR_KEY); } catch (e) { /* ignore */ }
+            const meta = list.find(p => p.id === want) || list.sort((a, b) => b.updated - a.updated)[0];
+            curId = meta.id; curName = meta.name;
+            try { st = JSON.parse((await PS.get(curId)).json); } catch (e) { st = null; }
+            try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignore */ }
+        }
+        applyProject(st && st.saved ? st : clone(DEF)); resetHist();
+        setZoom(Math.min(1, Math.min((innerWidth - 420 - 80) / 794, (innerHeight - 48 - 80) / 1123)) || 0.6);
+        document.fonts.ready.then(() => { fitCover(); fitSolo(); });
+        if (storageOK) refreshList();
+    })();
+</script>
+</body>
+</html>

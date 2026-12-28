@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<script src="/assets/js/vendor/supabase.js?v=20261221-p2"></script>
+<script src="/config.js?v=20261221-auth0cfg"></script>
+<script src="/assets/admin/mc-auth0.js?v=20261221-auth0"></script>
+<script src="/brand-portal/js/portal-auth.js?v=20261228-bp1"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asset library · GDG on Campus portal</title>
+<meta name="description" content="Browse, preview and download GDG on Campus logos, banners, headers and badges.">
+<link rel="icon" href="/brand-portal/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/brand-portal/css/portal.css">
+<link rel="stylesheet" href="/brand-portal/css/pages.css">
+</head>
+<body data-page="library">
+<div id="site-header"></div>
+<main>
+
+<div class="wrap page-head">
+  <p class="crumb"><a href="/brand-portal/">Home</a> / Asset library</p>
+  <h1>Asset library</h1>
+  <p class="lede">Every official file in one place. Filter, preview with the arrow keys, then download one file or the whole selection as a zip.</p>
+</div>
+<section class="wrap lib">
+  <aside class="filters panel" aria-label="Filters">
+    <h2 class="sr-only">Filters</h2>
+    <div id="filterBox"></div>
+    <button class="btn btn-sm btn-ghost" id="clearF" type="button">Clear filters</button>
+  </aside>
+  <div>
+    <div class="lib-bar"><div id="count" role="status" aria-live="polite"></div><a class="btn btn-primary" id="zipBtn" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 11l5 5 5-5"/><path d="M4 20h16"/></svg> Download zip</a></div>
+    <div id="grid" class="asset-grid"></div>
+    <div id="empty" class="panel pad" hidden><h3>Nothing matches those filters</h3><p class="muted" style="margin-top:6px">Clear a filter to see more files.</p></div>
+    <div id="errBox" class="panel pad tint-red" hidden></div>
+  </div>
+</section>
+
+</main>
+<div id="site-footer"></div>
+<script src="/brand-portal/js/modules.js"></script>
+<script src="/brand-portal/js/portal-shell.js"></script>
+<script src="/brand-portal/js/library.js"></script>
+</body>
+</html>

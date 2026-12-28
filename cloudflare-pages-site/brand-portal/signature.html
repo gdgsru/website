@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<script src="/assets/js/vendor/supabase.js?v=20261221-p2"></script>
+<script src="/config.js?v=20261221-auth0cfg"></script>
+<script src="/assets/admin/mc-auth0.js?v=20261221-auth0"></script>
+<script src="/brand-portal/js/portal-auth.js?v=20261228-bp1"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Email signature · GDG on Campus portal</title>
+<meta name="description" content="Create a GDG on Campus email signature.">
+<link rel="icon" href="/brand-portal/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/brand-portal/css/portal.css">
+<link rel="stylesheet" href="/brand-portal/css/pages.css">
+</head>
+<body data-page="signature">
+<div id="site-header"></div>
+<main>
+
+<div class="wrap page-head">
+  <p class="crumb"><a href="/brand-portal/">Home</a> / Email signature</p>
+  <h1>Email signature</h1>
+  <p class="lede">Fill in your details. The signature uses your correct title, the group name and #GDGOnCampus. Copy it and paste it into your email settings.</p>
+</div>
+<section class="wrap sig">
+  <form class="panel pad" id="sigForm" autocomplete="off" onsubmit="return false">
+    <div class="field"><label for="name">Full name</label><input id="name" name="name" type="text" maxlength="80" placeholder="Priya Sharma"></div>
+    <div class="field"><label for="role">Role</label><select id="role" name="role"><option value="organizer">GDG on Campus Organizer</option><option value="member">GDG on Campus Member</option><option value="speaker">GDG on Campus Speaker</option><option value="custom">Other title…</option></select></div>
+    <div class="field" id="customWrap" hidden><label for="customRole">Your title</label><input id="customRole" name="customRole" type="text" maxlength="60" placeholder="Web Lead"><span class="hint">“, GDG on Campus” is added for you.</span></div>
+    <div class="field"><label for="campus">Campus name</label><input id="campus" name="campus" type="text" maxlength="80" placeholder="JNTU Hyderabad"></div>
+    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" maxlength="120" placeholder="you@college.edu"></div>
+    <div class="field"><label for="phone">Phone (optional)</label><input id="phone" name="phone" type="text" maxlength="30"></div>
+    <div class="field"><label for="website">Website (optional)</label><input id="website" name="website" type="text" maxlength="200" placeholder="gdg.community.dev/your-chapter"></div>
+    <div class="field"><label for="linkedin">LinkedIn (optional)</label><input id="linkedin" name="linkedin" type="text" maxlength="200"></div>
+    <div class="field"><label for="logoUrl">Logo image address (optional)</label><input id="logoUrl" name="logoUrl" type="text" maxlength="300" placeholder="https://…/logo.png"><span class="hint">Email apps load images from the web, so this must be a public address. Upload a logo from the library to your site or Drive first.</span></div>
+    <div class="field"><label for="accent">Accent colors</label><select id="accent" name="accent"><option value="multi">Four Google colors</option><option value="blue">Blue</option><option value="green">Green</option><option value="yellow">Yellow</option><option value="red">Red</option></select></div>
+  </form>
+  <div>
+    <div class="panel pad"><h2 style="font-size:1.1rem;margin-bottom:12px">Preview</h2>
+      <div class="sig-preview" id="sigPreview" aria-live="polite"></div>
+      <div id="sigWarn" class="warn" hidden></div>
+      <div class="row-gap" style="margin-top:16px">
+        <button class="btn btn-primary" id="copyRich" type="button">Copy signature</button>
+        <button class="btn" id="copyHtml" type="button">Copy HTML</button>
+        <button class="btn" id="dlHtml" type="button">Download .html</button>
+        <a class="btn" id="docx" href="#docx" data-bp-docx="assets/brand/documents/GDG-Campus-EmailSignature.docx" download>Official .docx template</a>
+      </div></div>
+    <div class="panel pad tint-yellow" style="margin-top:16px"><h3>How to add it</h3>
+      <ol class="steps"><li><strong>Gmail:</strong> Settings, See all settings, General, Signature, create new, paste.</li><li><strong>Outlook:</strong> Settings, Accounts, Signatures, new signature, paste.</li><li>If the formatting is lost, use <em>Copy HTML</em> and paste into an HTML signature field, or use the official .docx template.</li></ol></div>
+  </div>
+</section>
+
+</main>
+<div id="site-footer"></div>
+<script src="/brand-portal/js/modules.js"></script>
+<script src="/brand-portal/js/portal-shell.js"></script>
+<script src="/brand-portal/js/naming-lib.js"></script><script src="/brand-portal/js/signature-lib.js"></script><script src="/brand-portal/js/signature.js"></script>
+<script>document.addEventListener('click',async function(e){var a=e.target.closest('[data-bp-docx]');if(!a)return;e.preventDefault();try{var u=await window.GDGBrandPortal.signUrl(a.dataset.bpDocx);if(u)window.open(u,'_blank','noopener');}catch(err){alert('Could not fetch template.');}});</script>
+</body>
+</html>
