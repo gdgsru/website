@@ -24,13 +24,14 @@ flowchart TD
         CDN --> Cert["Certificates (/certificates/ & /verify/)"]
         CDN --> LB["Leaderboard (/leaderboard/)"]
         CDN --> Hunt["Easter Eggs & Wheel (/easter-eggs/, /wheel/)"]
+        CDN --> Portals["Private Studios (/studio/, /brand-portal/, /id-portal/)"]
     end
 
     subgraph Auth & Backend
         Auth0["Auth0 Tenant (PKCE + Post-Login role claim)"]
-        DB[("Supabase PostgreSQL 15 + RLS")]
-        Storage["Storage Buckets (site-assets, resource-files, certificate-templates)"]
-        Edge["Edge Functions (claim-certificate, fetch-blog-metadata, purge-expired-certificate-data)"]
+        DB[("Supabase PostgreSQL 17 + RLS")]
+        Storage["Storage Buckets (3 public, 3 private RBAC-gated)"]
+        Edge["Edge Functions (claim-certificate v11, fetch-blog-metadata v5, purge-expired-certificate-data v1)"]
     end
 
     Home & Events & Projects & Team & Blog & Perks & Members & LB -->|"Public SELECT (views & RPCs)"| DB
@@ -185,18 +186,22 @@ erDiagram
    - Because Auth0 `sub` values are text (e.g. `google-oauth2|...`) rather than UUIDs, **all SQL triggers, policies, and RPCs use `public.safe_auth_uid()`** instead of raw `auth.uid()` (migration `20261221170000_fix_auth0_uuid_triggers.sql`).
 2. **Whitelist & Granular RBAC:**
    - Access is restricted to emails present in `public.admin_whitelist_emails` and linked in `public.admin_users`.
-   - Per-section permissions are enforced by `public.has_perm('<section>')`, `public.is_owner()`, and `public.is_admin()`.
+   - Per-section permissions are enforced by `public.has_perm('<section>')` (fail-closed on null/blank) and `public.is_owner()`; `private.is_admin()` delegates to `public.is_admin()`.
+   - Shared `assets/shared/gdg-auth-core.js` (`GDGAuthCore`) gates `/admin/`, `/studio/`, `/brand-portal/`, and `/id-portal/` (with `site_settings.studio_tools` feature flags).
    - **Never call admin check functions in `anon` read policies.**
+   - **Storage Buckets (6 total):** Public `site-assets` (5 MB), `event-banners` (2 MB), `resource-files` (50 MB); Private `certificate-logos` (1 MB, `has_perm('certificates')`), `brand-portal-assets` (50 MB, `brand_portal` / `brand_portal_manage`), `id-card-assets` (15 MB, `id_studio`).
 3. **Public Views (Allowlisted Columns/Keys Only):**
-   - `public_site_settings`: Strictly allowlists public keys (`social_links`, `contact_email`, `secondary_contact_email`, `community_intro`, `homepage_copy`, `brand_logo_url`, `announcement_bar`, `event_categories`, `member_profile_overrides`, `page_visibility`, `leaderboard_enabled`, `home_tracks`, `events_placeholder`, `team_page`, `home_blog_series`). Private keys like `member_badge_passcodes` are **never** exposed.
+   - `public_site_settings`: Strictly allowlists public keys (`social_links`, `contact_email`, `secondary_contact_email`, `community_intro`, `homepage_copy`, `brand_logo_url`, `announcement_bar`, `event_categories`, `member_profile_overrides`, `page_visibility`, `leaderboard_enabled`, `home_tracks`, `events_placeholder`, `team_page`, `home_blog_series`, `studio_tools`). Private keys like `member_badge_passcodes` are **never** exposed.
    - `public_event_list`, `public_projects`, `public_team_list`, `public_blog_series`, `public_blog_list`, `public_resource_list` (includes `review_status`, `last_verified_at`, `updated_at`), `public_certificate_verification`.
+   - `public.id_cards` backs `/id-portal/` (`id_studio` RBAC, locked permanent GDG on Campus SR University branding).
+   - `private.certificate_secret` has RLS enabled with no public policies.
    - Easter Egg Wheel uses `get_easter_egg_wheel_numbers()` RPC instead of exposing `easter_egg_participants` rows/PII.
 
 ---
 
 ## 4. Shared Frontend Architecture
 
-- **CSS Deduplication:** Common styles live in `assets/css/site-base.css` (`435.4 KB`, precached by `sw.js`), followed by trimmed `page-*.css` files, `site-nav.css` (unified `1280px` fluid grid, full-bleed `.page-intro` bands, button/pill tokens, hybrid `.bs-spot` series cards), and `custom-select.css`.
+- **CSS Deduplication:** Common styles live in `assets/css/site-base.css` (precached by `sw.js` `gdg-sru-v133`, `55` core shells / `2.74 MB`; excludes `/admin/`, `/studio/`, `/brand-portal/`, `/id-portal/`, `/api/`), followed by trimmed `page-*.css` files, `site-nav.css` (unified `1280px` fluid grid, full-bleed `.page-intro` bands, button/pill tokens, hybrid `.bs-spot` series cards), and `custom-select.css`.
 - **Card Systems (`assets/js/card-system.js`):**
   - `GDG16.perk()` — interactive **Spotlight card** used on `/resources/` (Free Resources & Library), `/projects/`, and Event Outcome linked builds.
   - Hybrid `.bs-spot` series card (`config-loader.js`) — geometric blog identity framed in a Spotlight beam stage, synced across `/` and `/blog/`.

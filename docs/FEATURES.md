@@ -8,7 +8,9 @@ Full list of features across the public website, interactive systems, **Mission 
 > - **Mission Control 3-Column Editorial Console (`/admin/`):** Light/Dark workstation with lazy-loaded preview CSS, Auth0 Third-Party Auth (PKCE + whitelist + per-section RBAC via `has_perm()`/`is_owner()` + `safe_auth_uid()` triggers), and simplified login for organizers & team members.
 > - **3-Toggle Public Visibility Manager (`#/pages`):** Independent **Public**, **Nav Bar**, and **Menu** toggles per page (`site_settings.page_visibility`), live nav/drawer syncing, and `<meta name="robots" content="noindex,nofollow">` on hidden pages.
 > - **Merged Blog Manager + Home Series Selector (`#/blog` & `#/blog-series`):** Single sidebar **Blog** tab with **Posts | Series** subtabs, live counts, and **`+ Show on Home` / `✓ On Home`** toggles synced to `site_settings.home_blog_series`.
-> - **Unified Design & Card Systems:** `1280px` fluid grid with full-bleed `.page-intro` bands, flat editorial buttons/chips, site-wide `custom-select` dropdowns, **Spotlight cards (`GDG16.perk`)** on `/resources/`, `/projects/`, and Event Outcomes, **hybrid Blog Series cards (`.bs-spot`)** on `/` and `/blog/`, 3-across Leadership grid on `/team/`, and shared `site-base.css` (`435.4 KB`, precached by `sw.js` `gdg-sru-v92`).
+> - **Unified Design & Card Systems:** `1280px` fluid grid with full-bleed `.page-intro` bands, flat editorial buttons/chips, site-wide `custom-select` dropdowns, **Spotlight cards (`GDG16.perk`)** on `/resources/`, `/projects/`, and Event Outcomes, **hybrid Blog Series cards (`.bs-spot`)** on `/` and `/blog/`, 3-across Leadership grid on `/team/`, and shared `site-base.css` (precached by `sw.js` `gdg-sru-v133`, `55` core shells / `2.74 MB`).
+> - **Private Design Studio & Creative Portals:** Unified `GDGAuthCore`-gated `/studio/`, `/brand-portal/` (9 tools, private `brand-portal-assets` bucket), and `/id-portal/` (CR80 ID cards backed by `public.id_cards` + `id-card-assets` with locked permanent branding).
+> - **Native Markdown Blog Reader:** `/post.html?slug=...` (`/blog/read/:slug`).
 > - **Restored Member Profiles (`/members/` & `/u/:handle`):** Controlled live via Page Visibility.
 
 ---
@@ -101,7 +103,7 @@ Full list of features across the public website, interactive systems, **Mission 
   - Validates certificate authenticity via `verify_certificate(p_code)` RPC
   - Displays verified recipient/event credential status and receipt metadata
 - **Automated Data Retention & Cleanup**
-  - Scheduled purge logic via `purge_expired_certificate_data()` SQL RPC + `purge-expired-certificate-data` Edge Function (deletes expired attendance rows and removes orphaned files from the `certificate-logos` storage bucket; *Edge Function present in repo, pending live deploy*)
+  - Scheduled purge logic via `purge_expired_certificate_data()` SQL RPC + `purge-expired-certificate-data` Edge Function (**v1 live**, `POST`-only with constant-time `x-cron-secret`; configure `CRON_SECRET` secret before scheduling)
 
 ---
 
@@ -290,15 +292,15 @@ Secured by **Supabase Auth + `admin_users` allowlist + PostgreSQL RLS** (client 
 - **Core tables (via migrations)**: `events`, `event_registrations`, `team_members`, `team_departments`, `blog_entries`, `blog_series`, `resources`, `site_settings`, `admin_users`, `attendance_records`, `certificate_global_settings`, `event_certificates`, `event_partners`, `credential_receipts`, `claim_attempts`, `cert_audit_log`, `leaderboard_periods`, `point_rules`, `sponsored_leaderboards`, `community_points`, `easter_egg_participants`, `easter_egg_prizes`, `easter_egg_settings`, `easter_egg_wheel_state`, `member_profiles`
 - **Public Views (`security_invoker = true`)**: `public_event_list`, `public_site_settings`, `public_main_leaderboard`, `easter_egg_wheel_numbers`
 - **Key RPC Functions**: `register_for_event`, `get_event_registration_counts`, `admin_check_in_registration`, `sync_registrations_to_attendance`, `claim_certificate`, `list_certificate_events`, `verify_certificate`, `import_attendance_roster`, `purge_expired_certificate_data`, `easter_egg_wheel_stop`, `easter_egg_wheel_redraw`, `easter_egg_wheel_reset`, `get_member_stats`, `admin_member_overview`, `admin_set_member_hidden`, `admin_update_member_profile`, `admin_delete_member_profile`
-- **Storage Buckets**: `certificate-logos` (and event/team media assets bucket configured via migration `20261024180000`)
-- **Edge Functions (`supabase/functions/`)**:
-  - `claim-certificate` — Certificate claim handling
-  - `fetch-blog-metadata` — Safe size-limited HTML metadata scraper (with entity decoding & HTTPS URL validation)
-  - `purge-expired-certificate-data` — Cron-secret protected cleanup of expired certificate rows & storage objects *(present in repo, not yet deployed live)*
+- **Storage Buckets (6 total, migration-managed)**: Public `site-assets` (5 MB), `event-banners` (2 MB), `resource-files` (50 MB); Private `certificate-logos` (1 MB, `has_perm('certificates')`), `brand-portal-assets` (50 MB, `brand_portal` / `brand_portal_manage`), `id-card-assets` (15 MB, `id_studio`)
+- **Edge Functions (`supabase/functions/`, all 3 live)**:
+  - `claim-certificate` (**v11**) — Strict exact-origin CORS + rate-limited attendance-based certificate claim handling
+  - `fetch-blog-metadata` (**v5**) — Caller-JWT `has_perm('blog')` (Auth0 + Supabase compatible), safe size-limited HTML metadata scraper
+  - `purge-expired-certificate-data` (**v1**) — `POST`-only, constant-time `x-cron-secret` protected cleanup of expired certificate rows & storage objects
 - **SQL Bootstrap & Sample Scripts**: `full-setup.sql`, `sample-event-setup.sql`, `sync-public-site-data.sql`, `run-in-sql-editor.sql`
 
 ### CI & Repository Tooling (`.github/workflows/ci.yml`, `scripts/`)
-- **GitHub Actions CI**: Automated JS syntax checks, broken-link checks, security attribute checks, and asset cache-version consistency checks
+- **GitHub Actions CI**: Automated JS syntax checks (`cloudflare-pages-site`, `worker.js`, `scripts/cache-bust.js`), Python `py_compile` checks (`scripts/*.py`), broken-link checks, security attribute checks, `sw.js` `CORE_SHELLS` existence check, and `?v=` asset version consistency checks across public and portal directories.
 - **Key Scripts**:
   - `scripts/cache-bust.js` — Consistent `?v=...` cache-busting across HTML files
   - `scripts/build-profiles.py` — Member profile JSON generator pipeline

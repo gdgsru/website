@@ -22,8 +22,8 @@ flowchart TD
         Auth["Auth + admin_users Allowlist"]
         DB[("PostgreSQL + RLS + Views + RPCs")]
         RT["Realtime WebSockets"]
-        Store["Storage Buckets (certificate-logos, media)"]
-        Fn["Edge Functions"]
+        Store["Storage Buckets (3 public, 3 private RBAC-gated)"]
+        Fn["Edge Functions (claim-certificate v11, fetch-blog-metadata v5, purge-expired-certificate-data v1)"]
     end
 
     App -->|"Public SELECT (anon key)"| DB
@@ -52,12 +52,13 @@ flowchart TD
 | **Page/Nav/Menu Visibility** (`mc-settings.js`) | All public pages, `#hd`, `#mo` | `site_settings.page_visibility` → `public_site_settings` → `page-visibility-guard.js` & `config-loader.js` |
 | **Blog Series Home Sync** (`mc-content.js`) | Homepage `#home-blogs` & `/blog/` | `site_settings.home_blog_series` → `public_site_settings` → `renderSeriesCard()` (`.bs-spot` hybrid cards) |
 | **Project Showcase** (`projects.js`) | `/projects/` & Event Outcomes | `public_projects` → `GDG16.perk()` Spotlight cards |
-| **Shared CSS Shell** (`site-base.css`) | All 17 public pages + MC Studio | 2,192 common rules precached by `sw.js` (`gdg-sru-v92`); lazy-loaded in `/admin/` Studio only |
+| **Shared CSS Shell** (`site-base.css`) | All 17 public pages + MC Studio | Precached by `sw.js` (`gdg-sru-v133`, 55 shells / `2.74 MB`; excludes `/admin/`, `/studio/`, `/brand-portal/`, `/id-portal/`, `/api/`) |
+| **Creative Portals** (`gdg-auth-core.js`) | `/studio/`, `/brand-portal/`, `/id-portal/` | Unified `GDGAuthCore` gate + `site_settings.studio_tools` + private `brand-portal-assets` / `id-card-assets` buckets + `public.id_cards` |
 | **Attendance & Live QR Scanner** (`certificates-admin.js`) | Certificates Claim Portal & Email Dispatch | `import_attendance_roster` RPC + `attendance_records` + Mail-Merge CSV / BCC list |
 | **Certificate Studio** (`certificates-admin.js`) | `/certificates/`, Storage | `event_certificates`, `event_partners`, `certificate_global_settings`, `certificate-logos` bucket, `GDGCert` engine |
 | **Certificate Claim** (`config-loader.js` + `cert-engine.js`) | `/verify/`, Retention Purge | `claim-certificate` Edge Function (fallback `claim_certificate` RPC) → `credential_receipts` + `claim_attempts` |
 | **Certificate Verification** (`/verify/`) | Social Previews (`worker.js`) | `verify_certificate(p_code)` RPC + `/api/og/cert` SVG card + bot meta injection |
-| **Certificate Auto-Purge** (`purge-expired-certificate-data`) | Attendance DB + Storage | `purge_expired_certificate_data()` RPC → deletes expired rows & removes files from `certificate-logos` *(pending live deploy)* |
+| **Certificate Auto-Purge** (`purge-expired-certificate-data`) | Attendance DB + Storage | `POST`-only with constant-time `x-cron-secret` (live at **v1**; configure `CRON_SECRET` secret before scheduling) |
 | **Blog Posts Studio** (`mc-content.js`) | `/blog/`, Blog Series | `fetch-blog-metadata` Edge Function → `blog_entries` / `blog_series` → `GDG16` cards |
 | **Team Manager** (`mc-team.js`) | `/team/`, Live Card Preview | `team-card-preview.html` iframe (`postMessage`) + WebP cropper upload → Storage → `team_members` |
 | **Easter Egg Hunt Console** (`mc-easter.js`) | `/wheel/` Live Prize Wheel | `easter_egg_wheel_state` + `easter_egg_wheel_stop` / `redraw` / `reset` RPCs + Supabase Realtime channels |
@@ -200,11 +201,12 @@ flowchart LR
 
 ## 4. Security & Data-Isolation Boundaries
 
-- **Admin Auth Boundary:** Every write RPC and admin table mutation checks `auth.uid()` against `public.admin_users` (`is_admin()` / `is_org_admin()`). The Mission Control UI is never a security boundary.
+- **Admin Auth Boundary:** Every write RPC and admin table mutation checks exact `public.has_perm('<section>')` (fail-closed) or `public.is_owner()`, using `public.safe_auth_uid()` for Auth0 compatibility. The Mission Control UI is never a security boundary.
+- **Certificate RPC Lineage:** Live `claim_certificate`, `list_certificate_events`, and `verify_certificate` run the `20261024100000` attendance-based deterministic ID definitions (not the earlier `20261023130000` `event_certificates`/`credential_receipts` variant).
 - **Public View Boundary:** Anonymous visitors read only whitelisted `security_invoker = true` views (`public_event_list`, `public_site_settings`, `public_main_leaderboard`, `easter_egg_wheel_numbers`) or constrained `SECURITY DEFINER` RPCs (`register_for_event`, `verify_certificate`, `get_event_registration_counts`, `get_member_stats`).
 - **CSP & Framing Boundary (`_headers`):** Default `frame-src 'none'` and `X-Frame-Options: DENY` globally; relaxed strictly to `frame-src 'self' blob: data:` on `/certificates/`, `/verify/`, `/admin/`, and `/mission-control.html` for certificate preview iframes and `/team-card-preview.html` (`SAMEORIGIN`).
 - **PII Protection:** Student emails on the leaderboard are hashed; attendance records are private to admins and purged post-event by retention logic; `config.js` holds only the public Supabase anon key.
 - **Known Pending / Unwired Links:**
-  - `send-certificate-emails` Edge Function is referenced by `certificates-admin.js` (line 702) but not yet in the repo — cleanly falls back to **Copy BCC Email List** and **Export Mail-Merge CSV**.
-  - `purge-expired-certificate-data` Edge Function exists in `supabase/functions/` but is not yet deployed live.
-  - `/members/`, `/u/*`, `/profile`, and `/directory` are built and wired end-to-end, temporarily `302`-redirected to `/` in `_redirects` until post-launch.
+  - `send-certificate-emails` Edge Function is referenced by `certificates-admin.js` but not yet in the repo — cleanly falls back to **Copy BCC Email List** and **Export Mail-Merge CSV**.
+  - `purge-expired-certificate-data` is live at **v1** (`verify_jwt: false`, `POST` + constant-time `x-cron-secret`); set `CRON_SECRET` in Supabase Edge Function Secrets before scheduling.
+  - `/admin/` signatory/logo uploads currently stay in `site-assets` (`H-18`) until `claim-certificate` signs private `certificate-logos` URLs.
