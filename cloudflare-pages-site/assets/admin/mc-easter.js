@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const MC = window.MC;
-  const sb = MC.sb;
+  const getSb = () => MC.sb;
   const { $, $$, esc, icon, setWorkspace, audit, toast, confirmDialog, withSaving, authErrorText, istToIso, isoToIst, when } = MC;
 
   const WHEEL_MIN = 1;
@@ -47,10 +47,10 @@
   /* ---------- data ---------- */
   async function load() {
     const [settings, prizes, people, wheel] = await Promise.all([
-      sb.from('easter_egg_settings').select('*').eq('id', 1).maybeSingle(),
-      sb.from('easter_egg_prizes').select('*').order('position').order('created_at'),
-      sb.from('easter_egg_participants').select('*').order('hunt_points', { ascending: false }).order('full_name'),
-      sb.from('easter_egg_wheel_state').select('*').eq('id', 1).maybeSingle()
+      getSb().from('easter_egg_settings').select('*').eq('id', 1).maybeSingle(),
+      getSb().from('easter_egg_prizes').select('*').order('position').order('created_at'),
+      getSb().from('easter_egg_participants').select('*').order('hunt_points', { ascending: false }).order('full_name'),
+      getSb().from('easter_egg_wheel_state').select('*').eq('id', 1).maybeSingle()
     ]);
     const err = settings.error || prizes.error || people.error || wheel.error;
     if (err) throw err;
@@ -270,12 +270,12 @@
     }, 30000);
   }
   function subscribe() {
-    if (channel) { try { sb.removeChannel(channel); } catch (_) { /* ignore */ } channel = null; }
+    if (channel) { try { getSb().removeChannel(channel); } catch (_) { /* ignore */ } channel = null; }
     try {
-      channel = sb.channel('mc-easter-wheel')
+      channel = getSb().channel('mc-easter-wheel')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'easter_egg_wheel_state' }, async () => {
           if (!$('#ee-pane-console')) return;
-          const r = await sb.from('easter_egg_wheel_state').select('*').eq('id', 1).maybeSingle();
+          const r = await getSb().from('easter_egg_wheel_state').select('*').eq('id', 1).maybeSingle();
           if (!r.error && r.data) { S.wheel = r.data; refreshWheelCard(); }
         }).subscribe();
     } catch (_) { /* realtime is optional */ }
@@ -293,7 +293,7 @@
     $('#ee-wheel-start')?.addEventListener('click', async (e) => {
       e.currentTarget.disabled = true;
       const now = new Date().toISOString();
-      await wheelCall('Start spin', () => sb.from('easter_egg_wheel_state').update({
+      await wheelCall('Start spin', () => getSb().from('easter_egg_wheel_state').update({
         status: 'rolling', started_at: now, winner_number: null, winner_prize_id: null, winner_prize_title: null, updated_at: now
       }).eq('id', 1).eq('status', 'idle'), 'Spin started. Press Stop when you are ready.');
     });
@@ -302,21 +302,21 @@
       const next = S.prizes.filter((p) => p.status === 'available').sort((a, b) => a.position - b.position)[0];
       if (!(await confirmDialog({ title: 'Stop the wheel and pick the winner?', body: `The server will pick a winning number now${next ? ` for "${next.title}"` : ''}. You can undo it afterwards with "Winner absent, redraw".`, confirm: 'Stop and pick' }))) return;
       btn.disabled = true;
-      await wheelCall('Stop spin', () => sb.rpc('easter_egg_wheel_stop'), (r) => { const row = rpcRow(r); return row ? `Winner: #${row.winner_number} · ${row.prize_title}` : 'Winner picked.'; });
+      await wheelCall('Stop spin', () => getSb().rpc('easter_egg_wheel_stop'), (r) => { const row = rpcRow(r); return row ? `Winner: #${row.winner_number} · ${row.prize_title}` : 'Winner picked.'; });
     });
     $('#ee-wheel-redraw')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
       const w = S.wheel;
       if (!(await confirmDialog({ title: `Release #${w.winner_number}?`, body: `Use this only if the winner is not in the room. They go back into the draw and "${w.winner_prize_title || 'the prize'}" becomes available again.`, confirm: 'Release winner', danger: true }))) return;
       btn.disabled = true;
-      await wheelCall('Redraw', () => sb.rpc('easter_egg_wheel_redraw'), (r) => { const row = rpcRow(r); return row ? `Released #${row.released_number}. Start another spin.` : 'Winner released.'; });
+      await wheelCall('Redraw', () => getSb().rpc('easter_egg_wheel_redraw'), (r) => { const row = rpcRow(r); return row ? `Released #${row.released_number}. Start another spin.` : 'Winner released.'; });
     });
     $('#ee-wheel-reset')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
       const rolling = S.wheel.status === 'rolling';
       if (!(await confirmDialog({ title: 'Reset the wheel?', body: rolling ? 'This cancels the spin in progress. No winner is picked.' : 'The projector goes back to its ready screen. Past winners stay removed from the draw.', confirm: 'Reset', danger: rolling }))) return;
       btn.disabled = true;
-      await wheelCall('Reset wheel', () => sb.rpc('easter_egg_wheel_reset'), 'Wheel reset.');
+      await wheelCall('Reset wheel', () => getSb().rpc('easter_egg_wheel_reset'), 'Wheel reset.');
     });
   }
 
@@ -348,7 +348,7 @@
       if (!rows.length) return flash(`The top ${TOP_N} are already on the wheel.`);
       if (rows.some((r) => !r.wheel_number)) return flash('All wheel numbers are in use.', true);
       if (!(await confirmDialog({ title: `Put ${rows.length} player${rows.length === 1 ? '' : 's'} on the wheel?`, body: `${rows.map((r) => r.full_name).join(', ')} will become wheel entrants with random numbers where they have none.`, confirm: 'Mark as entrants' }))) return;
-      const r = await sb.from('easter_egg_participants').upsert(rows, { onConflict: 'id' });
+      const r = await getSb().from('easter_egg_participants').upsert(rows, { onConflict: 'id' });
       if (r.error) return flash(`Could not save: ${authErrorText(r.error)}`, true);
       await audit('update', 'easter_egg_participants', `top ${TOP_N} entrants`);
       reload(`${rows.length} player${rows.length === 1 ? '' : 's'} added to the wheel.`);
@@ -390,8 +390,8 @@
           if (n !== null && usedNumbers(self).has(n)) return flash(`Wheel number ${n} belongs to someone else.`, true);
           const row = { roll_number: roll, full_name: name, hunt_points: points, wheel_entrant: isEntrant, wheel_number: n, updated_at: new Date().toISOString() };
           const r = editing
-            ? await sb.from('easter_egg_participants').update(row).eq('id', editing)
-            : await sb.from('easter_egg_participants').upsert(row, { onConflict: 'roll_number' });
+            ? await getSb().from('easter_egg_participants').update(row).eq('id', editing)
+            : await getSb().from('easter_egg_participants').upsert(row, { onConflict: 'roll_number' });
           if (r.error) return flash(/duplicate|unique/i.test(r.error.message || '') ? 'That roll number or wheel number is already in use.' : `Could not save: ${authErrorText(r.error)}`, true);
           await audit(editing ? 'update' : 'upsert', 'easter_egg_participants', name);
           await reload(`Saved ${name}.`);
@@ -422,7 +422,7 @@
         if (!rows.length) { note.textContent = 'Nothing to import.'; return; }
         const clash = rows.filter((r) => S.people.some((p) => p.roll_number === r.roll_number)).length;
         if (!(await confirmDialog({ title: `Import ${rows.length} player${rows.length === 1 ? '' : 's'}?`, body: clash ? `${clash} already exist and will have their name and points replaced. Wheel entries are kept.` : 'They will be added to the leaderboard.', confirm: 'Import' }))) return;
-        const r = await sb.from('easter_egg_participants').upsert(rows, { onConflict: 'roll_number' });
+        const r = await getSb().from('easter_egg_participants').upsert(rows, { onConflict: 'roll_number' });
         if (r.error) return flash(`Could not import: ${authErrorText(r.error)}`, true);
         await audit('import', 'easter_egg_participants', `${rows.length} players`);
         await reload(`Imported ${rows.length} player${rows.length === 1 ? '' : 's'}.`);
@@ -438,7 +438,7 @@
         const title = form.title.value.trim(), position = Number(form.position.value);
         if (!title) return flash('Enter the prize name.', true);
         if (!Number.isInteger(position) || position < 1 || position > 99) return flash('Order must be 1–99.', true);
-        const r = await sb.from('easter_egg_prizes').insert({ title, position });
+        const r = await getSb().from('easter_egg_prizes').insert({ title, position });
         if (r.error) return flash(`Could not add prize: ${authErrorText(r.error)}`, true);
         await audit('create', 'easter_egg_prizes', title);
         await reload(`Prize added: ${title}`);
@@ -447,7 +447,7 @@
     $$('[data-ee-prize-del]').forEach((b) => b.addEventListener('click', async () => {
       const p = S.prizes.find((x) => x.id === b.dataset.eePrizeDel); if (!p || p.status === 'won') return;
       if (!(await confirmDialog({ title: `Delete "${p.title}"?`, body: 'This cannot be undone.', confirm: 'Delete', danger: true }))) return;
-      const r = await sb.from('easter_egg_prizes').delete().eq('id', p.id);
+      const r = await getSb().from('easter_egg_prizes').delete().eq('id', p.id);
       if (r.error) return flash(authErrorText(r.error), true);
       await audit('delete', 'easter_egg_prizes', p.title); await reload('Prize deleted.');
     }));
@@ -455,7 +455,7 @@
       const p = S.prizes.find((x) => x.id === b.dataset.eePrizeEdit); if (!p) return;
       const title = (window.prompt('Prize name', p.title) || '').trim();
       if (!title || title === p.title) return;
-      const r = await sb.from('easter_egg_prizes').update({ title: title.slice(0, 120) }).eq('id', p.id);
+      const r = await getSb().from('easter_egg_prizes').update({ title: title.slice(0, 120) }).eq('id', p.id);
       if (r.error) return flash(authErrorText(r.error), true);
       await audit('update', 'easter_egg_prizes', title); await reload('Prize renamed.');
     }));
@@ -474,7 +474,7 @@
           updated_at: new Date().toISOString()
         };
         if (payload.countdown_enabled && !payload.countdown_ends_at) return flash('Set an end time before showing the countdown.', true);
-        const r = await sb.from('easter_egg_settings').upsert(payload);
+        const r = await getSb().from('easter_egg_settings').upsert(payload);
         if (r.error) return flash(`Could not save: ${authErrorText(r.error)}`, true);
         await audit('update', 'easter_egg_settings', 'rules and countdown');
         await reload('Rules and countdown saved. The Easter Egg page updates within two minutes.');
@@ -493,7 +493,7 @@
     $$('[data-ee-del]').forEach((b) => b.addEventListener('click', async () => {
       const p = S.people.find((x) => x.id === b.dataset.eeDel); if (!p) return;
       if (!(await confirmDialog({ title: `Delete ${p.full_name}?`, body: p.has_won ? 'This player already won a prize. Deleting them does not change the prize record.' : 'They are removed from the leaderboard and the wheel. This cannot be undone.', confirm: 'Delete', danger: true }))) return;
-      const r = await sb.from('easter_egg_participants').delete().eq('id', p.id);
+      const r = await getSb().from('easter_egg_participants').delete().eq('id', p.id);
       if (r.error) return flash(authErrorText(r.error), true);
       await audit('delete', 'easter_egg_participants', p.full_name); await reload(`Deleted ${p.full_name}.`);
     }));
@@ -502,7 +502,7 @@
       const next = Math.min(MAX_POINTS, Math.max(0, p.hunt_points + Number(b.dataset.eePts)));
       if (next === p.hunt_points) return;
       $$('[data-ee-pts]').forEach((x) => { x.disabled = true; });
-      const r = await sb.from('easter_egg_participants').update({ hunt_points: next, updated_at: new Date().toISOString() }).eq('id', p.id);
+      const r = await getSb().from('easter_egg_participants').update({ hunt_points: next, updated_at: new Date().toISOString() }).eq('id', p.id);
       if (r.error) { flash(authErrorText(r.error), true); } else { p.hunt_points = next; await audit('update', 'easter_egg_participants', `${p.full_name}: ${next} pts`); }
       const box = $('#ee-people'); if (box) { box.innerHTML = peopleListHtml(); bindPeople(); }
       refreshConsole();

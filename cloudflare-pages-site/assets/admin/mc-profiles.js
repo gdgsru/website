@@ -19,7 +19,7 @@
 (() => {
   'use strict';
   const MC = window.MC;
-  const sb = MC.sb;
+  const getSb = () => MC.sb;
   const { $, $$, esc, icon, setWorkspace, audit, toast, confirmDialog, authErrorText, drawer } = MC;
 
   const HANDLE_RE = /^[a-z0-9_-]{2,32}$/;
@@ -89,7 +89,7 @@
 
     let rulesRes = null;
     try {
-      rulesRes = await sb.from('point_rules').select('*').eq('enabled', true).order('sort_order');
+      rulesRes = await getSb().from('point_rules').select('*').eq('enabled', true).order('sort_order');
     } catch (_) {
       rulesRes = { data: [] };
     }
@@ -98,7 +98,7 @@
     // Fetch site_settings overrides
     cachedOverrides = {};
     try {
-      const { data: stRow } = await sb.from('site_settings').select('value').eq('key', 'member_profile_overrides').maybeSingle();
+      const { data: stRow } = await getSb().from('site_settings').select('value').eq('key', 'member_profile_overrides').maybeSingle();
       if (stRow && stRow.value && typeof stRow.value === 'object') {
         cachedOverrides = stRow.value;
       }
@@ -106,7 +106,7 @@
 
     let ov = null;
     try {
-      ov = await sb.rpc('admin_member_overview');
+      ov = await getSb().rpc('admin_member_overview');
     } catch (e) {
       ov = { error: e };
     }
@@ -1266,18 +1266,18 @@
         // 1. Save to Supabase site_settings under member_profile_overrides
         let cur = {};
         try {
-          const { data: stRow } = await sb.from('site_settings').select('value').eq('key', 'member_profile_overrides').maybeSingle();
+          const { data: stRow } = await getSb().from('site_settings').select('value').eq('key', 'member_profile_overrides').maybeSingle();
           if (stRow && stRow.value && typeof stRow.value === 'object') {
             cur = stRow.value;
           }
         } catch (_) {}
         cur[handle] = payload;
-        await sb.from('site_settings').upsert({ key: 'member_profile_overrides', value: cur });
+        await getSb().from('site_settings').upsert({ key: 'member_profile_overrides', value: cur });
         cachedOverrides[handle] = payload;
 
         // 2. Try Supabase RPC
         try {
-          await sb.rpc('admin_update_member_profile', {
+          await getSb().rpc('admin_update_member_profile', {
             p_handle: handle,
             p_name: payload.name,
             p_dept: payload.dept,
@@ -1296,7 +1296,7 @@
 
         // 3. Update hidden status in member_passes if RPC exists
         try {
-          await sb.rpc('admin_set_member_hidden', { p_handle: handle, p_hidden: payload.hidden });
+          await getSb().rpc('admin_set_member_hidden', { p_handle: handle, p_hidden: payload.hidden });
         } catch (_) {}
 
         await audit(isNew ? 'create' : 'update', 'member_profiles', `@${handle} (${name})`);
@@ -1323,16 +1323,16 @@
 
         try {
           try {
-            const { data: stRow } = await sb.from('site_settings').select('value').eq('key', 'member_profile_overrides').maybeSingle();
+            const { data: stRow } = await getSb().from('site_settings').select('value').eq('key', 'member_profile_overrides').maybeSingle();
             if (stRow && stRow.value && typeof stRow.value === 'object' && stRow.value[r.handle]) {
               delete stRow.value[r.handle];
-              await sb.from('site_settings').upsert({ key: 'member_profile_overrides', value: stRow.value });
+              await getSb().from('site_settings').upsert({ key: 'member_profile_overrides', value: stRow.value });
               delete cachedOverrides[r.handle];
             }
           } catch (_) {}
 
           try {
-            await sb.rpc('admin_delete_member_profile', { p_handle: r.handle });
+            await getSb().rpc('admin_delete_member_profile', { p_handle: r.handle });
           } catch (_) {}
 
           await audit('delete', 'member_profiles', `@${r.handle}`);
@@ -1358,7 +1358,7 @@
       const ref = $('#mp-award-ref', bodyEl).value.trim();
       const note = '';
 
-      const { data: period } = await sb.from('leaderboard_periods').select('id').eq('enabled', true).limit(1).maybeSingle();
+      const { data: period } = await getSb().from('leaderboard_periods').select('id').eq('enabled', true).limit(1).maybeSingle();
       if (!period || !period.id) {
         toast('No active leaderboard period found. Enable a period first in Leaderboard tab.', false);
         return;
@@ -1369,7 +1369,7 @@
         toast('Add a real email address to this member profile before awarding points.', false);
         return;
       }
-      const res = await sb.rpc('record_community_activity', {
+      const res = await getSb().rpc('record_community_activity', {
         p_period_id: period.id,
         p_student_name: r.name || r.handle,
         p_student_email: email,
@@ -1452,20 +1452,20 @@
     }
     if (kind === 'hide') {
       if (!(await confirmDialog({ title: `Hide ${who}’s pass?`, body: 'The public page will say the pass isn’t available, and their points and certificates stop being returned.', confirm: 'Hide pass', danger: true }))) return;
-      const res = await sb.rpc('admin_set_member_hidden', { p_handle: handle, p_hidden: true });
+      const res = await getSb().rpc('admin_set_member_hidden', { p_handle: handle, p_hidden: true });
       if (res.error) return toast(rpcHint(res.error), false);
       await audit('update', 'member_profiles', `hide @${handle}`);
       return reload(`${who}’s pass is hidden.`);
     }
     if (kind === 'unhide') {
-      const res = await sb.rpc('admin_set_member_hidden', { p_handle: handle, p_hidden: false });
+      const res = await getSb().rpc('admin_set_member_hidden', { p_handle: handle, p_hidden: false });
       if (res.error) return toast(rpcHint(res.error), false);
       await audit('update', 'member_profiles', `unhide @${handle}`);
       return reload(`${who}’s pass is visible again.`);
     }
     if (kind === 'remove') {
       if (!(await confirmDialog({ title: `Remove ${who} from the database?`, body: 'Their live stats stop working. Their static pass page stays online until you remove them from the sheet.', confirm: 'Remove', danger: true }))) return;
-      const res = await sb.rpc('admin_delete_member_profile', { p_handle: handle });
+      const res = await getSb().rpc('admin_delete_member_profile', { p_handle: handle });
       if (res.error) return toast(rpcHint(res.error), false);
       await audit('delete', 'member_profiles', `@${handle}`);
       return reload(`Removed @${handle} from the database.`);

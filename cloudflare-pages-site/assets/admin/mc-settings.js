@@ -3,16 +3,16 @@
 (() => {
   'use strict';
   const MC = window.MC;
-  const sb = MC.sb;
+  const getSb = () => MC.sb;
   const { $, $$, esc, safeUrl, slugify, normalizeEmail, textValue, when, formObject, setWorkspace, adminMessage, authErrorText, audit, upsertSetting, defaultSocials } = MC;
   const bindDeleteButtons = () => MC.bindDeleteButtons(document);
   async function adminLeaderboard() {
     const [periods, rules, boards, recentPoints, standings] = await Promise.all([
-      sb.from('leaderboard_periods').select('*').order('starts_on', { ascending: false }),
-      sb.from('point_rules').select('*').order('sort_order'),
-      sb.from('sponsored_leaderboards').select('*').order('sort_order'),
-      sb.from('community_points').select('id,student_name,activity_type,points,source_ref,note,created_at,period_id').order('created_at', { ascending: false }).limit(30),
-      sb.from('public_main_leaderboard').select('*').order('rank').limit(300)
+      getSb().from('leaderboard_periods').select('*').order('starts_on', { ascending: false }),
+      getSb().from('point_rules').select('*').order('sort_order'),
+      getSb().from('sponsored_leaderboards').select('*').order('sort_order'),
+      getSb().from('community_points').select('id,student_name,activity_type,points,source_ref,note,created_at,period_id').order('created_at', { ascending: false }).limit(30),
+      getSb().from('public_main_leaderboard').select('*').order('rank').limit(300)
     ]);
     if (periods.error || rules.error || boards.error) throw periods.error || rules.error || boards.error;
     const pointsList = (recentPoints && !recentPoints.error && recentPoints.data) || [];
@@ -145,9 +145,9 @@
       f.enabled = true;
       f.published = shouldPublish;
       if (shouldPublish) {
-        await sb.from('leaderboard_periods').update({ enabled: false }).eq('enabled', true).eq('published', true);
+        await getSb().from('leaderboard_periods').update({ enabled: false }).eq('enabled', true).eq('published', true);
       }
-      const r = await sb.from('leaderboard_periods').insert(f);
+      const r = await getSb().from('leaderboard_periods').insert(f);
       if (r.error) return adminMessage(authErrorText(r.error));
       await audit('create', 'leaderboard_periods', f.title);
       await adminLeaderboard();
@@ -157,7 +157,7 @@
     $('#activity-form').addEventListener('submit', async e => {
       e.preventDefault();
       const f = Object.fromEntries(new FormData(e.target));
-      const { data, error } = await sb.rpc('record_community_activity', {
+      const { data, error } = await getSb().rpc('record_community_activity', {
         p_period_id: f.period_id,
         p_student_name: f.student_name,
         p_student_email: normalizeEmail(f.student_email),
@@ -197,10 +197,10 @@
       const id = b.dataset.togglePeriod || b.dataset.id;
       const enable = b.dataset.enabled !== 'true';
       if (enable) {
-        const peer = await sb.from('leaderboard_periods').update({ enabled: false }).eq('enabled', true).neq('id', id);
+        const peer = await getSb().from('leaderboard_periods').update({ enabled: false }).eq('enabled', true).neq('id', id);
         if (peer.error) return adminMessage(authErrorText(peer.error));
       }
-      const r = await sb.from('leaderboard_periods').update({ enabled: enable }).eq('id', id);
+      const r = await getSb().from('leaderboard_periods').update({ enabled: enable }).eq('id', id);
       if (r.error) return adminMessage(authErrorText(r.error));
       await audit(enable ? 'enable_scoring' : 'pause_scoring', 'leaderboard_periods', id);
       await adminLeaderboard();
@@ -210,10 +210,10 @@
       const id = b.dataset.togglePeriodPublished || b.dataset.id;
       const publish = b.dataset.published !== 'true';
       if (publish && b.dataset.enabled === 'true') {
-        const peer = await sb.from('leaderboard_periods').update({ enabled: false }).eq('enabled', true).neq('id', id);
+        const peer = await getSb().from('leaderboard_periods').update({ enabled: false }).eq('enabled', true).neq('id', id);
         if (peer.error) return adminMessage(authErrorText(peer.error));
       }
-      const r = await sb.from('leaderboard_periods').update({ published: publish }).eq('id', id);
+      const r = await getSb().from('leaderboard_periods').update({ published: publish }).eq('id', id);
       if (r.error) return adminMessage(authErrorText(r.error));
       await audit(publish ? 'publish_period' : 'hide_period', 'leaderboard_periods', id);
       await adminLeaderboard();
@@ -228,7 +228,7 @@
       const enabled = confirm('Keep this activity rule enabled? Press Cancel to disable it.');
       const p = Number(points), m = Number(max);
       if (!Number.isInteger(p) || p < 1 || p > 10000 || !Number.isInteger(m) || m < 1) return adminMessage('Invalid points or maximum.');
-      const result = await sb.from('point_rules').update({ points: p, max_per_period: m, enabled }).eq('id', r.id);
+      const result = await getSb().from('point_rules').update({ points: p, max_per_period: m, enabled }).eq('id', r.id);
       if (result.error) return adminMessage(authErrorText(result.error));
       await adminLeaderboard();
     });
@@ -241,7 +241,7 @@
       delete f.id;
       f.enabled = sf.elements.enabled.checked;
       f.published = sf.elements.published.checked;
-      const r = id ? await sb.from('sponsored_leaderboards').update(f).eq('id', id) : await sb.from('sponsored_leaderboards').insert(f).select('id').single();
+      const r = id ? await getSb().from('sponsored_leaderboards').update(f).eq('id', id) : await getSb().from('sponsored_leaderboards').insert(f).select('id').single();
       if (r.error) return adminMessage(authErrorText(r.error));
       await adminLeaderboard();
       adminMessage('Sponsored leaderboard saved.', true);
@@ -254,7 +254,7 @@
       ['title', 'program_name', 'period_label'].forEach(k => sf.elements[k].value = board[k] || '');
       sf.elements.enabled.checked = board.enabled;
       sf.elements.published.checked = board.published;
-      const ent = await sb.from('sponsored_leaderboard_entries').select('*').eq('leaderboard_id', board.id).order('points', { ascending: false });
+      const ent = await getSb().from('sponsored_leaderboard_entries').select('*').eq('leaderboard_id', board.id).order('points', { ascending: false });
       const host = $('#sponsored-entries');
       host.innerHTML = `<h3>${esc(board.title)} · participants</h3><form class="admin-form" id="sponsored-entry-form"><input type="hidden" name="leaderboard_id" value="${board.id}"><label>Student name<input name="student_name" required></label><label>Total points<input name="points" type="number" min="0" required></label><button type="submit">Add / update participant</button></form>${(ent.data || []).map(x => `<div class="admin-list-row"><div><b>${esc(x.student_name)}</b><small>${x.points} points</small></div><div class="row-actions"><button type="button" data-edit-entry="${x.id}">Edit</button><button type="button" class="danger" data-delete="sponsored_leaderboard_entries" data-id="${x.id}" data-label="${esc(x.student_name)}">Delete</button></div></div>`).join('')}`;
       const ef = $('#sponsored-entry-form');
@@ -262,7 +262,7 @@
         ev.preventDefault();
         const d = formObject(ef);
         const found = (ent.data || []).find(x => x.student_name.toLowerCase() === d.student_name.toLowerCase());
-        const r = found ? await sb.from('sponsored_leaderboard_entries').update({ points: Number(d.points) }).eq('id', found.id) : await sb.from('sponsored_leaderboard_entries').insert({ leaderboard_id: d.leaderboard_id, student_name: d.student_name, points: Number(d.points) });
+        const r = found ? await getSb().from('sponsored_leaderboard_entries').update({ points: Number(d.points) }).eq('id', found.id) : await getSb().from('sponsored_leaderboard_entries').insert({ leaderboard_id: d.leaderboard_id, student_name: d.student_name, points: Number(d.points) });
         if (r.error) return adminMessage(authErrorText(r.error));
         await audit(found ? 'update' : 'create', 'sponsored_leaderboard_entries', d.student_name);
         await adminLeaderboard();
@@ -279,7 +279,7 @@
     bindDeleteButtons();
   }
   async function adminSettings() {
-    const settings=await sb.from('site_settings').select('*').order('key');
+    const settings=await getSb().from('site_settings').select('*').order('key');
     if(settings.error)throw settings.error;
     const values=Object.fromEntries((settings.data||[]).map(x=>[x.key,x.value]));
     const eventCats=(window.GDG_SITE_DEFAULTS||{}).normalizeCategories(Array.isArray(values.event_categories)&&values.event_categories.length?values.event_categories:(window.GDG_SITE_DEFAULTS||{}).eventCategories);
@@ -681,7 +681,7 @@
     };
     $('#clear-logo')?.addEventListener('click',async()=>{
       if(!confirm('Remove the custom logo and switch back to the lightweight built-in SVG mark (559 B)?'))return;
-      const r=await sb.from('site_settings').delete().eq('key','brand_logo_url');if(r.error)return adminMessage(authErrorText(r.error));
+      const r=await getSb().from('site_settings').delete().eq('key','brand_logo_url');if(r.error)return adminMessage(authErrorText(r.error));
       await audit('delete','site_settings','brand_logo_url');await adminSettings();adminMessage('Switched to lightweight built-in SVG logo.',true);
     });
     const backupBtn = $('#export-backup-btn');
@@ -693,16 +693,16 @@
         try {
           const safe = (p) => p.then((r) => (r.error ? { data: [], error: r.error.message } : { data: r.data || [] }), (e) => ({ data: [], error: String(e?.message || e) }));
           const [evs, regs, team, depts, series, blogs, projects, res, periods, sets] = await Promise.all([
-            safe(sb.from('events').select('*').order('created_at', { ascending: false })),
-            safe(sb.from('event_registrations').select('*').order('registered_at', { ascending: false })),
-            safe(sb.from('team_members').select('*').order('sort_order')),
-            safe(sb.from('team_departments').select('*').order('sort_order')),
-            safe(sb.from('blog_series').select('*').order('sort_order')),
-            safe(sb.from('blog_entries').select('*').order('created_at', { ascending: false })),
-            safe(sb.from('projects').select('*').order('sort_order')),
-            safe(sb.from('resources').select('*').order('created_at', { ascending: false })),
-            safe(sb.from('leaderboard_periods').select('*')),
-            safe(sb.from('site_settings').select('*'))
+            safe(getSb().from('events').select('*').order('created_at', { ascending: false })),
+            safe(getSb().from('event_registrations').select('*').order('registered_at', { ascending: false })),
+            safe(getSb().from('team_members').select('*').order('sort_order')),
+            safe(getSb().from('team_departments').select('*').order('sort_order')),
+            safe(getSb().from('blog_series').select('*').order('sort_order')),
+            safe(getSb().from('blog_entries').select('*').order('created_at', { ascending: false })),
+            safe(getSb().from('projects').select('*').order('sort_order')),
+            safe(getSb().from('resources').select('*').order('created_at', { ascending: false })),
+            safe(getSb().from('leaderboard_periods').select('*')),
+            safe(getSb().from('site_settings').select('*'))
           ]);
           const warnings = [
             ['events', evs], ['event_registrations', regs], ['team_members', team],
@@ -755,7 +755,7 @@
   async function adminBadges() {
     let stored = [];
     try {
-      const settings = await sb.from('site_settings').select('value').eq('key', 'member_badge_passcodes').maybeSingle();
+      const settings = await getSb().from('site_settings').select('value').eq('key', 'member_badge_passcodes').maybeSingle();
       if (settings?.data?.value && Array.isArray(settings.data.value)) {
         stored = settings.data.value;
       }
@@ -948,8 +948,8 @@
     let auditRecords = [], certRecords = [];
     try {
       const [logsRes, certLogsRes] = await Promise.all([
-        sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(200),
-        sb.from('cert_audit_log').select('*').order('created_at', { ascending: false }).limit(50)
+        getSb().from('audit_logs').select('*').order('created_at', { ascending: false }).limit(200),
+        getSb().from('cert_audit_log').select('*').order('created_at', { ascending: false }).limit(50)
       ]);
       if (logsRes.data) auditRecords = logsRes.data;
       if (certLogsRes.data) certRecords = certLogsRes.data;
@@ -1147,8 +1147,8 @@
   async function adminPageVisibility() {
     setWorkspace('Page Visibility', '<div class="mc-loading" role="status"><span>Loading page settings…</span></div>');
     const [pvRes, lbRes] = await Promise.all([
-      sb.from('site_settings').select('key,value').eq('key', 'page_visibility').maybeSingle(),
-      sb.from('site_settings').select('key,value').eq('key', 'leaderboard_enabled').maybeSingle()
+      getSb().from('site_settings').select('key,value').eq('key', 'page_visibility').maybeSingle(),
+      getSb().from('site_settings').select('key,value').eq('key', 'leaderboard_enabled').maybeSingle()
     ]);
 
     let raw = pvRes?.data?.value || {};
