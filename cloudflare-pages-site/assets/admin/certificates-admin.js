@@ -2448,30 +2448,25 @@ Keep building and learning!
           try {
             const evId = $('#mc-event-select') ? $('#mc-event-select').value : 'common';
             const path = `signatures/${evId}/sig_${t.id}_${Date.now()}.png`;
-            // Note (H-18): claim-certificate/index.ts now supports signing 'certificate-logos:' refs,
-            // and applyEventToStudio() resolves them in studio. Deploy claim-certificate v12 live first
-            // (`supabase functions deploy claim-certificate --no-verify-jwt`), then flip targetBucket to
-            // 'certificate-logos' (isPublic: false) and store `certificate-logos:${up.path}`.
-            const targetBucket = 'site-assets';
+            // Private 'certificate-logos' storage (H-18): claim-certificate v14 signs
+            // 'certificate-logos:' refs into 1-hour URLs; applyEventToStudio() signs for studio preview.
+            const targetBucket = 'certificate-logos';
             if (window.MC?.uploadStorage) {
-              const up = await window.MC.uploadStorage(targetBucket, path, blob || f, { isPublic: true, contentType: 'image/png' });
-              if (up?.publicUrl) {
-                t.img = up.publicUrl;
-                t.path = up.publicUrl;
+              const up = await window.MC.uploadStorage(targetBucket, path, blob || f, { isPublic: false, contentType: 'image/png' });
+              if (up?.path) {
+                t.path = `certificate-logos:${up.path}`;
+                t.img = dataUrl;
                 renderSignatories();
               }
             } else if (sb?.storage) {
               const up = await sb.storage.from(targetBucket).upload(path, blob || f, { upsert: true, contentType: 'image/png' });
               if (up?.data?.path) {
-                const { data } = sb.storage.from(targetBucket).getPublicUrl(up.data.path);
-                if (data?.publicUrl) {
-                  t.img = data.publicUrl;
-                  t.path = data.publicUrl;
-                  renderSignatories();
-                }
+                t.path = `certificate-logos:${up.data.path}`;
+                t.img = dataUrl;
+                renderSignatories();
               }
             }
-            adminMessage('Signature uploaded and optimized.', true);
+            adminMessage('Signature uploaded privately and optimized.', true);
           } catch (err) {
             console.warn('Signature storage background upload notice:', err);
             adminMessage('Signature optimized.', true);
