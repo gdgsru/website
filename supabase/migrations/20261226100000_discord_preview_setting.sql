@@ -14,7 +14,7 @@ CREATE POLICY "public_read_site_settings" ON public.site_settings
   ));
 
 CREATE OR REPLACE VIEW public.public_site_settings
-WITH (security_invoker = false) AS
+WITH (security_invoker = true) AS
 SELECT key, value, updated_at
 FROM public.site_settings
 WHERE key IN (
