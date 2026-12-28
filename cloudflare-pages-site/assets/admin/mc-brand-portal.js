@@ -9,7 +9,8 @@
   'use strict';
   const MC = window.MC;
   const sb = () => MC.sb;
-  const { $, esc, icon, setWorkspace, hasPerm } = MC;
+  const { $, esc, icon, setWorkspace } = MC;
+  const canBrandPortal = () => (typeof MC.can === 'function' ? MC.can('brand_portal') : !!MC.isOwner);
 
   const TOOLS = [
     ['Brand Guide', 'Naming rules, typography & copyable color swatches', '/brand-portal/brand.html', 'Palette'],
@@ -39,7 +40,7 @@
   }
 
   async function renderBrandPortal() {
-    if (!hasPerm('brand_portal')) {
+    if (!canBrandPortal()) {
       setWorkspace('Brand Portal', `
         <div class="mc-sync-banner" style="background:rgba(234,67,53,0.1);border:1px solid rgba(234,67,53,0.35);border-radius:12px;padding:18px 20px">
           <b>Access restricted</b>
