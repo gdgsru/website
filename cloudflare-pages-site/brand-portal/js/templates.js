@@ -32,5 +32,5 @@
       const el = document.getElementById(location.hash.slice(1));
       if (el) el.scrollIntoView();
     }
-  }).catch(() => { $('#tplList').innerHTML = '<div class="panel pad tint-red"><h3>Templates could not load</h3><p class="muted">Check that the portal server is running, then reload.</p></div>'; });
+  }).catch(() => { $('#tplList').innerHTML = '<div class="panel pad tint-red"><h3>Templates could not load</h3><p class="muted">Check your Brand Portal access and internet connection, then reload.</p></div>'; });
 })();

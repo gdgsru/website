@@ -105,6 +105,6 @@
     renderAll();
   }).catch(() => {
     $('#errBox').hidden = false;
-    $('#errBox').innerHTML = '<h3>The library could not load</h3><p class="muted" style="margin-top:6px">Check that the portal server is running, then reload the page.</p>';
+    $('#errBox').innerHTML = '<h3>The library could not load</h3><p class="muted" style="margin-top:6px">Check your Brand Portal access and internet connection, then reload the page.</p>';
   });
 })();

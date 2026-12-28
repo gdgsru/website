@@ -37,5 +37,5 @@
       GDG.lightbox.open({ index: group.indexOf(f), items: group.map((it) => ({ src: it.file, title: it.label, kind: it.kind, copy: '', edit: '/brand-portal/editor.html?asset=' + encodeURIComponent(it.id), download: { href: it.file, name: it.fileName }, meta: [['File', it.fileName], ...(it.w ? [['Size', `${it.w} × ${it.h} px`]] : [])] })) });
     });
     if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
-  }).catch(() => { $('#badgeList').innerHTML = '<div class="panel pad tint-red"><h3>The badges could not load</h3><p class="muted">Check that the portal server is running, then reload.</p></div>'; });
+  }).catch(() => { $('#badgeList').innerHTML = '<div class="panel pad tint-red"><h3>The badges could not load</h3><p class="muted">Check your Brand Portal access and internet connection, then reload.</p></div>'; });
 })();

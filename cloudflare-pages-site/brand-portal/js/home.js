@@ -2,7 +2,6 @@
 (function () {
   'use strict';
   const { $, $$, esc, icons, modules } = GDG;
-  const BRAND = '/assets/brand/';
 
   // ---------- static bits ----------
   $('#searchIcon').innerHTML = icons.search;
