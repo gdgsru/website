@@ -93,8 +93,8 @@
     .paper-texture { position: absolute; inset: 0; background-image: radial-gradient(rgba(0,0,0,0.05) 1px, transparent 1px); background-size: 20px 20px; z-index: 0; pointer-events: none;}
 
     /* --- WAVY BORDERS (SVG Overlays) --- */
-    .wave-top { position: absolute; top: 0; left: 0; width: 100%; height: auto; z-index: 10; pointer-events: none;}
-    .wave-bottom { position: absolute; bottom: 0; left: 0; width: 100%; height: auto; z-index: 10; pointer-events: none; transform: rotate(180deg);}
+    .wave-top { position: absolute; top: 0; left: 0; width: 100%; height: 17mm; display: block; z-index: 10; pointer-events: none; }
+    .wave-bottom { position: absolute; bottom: 0; left: 0; width: 100%; height: 17mm; display: block; z-index: 10; pointer-events: none; }
 
     /* --- FLOATING GOOGLE DEVELOPER ASSETS --- */
     .dev-asset { position: absolute; font-family: var(--font-mono); font-weight: 800; opacity: 0.04; z-index: 0; pointer-events: none; user-select: none;}
@@ -107,8 +107,8 @@
     .letter-header { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 15px; border-bottom: 2px solid var(--text-primary); margin-bottom: 30px; position: relative; z-index: 5;}
     
     .logo-area { display: flex; align-items: center; gap: 14px; }
-    .logo-area svg { width: 45px; }
-    .custom-logo { max-width: 200px; max-height: 48px; object-fit: contain; display: none; }
+    .logo-area svg { width: 50px; height: 30px; display: block; flex: none; }
+    .custom-logo { max-width: 200px; max-height: 48px; width: auto; height: auto; object-fit: contain; display: none; flex: none; }
     .logo-text h1 { margin: 0 0 2px 0; font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--text-primary); letter-spacing: -0.5px;}
     .logo-text h2 { margin: 0; font-family: var(--font-title); font-weight: 600; font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 2px;}
 
@@ -129,14 +129,14 @@
     .highlight-role { font-family: var(--font-mono); font-weight: 700; font-size: 10pt; color: var(--text-primary); background: #F1F5F9; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-light);}
 
     /* Data Clearances (Official Institutional Data) */
-    .clearance-table { width: 100%; border-collapse: collapse; margin: 25px 0; font-family: var(--font-mono); font-size: 10pt; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px var(--border-light);}
+    .clearance-table { width: 100%; border-collapse: collapse; margin: 25px 0; font-family: var(--font-mono); font-size: 10pt; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px var(--border-light); break-inside: avoid; page-break-inside: avoid; }
     .clearance-table td { padding: 14px 18px; border-bottom: 1px solid var(--border-light); }
     .clearance-table tr:last-child td { border-bottom: none; }
     .clearance-table td:first-child { background: #F8F9FA; font-weight: 700; width: 40%; color: var(--text-secondary); text-transform: uppercase; font-size: 8.5pt; letter-spacing: 1px;}
     .clearance-table td:last-child { font-weight: 700; color: var(--text-primary); }
 
     /* Signatures */
-    .signatures { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; margin-top: 30px; position: relative; z-index: 5; gap: 20px;}
+    .signatures { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; margin-top: 30px; position: relative; z-index: 5; gap: 20px; break-inside: avoid; page-break-inside: avoid; }
     .sig-col { flex: 1 1 140px; max-width: 240px; display: flex; flex-direction: column; align-items: flex-start;}
     .sig-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 10px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 7px; }
     .sig-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -156,7 +156,7 @@
     .sig-role { font-family: var(--font-mono); font-size: 8.5px; font-weight: 500; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;}
 
     /* Footer */
-    .footer { margin-top: auto; padding-top: 15px; border-top: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: flex-end; position: relative; z-index: 5;}
+    .footer { margin-top: auto; padding-top: 15px; border-top: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: flex-end; position: relative; z-index: 5; break-inside: avoid; page-break-inside: avoid; }
     
     .legal-text { font-family: var(--font-body); font-size: 8.5px; color: var(--text-secondary); line-height: 1.6; max-width: 75%; text-align: justify;}
     .legal-text strong { color: var(--text-primary); font-weight: 700; font-family: var(--font-display); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px;}
@@ -166,18 +166,39 @@
     .google-dots span { width: 10px; height: 10px; border-radius: 50%; }
 
     /* Center Overlay Logo - Perfect Opacity */
-    .center-logo-watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 130mm; opacity: 0.08; z-index: 1; pointer-events: none; mix-blend-mode: multiply;}
-    .center-logo-watermark img { width: 100%; display: none; }
-    .center-logo-watermark svg { width: 100%; fill: #000; }
+    .center-logo-watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 130mm; opacity: 0.08; z-index: 1; pointer-events: none; }
+    .center-logo-watermark img { width: 100%; height: auto; display: none; }
+    .center-logo-watermark svg { width: 100%; height: 78mm; display: block; fill: #000; }
 
     /* PRINT RULES */
     @media print {
         @page { size: A4 portrait; margin: 0; }
-        body { background: #fff; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .sidebar { display: none !important; }
-        .canvas-viewport { padding: 0; display: block; background: #fff;}
-        .a4-paper { box-shadow: none; margin: 0; width: 210mm; height: 297mm; }
-        [contenteditable="true"] { border: none !important; background: transparent !important; }
+        html, body {
+            width: 210mm !important;
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
+            display: block !important;
+            background: #fff !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .topbar, .sidebar { display: none !important; }
+        .app { display: block !important; height: auto !important; min-height: 0 !important; overflow: visible !important; }
+        .canvas-viewport { display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; margin: 0 !important; background: #fff !important; }
+        .a4-paper {
+            box-shadow: none !important;
+            margin: 0 !important;
+            width: 210mm !important;
+            min-height: 297mm !important;
+            height: auto !important;
+            overflow: hidden !important;
+            print-color-adjust: exact;
+            -webkit-print-color-adjust: exact;
+        }
+        [contenteditable="true"] { border: none !important; background: transparent !important; outline: none !important; }
     }
 
     .app { display: flex; flex: 1; min-height: 0; }
@@ -288,10 +309,12 @@
         </svg>
 
         <svg class="wave-bottom" viewBox="0 0 1000 80" preserveAspectRatio="none">
-            <path fill="rgba(66, 133, 244, 0.8)" d="M0,0 V40 Q150,80 350,50 T750,60 T1000,30 V0 Z" />
-            <path fill="rgba(52, 168, 83, 0.8)" d="M0,0 V30 Q200,60 400,30 T800,50 T1000,20 V0 Z" />
-            <path fill="rgba(251, 188, 5, 0.8)" d="M0,0 V20 Q250,40 500,20 T900,40 T1000,10 V0 Z" />
-            <path fill="rgba(234, 67, 53, 0.9)" d="M0,0 V10 Q100,20 300,10 T700,30 T1000,5 V0 Z" />
+            <g transform="translate(1000,80) rotate(180)">
+                <path fill="rgba(66, 133, 244, 0.8)" d="M0,0 V40 Q150,80 350,50 T750,60 T1000,30 V0 Z" />
+                <path fill="rgba(52, 168, 83, 0.8)" d="M0,0 V30 Q200,60 400,30 T800,50 T1000,20 V0 Z" />
+                <path fill="rgba(251, 188, 5, 0.8)" d="M0,0 V20 Q250,40 500,20 T900,40 T1000,10 V0 Z" />
+                <path fill="rgba(234, 67, 53, 0.9)" d="M0,0 V10 Q100,20 300,10 T700,30 T1000,5 V0 Z" />
+            </g>
         </svg>
 
         <!-- Center Watermark - Increased Opacity to 8% -->
@@ -682,37 +705,107 @@
     const fontsDone = () => (document.fonts && document.fonts.ready) || Promise.resolve();
     function download(blob, name) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000); }
 
-    /* ---- Direct PDF download (A4, multi-page if the letter is long) ---- */
+    /* ---- Direct PDF download (A4, exact positioning via clean clone) ---- */
     async function exportLetterPDF() {
         const btn = $id('btnPdf'), paper = $id('paper'), label = btn.textContent;
         btn.disabled = true; btn.textContent = 'Creating PDF…';
-        if (document.activeElement) document.activeElement.blur();
-        const prevShadow = paper.style.boxShadow, prevMargin = paper.style.margin;
-        paper.style.boxShadow = 'none'; paper.style.margin = '0';
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
         try {
-            await fontsDone(); await new Promise((r) => setTimeout(r, 150));
-            const canvas = await html2canvas(paper, { scale: 2, backgroundColor: '#FFFFFF', useCORS: true, logging: false });
+            await fontsDone();
+            await new Promise((r) => setTimeout(r, 150));
+
+            // Capture live dimensions before cloning so watermark & images place identically
+            const paperRect = paper.getBoundingClientRect();
+            const wmLive = paper.querySelector('.center-logo-watermark');
+            const wmRect = wmLive ? wmLive.getBoundingClientRect() : null;
+            const wmOffset = wmRect ? {
+                left: Math.round(wmRect.left - paperRect.left),
+                top: Math.round(wmRect.top - paperRect.top),
+                width: Math.round(wmRect.width),
+                height: Math.round(wmRect.height),
+            } : null;
+
+            const canvas = await html2canvas(paper, {
+                scale: 2,
+                backgroundColor: '#FFFFFF',
+                useCORS: true,
+                allowTaint: false,
+                logging: false,
+                scrollX: 0,
+                scrollY: 0,
+                x: 0,
+                y: 0,
+                width: Math.round(paper.offsetWidth),
+                height: Math.round(paper.offsetHeight),
+                windowWidth: Math.max(document.documentElement.clientWidth, Math.round(paper.offsetWidth) + 80),
+                windowHeight: Math.max(document.documentElement.clientHeight, Math.round(paper.offsetHeight) + 80),
+                onclone: (doc) => {
+                    // Unclip ancestors & pin cloned paper at (0,0) to prevent scroll/flex misplacement
+                    doc.documentElement.style.cssText = 'margin:0;padding:0;overflow:visible;background:#fff;';
+                    doc.body.style.cssText = 'margin:0;padding:0;overflow:visible;display:block;height:auto;background:#fff;';
+                    const tb = doc.querySelector('.topbar'); if (tb) tb.style.display = 'none';
+                    const sb = doc.querySelector('.sidebar'); if (sb) sb.style.display = 'none';
+                    const app = doc.querySelector('.app'); if (app) app.style.cssText = 'display:block;margin:0;padding:0;height:auto;overflow:visible;';
+                    const vp = doc.querySelector('.canvas-viewport'); if (vp) vp.style.cssText = 'display:block;margin:0;padding:0;height:auto;overflow:visible;';
+                    const p = doc.getElementById('paper');
+                    if (p) {
+                        p.style.boxShadow = 'none';
+                        p.style.margin = '0';
+                        p.style.position = 'relative';
+                        p.style.left = '0';
+                        p.style.top = '0';
+                    }
+                    // Strip editing borders & avoid blend-mode artifacts in html2canvas
+                    doc.querySelectorAll('[contenteditable]').forEach((el) => {
+                        el.style.borderBottomColor = 'transparent';
+                        el.style.background = 'transparent';
+                    });
+                    doc.querySelectorAll('.sig-img').forEach((img) => { img.style.mixBlendMode = 'normal'; });
+                    // Replace calc() transform on watermark with exact pixel top/left (html2canvas safe)
+                    const wm = doc.querySelector('.center-logo-watermark');
+                    if (wm && wmOffset) {
+                        wm.style.transform = 'none';
+                        wm.style.left = wmOffset.left + 'px';
+                        wm.style.top = wmOffset.top + 'px';
+                        wm.style.width = wmOffset.width + 'px';
+                        wm.style.mixBlendMode = 'normal';
+                    }
+                }
+            });
+
             const pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-            const pageH = Math.round(canvas.width * 297 / 210), full = canvas.getContext('2d', { willReadFrequently: true });
-            // Break at a blank gap near the page boundary so a line of text is never cut in half.
-            const blankBand = (y) => { const d = full.getImageData(0, Math.max(0, y - 6), canvas.width, 6).data; for (let k = 0; k < d.length; k += 16) { if (d[k] < 238 || d[k + 1] < 238 || d[k + 2] < 238) return false; } return true; };
-            const cuts = [0]; let y0 = 0;
-            while (canvas.height - y0 > pageH + 8 && cuts.length < 20) {
-                let end = y0 + pageH;
-                for (let y = end; y > end - 220; y--) { if (blankBand(y)) { end = y; break; } }
-                cuts.push(end); y0 = end;
-            }
-            cuts.push(canvas.height);
-            for (let i = 0; i < cuts.length - 1; i++) {
-                const h = cuts[i + 1] - cuts[i], s = document.createElement('canvas');
-                s.width = canvas.width; s.height = h;
-                const g = s.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, s.width, h); g.drawImage(canvas, 0, cuts[i], canvas.width, h, 0, 0, canvas.width, h);
-                if (i) pdf.addPage();
-                pdf.addImage(s.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, h * 210 / canvas.width);
+            const pageH = Math.round(canvas.width * 297 / 210);
+            if (canvas.height <= pageH + 16) {
+                // Single A4 page: lossless crisp PNG placed edge-to-edge with zero slicing
+                pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+            } else {
+                const full = canvas.getContext('2d', { willReadFrequently: true });
+                const blankBand = (y) => {
+                    const d = full.getImageData(0, Math.max(0, y - 6), canvas.width, 6).data;
+                    for (let k = 0; k < d.length; k += 16) { if (d[k] < 238 || d[k + 1] < 238 || d[k + 2] < 238) return false; }
+                    return true;
+                };
+                const cuts = [0]; let y0 = 0;
+                while (canvas.height - y0 > pageH + 8 && cuts.length < 20) {
+                    let end = y0 + pageH;
+                    for (let y = end; y > end - 220; y--) { if (blankBand(y)) { end = y; break; } }
+                    cuts.push(end); y0 = end;
+                }
+                cuts.push(canvas.height);
+                for (let i = 0; i < cuts.length - 1; i++) {
+                    const h = cuts[i + 1] - cuts[i];
+                    const s = document.createElement('canvas');
+                    s.width = canvas.width; s.height = h;
+                    const g = s.getContext('2d');
+                    g.fillStyle = '#fff'; g.fillRect(0, 0, s.width, h);
+                    g.drawImage(canvas, 0, cuts[i], canvas.width, h, 0, 0, canvas.width, h);
+                    if (i) pdf.addPage();
+                    pdf.addImage(s.toDataURL('image/png'), 'PNG', 0, 0, 210, Math.min(297, h * 210 / canvas.width), undefined, 'FAST');
+                }
             }
             pdf.save(`GDG_Letter_${safeName($id('docName') ? $id('docName').innerText : 'letter')}.pdf`);
         } catch (e) { console.error(e); alert('Could not create the PDF. Try "Print / Save as PDF" instead.'); }
-        finally { paper.style.boxShadow = prevShadow; paper.style.margin = prevMargin; btn.disabled = false; btn.textContent = label; }
+        finally { btn.disabled = false; btn.textContent = label; }
     }
 
 </script>
