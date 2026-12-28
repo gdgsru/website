@@ -582,11 +582,12 @@
     const inputEl = term.querySelector('#term-input');
     const closeBtn = term.querySelector('#term-close-btn');
 
-    function logLine(msg, color = '#a8f0b4') {
+    function logLine(msg, color = '#a8f0b4', trustedHtml = false) {
       const p = document.createElement('p');
       p.style.margin = '4px 0';
       p.style.color = color;
-      p.innerHTML = msg;
+      if (trustedHtml) p.innerHTML = msg;
+      else p.textContent = String(msg ?? '');
       bodyEl.appendChild(p);
       bodyEl.scrollTop = bodyEl.scrollHeight;
     }
@@ -595,7 +596,7 @@
       const c = (cmd || '').trim().toLowerCase();
       logLine(`guest@gdgsru:~$ ${c}`, '#fff');
       if (c === 'help') {
-        logLine('Available commands:<br>  help       - show this manual<br>  matrix     - toggle phosphor matrix filter<br>  roast      - get roasted by AI<br>  cat secret - unveil launch secrets<br>  clear      - wipe output<br>  exit       - close root terminal');
+        logLine('Available commands:<br>  help       - show this manual<br>  matrix     - toggle phosphor matrix filter<br>  roast      - get roasted by AI<br>  cat secret - unveil launch secrets<br>  clear      - wipe output<br>  exit       - close root terminal', '#a8f0b4', true);
       } else if (c === 'matrix') {
         window.gdg && window.gdg.matrix ? window.gdg.matrix() : null;
         logLine('⚡ Matrix hacker visual active.', '#34a853');
@@ -605,13 +606,14 @@
         triggerEgg10();
         logLine('📺 CRT monitor power cycling...', '#fbbc04');
       } else if (c === 'cat secret') {
-        logLine('🎉 CHAPTER SECRET: <i>"The best way to learn software is to ship it before you feel ready."</i> - GDG SRU Core Team', '#fbbc04');
+        logLine('🎉 CHAPTER SECRET: <i>"The best way to learn software is to ship it before you feel ready."</i> - GDG SRU Core Team', '#fbbc04', true);
       } else if (c === 'clear') {
         bodyEl.innerHTML = '';
       } else if (c === 'exit') {
         closeTerm();
       } else {
-        logLine(`bash: ${c}: command not found. Type <b>help</b> for command list.`, '#ea4335');
+        const escC = c.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        logLine(`bash: ${escC}: command not found. Type <b>help</b> for command list.`, '#ea4335', true);
       }
     }
 

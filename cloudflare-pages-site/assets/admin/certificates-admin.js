@@ -499,13 +499,13 @@
           }
         }
 
-        // Check if attendee is already on roster for this event
-        const idLower = identifier.toLowerCase();
+        // Check if attendee is already on roster for this event (exact match — avoid substring collisions)
+        const idLower = identifier.toLowerCase().trim();
         let match = (allRows || []).find((r) =>
           r.event_id === eventId && (
-            (r.roll_no && r.roll_no.toLowerCase() === idLower) ||
-            (r.attendee_email && r.attendee_email.toLowerCase() === idLower) ||
-            (r.attendee_name && r.attendee_name.toLowerCase().includes(idLower))
+            (r.roll_no && r.roll_no.toLowerCase().trim() === idLower) ||
+            (r.attendee_email && r.attendee_email.toLowerCase().trim() === idLower) ||
+            (r.attendee_name && r.attendee_name.toLowerCase().replace(/\s+/g, ' ').trim() === idLower.replace(/\s+/g, ' '))
           )
         );
 
@@ -513,7 +513,8 @@
           if (match) {
             // Mark as attended if not already
             if (match.attendance_status !== 'attended') {
-              await sb.from('attendance_records').update({ attendance_status: 'attended' }).eq('id', match.id);
+              const { error: updErr } = await sb.from('attendance_records').update({ attendance_status: 'attended' }).eq('id', match.id);
+              if (updErr) throw updErr;
               match.attendance_status = 'attended';
             }
             playSuccessBeep();
@@ -674,13 +675,18 @@ Keep building and learning!
           statusEl.innerHTML = '<span style="color:#ea4335">No attendee records with email to export.</span>';
           return;
         }
+        const safeCsv = (v) => {
+          let s = String(v ?? '').replace(/\r\n/g, '\n');
+          if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+          return `"${s.replace(/"/g, '""')}"`;
+        };
         const headers = ['Attendee_Name', 'Attendee_Email', 'Roll_No', 'Event_Title', 'Certificate_Claim_Url'];
         const rows = withEmail.map((r) => [
-          `"${(r.attendee_name || '').replace(/"/g, '""')}"`,
-          `"${(r.attendee_email || '').replace(/"/g, '""')}"`,
-          `"${(r.roll_no || '').replace(/"/g, '""')}"`,
-          `"${eventTitle.replace(/"/g, '""')}"`,
-          `"${location.origin}/certificates/"`
+          safeCsv(r.attendee_name),
+          safeCsv(r.attendee_email),
+          safeCsv(r.roll_no),
+          safeCsv(eventTitle),
+          safeCsv(`${location.origin}/certificates/`)
         ]);
         const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -1872,24 +1878,23 @@ Keep building and learning!
       $('#mc-att-badge').textContent = `${counts[evId] || 0} verified attendees`;
       $('#mc-public-toggle').checked = !!currentConfig.enabled;
 
-      if (f.event_name || currentEvent?.title) {
-        $('#inpEventName').value = f.event_name || currentEvent.title;
-        $('#cvEventName').textContent = f.event_name || currentEvent.title;
-      }
-      if (f.chapter_name) {
-        $('#inpChapterName').value = f.chapter_name;
-        $('#cvChapterName').textContent = f.chapter_name;
-      }
-      if (f.date || currentEvent?.start_at) {
-        const dStr = f.date || new Date(currentEvent.start_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-        $('#inpEventDate').value = dStr;
-        $('#cvEventDate').textContent = dStr;
-        $('#cvMetaDate').textContent = dStr.slice(0, 12);
-      }
-      if (f.syllabus) {
-        $('#inpSyllabus').value = f.syllabus;
-        $('#cvSyllabus').textContent = f.syllabus;
-      }
+      // Reset studio fields first to prevent cross-event state bleed when switching to an unconfigured event
+      const evName = f.event_name || currentEvent?.title || '';
+      $('#inpEventName').value = evName;
+      $('#cvEventName').textContent = evName;
+
+      const chapName = f.chapter_name || 'GDG on Campus · SR University';
+      $('#inpChapterName').value = chapName;
+      $('#cvChapterName').textContent = chapName;
+
+      const dStr = f.date || (currentEvent?.start_at ? new Date(currentEvent.start_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '');
+      $('#inpEventDate').value = dStr;
+      $('#cvEventDate').textContent = dStr;
+      $('#cvMetaDate').textContent = dStr.slice(0, 12);
+
+      const syl = f.syllabus || '';
+      $('#inpSyllabus').value = syl;
+      $('#cvSyllabus').textContent = syl;
       const certTag = f.cert_tag || 'OFFICIAL CREDENTIAL';
       if ($('#inpCertTag')) $('#inpCertTag').value = certTag;
       if ($('#cvCertTag')) $('#cvCertTag').textContent = certTag;
@@ -1902,10 +1907,9 @@ Keep building and learning!
       if ($('#inpSyllabusStatus')) $('#inpSyllabusStatus').value = syllabusStatus;
       if ($('#cvSyllabusStatus')) $('#cvSyllabusStatus').textContent = syllabusStatus;
 
-      if (f.track) {
-        $('#inpTrack').value = f.track;
-        $('#cvMetaTrack').textContent = f.track;
-      }
+      const trk = f.track || '';
+      $('#inpTrack').value = trk;
+      $('#cvMetaTrack').textContent = trk;
       const devTag = f.dev_tag || '#GoogleDeveloper';
       if ($('#inpDevTag')) $('#inpDevTag').value = devTag;
       if ($('#cvDevTag')) $('#cvDevTag').textContent = devTag;
@@ -1928,17 +1932,17 @@ Keep building and learning!
       if ($('#cvDossierRef')) $('#cvDossierRef').textContent = baseCred;
       if ($('#cvTermId')) $('#cvTermId').textContent = baseCred;
 
-      if (Array.isArray(f.signatories) && f.signatories.length) {
-        signatories = f.signatories.map((s) => ({ id: s.id || uid(), ...s }));
-      }
-      if (Array.isArray(f.partners) && f.partners.length) {
-        partners = f.partners.map((p) => ({ id: p.id || uid(), ...p }));
-      }
-      if (f.skills) {
-        const sk = Array.isArray(f.skills) ? f.skills.map((x) => x.tag || x).join(', ') : String(f.skills);
-        $('#inpSkills').value = sk;
-        renderSkills(sk);
-      }
+      signatories = (Array.isArray(f.signatories) && f.signatories.length)
+        ? f.signatories.map((s) => ({ id: s.id || uid(), ...s }))
+        : [];
+      partners = (Array.isArray(f.partners) && f.partners.length)
+        ? f.partners.map((p) => ({ id: p.id || uid(), ...p }))
+        : [];
+      const sk = f.skills
+        ? (Array.isArray(f.skills) ? f.skills.map((x) => x.tag || x).join(', ') : String(f.skills))
+        : '';
+      $('#inpSkills').value = sk;
+      renderSkills(sk);
       if (f.dossier_tag && $('#cvDossierTag')) {
         $('#cvDossierTag').textContent = f.dossier_tag;
       }

@@ -17,7 +17,7 @@
     const t = String(u || '').trim();
     if (!t) return false;
     if (t.startsWith('#')) return true;
-    if (t.startsWith('blob:') || t.startsWith('data:image/')) return true;
+    if (t.startsWith('blob:') || /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(t)) return true;
     return /^https?:\/\/[^\s"'<>]+$/i.test(t);
   };
   const urlKey = (k) => /(^|_)(url|logo|img|image|photo|src)$/.test(k);
@@ -113,7 +113,7 @@
     return { html: '<!doctype html>\n' + doc.documentElement.outerHTML, removed: [...removed] };
   }
 
-  const FRAME_CSP = "default-src 'none'; img-src 'self' data: blob: https:; style-src 'unsafe-inline'; font-src data:; connect-src 'self' https: data: blob:;";
+  const FRAME_CSP = "default-src 'none'; img-src 'self' data: blob: https:; style-src 'unsafe-inline'; font-src data:; connect-src 'none';";
   const withFrameCsp = (html) => html.replace(/<head>/i, `<head><meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}">`);
 
   /* ---------- Fields ---------- */
@@ -325,6 +325,8 @@
       wrap.textContent = '';
       wrap.style.aspectRatio = 'auto';
       wrap.appendChild(img);
+      frame.remove();
+      return null;
     } catch (err) {
       console.warn('Canvas render notice, falling back to visible frame:', err);
       wrap.textContent = '';

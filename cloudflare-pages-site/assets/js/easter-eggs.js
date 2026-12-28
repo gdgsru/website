@@ -213,8 +213,8 @@
       return '️ Welcome to the Matrix. Run gdg.matrix() again to return to normal.';
     },
     events: () => {
-      if (window.supabase) {
-        window.supabase.from('public_event_list').select('title, category, start_at, venue').then(({data}) => {
+      if (window.supabaseClient && typeof window.supabaseClient.from === 'function') {
+        window.supabaseClient.from('public_event_list').select('title, category, start_at, venue').then(({data}) => {
           console.table(data);
         });
         return 'Fetching live events from database...';

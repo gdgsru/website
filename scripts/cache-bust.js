@@ -22,7 +22,7 @@ function findHtml(dir) {
 }
 
 const files = findHtml(root);
-const assetPattern = /((?:src|href)="\/(?:assets\/js|assets\/css)\/[^"?]+?)(\?[^"]*)?"/g;
+const assetPattern = /((?:src|href)="\/(?:assets\/js|assets\/css|assets\/shared|assets\/admin)\/[^"?]+?)(\?[^"]*)?"/g;
 
 let updated = 0;
 for (const file of files) {

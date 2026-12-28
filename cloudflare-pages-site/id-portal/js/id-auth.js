@@ -43,6 +43,7 @@
           appName: APP_NAME,
           title: 'ID Card Portal locked',
           message: 'Enable the <b>ID Card Portal</b> checkbox for your account under <b>Mission Control → Access &amp; Roles</b>.',
+          trustedHtml: true,
           hideClass: 'idp-checking'
         });
         throw new Error('NO_ID_STUDIO_PERM');

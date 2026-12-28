@@ -8,7 +8,7 @@
   const safeUrl = (v) => {
     const s = String(v || '').trim();
     if (!s) return '';
-    if (s.startsWith('/')) return s;
+    if (s.startsWith('/') && !s.startsWith('//')) return s;
     try { const u = new URL(s); return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : ''; }
     catch { return ''; }
   };

@@ -16,13 +16,17 @@ jobs:
         with:
           node-version: '22'
 
-      - name: JS syntax check (site + worker)
+      - name: JS syntax check (site + worker + scripts)
         run: |
           set -e
           find cloudflare-pages-site -type f -name '*.js' ! -path '*/vendor/*' -print0 | xargs -0 -n1 node --check
           node --check worker.js
+          node --check scripts/cache-bust.js
 
-      - name: Audit HTML links, security attrs, and asset version consistency
+      - name: Python script syntax check
+        run: python3 -m py_compile scripts/*.py
+
+      - name: Audit HTML links, security attrs, SW shells, and asset version consistency
         run: |
           node - <<'EOF'
           const fs = require('fs');
@@ -43,7 +47,7 @@ jobs:
             for (const m of txt.matchAll(/(?:href|src)\s*=\s*["'](\/[^"'#?]+)(?:\?([^"']*))?["']/g)) {
               const ref = m[1];
               const ver = m[2] || '(none)';
-              if (/^\/(assets\/css|assets\/js)\//.test(ref)) {
+              if (/^\/(assets\/css|assets\/js|assets\/shared|assets\/admin|brand-portal\/|id-portal\/)/.test(ref) && /\.(css|js)$/.test(ref)) {
                 (versions[ref] ||= new Set()).add(ver);
               }
               if (ref.startsWith('/api/') || ref.startsWith('/u/') || (ref.startsWith('/blog/') && ref.length > 6) || (ref.startsWith('/events/') && !['/events/', '/events/register/'].includes(ref))) continue;
@@ -66,9 +70,18 @@ jobs:
             if (vers.size > 1) errors.push(`Version mismatch for ${asset}: ${[...vers].join(' | ')}`);
           }
 
+          // Check sw.js CORE_SHELLS paths exist
+          const swTxt = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+          const swMatch = swTxt.match(/CORE_SHELLS\s*=\s*\[([\s\S]*?)\]/);
+          const swItems = swMatch ? [...swMatch[1].matchAll(/["']([^"']+)["']/g)].map((m) => m[1]) : [];
+          for (const u of swItems) {
+            const t = u === '/' ? path.join(root, 'index.html') : u.endsWith('/') ? path.join(root, u.slice(1), 'index.html') : path.join(root, u.slice(1));
+            if (!fs.existsSync(t)) errors.push(`Missing sw.js CORE_SHELL: ${u}`);
+          }
+
           if (errors.length) {
             console.error(errors.join('\n'));
             process.exit(1);
           }
-          console.log(`Checked ${htmlFiles.length} HTML files: all checks passed.`);
+          console.log(`Checked ${htmlFiles.length} HTML files and ${swItems.length} SW shells: all checks passed.`);
           EOF

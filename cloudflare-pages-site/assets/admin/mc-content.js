@@ -1216,7 +1216,6 @@
       if (safeUrl(u)) {
         thumbBox.innerHTML = `<img src="${esc(safeUrl(u))}" alt="preview">`;
         thumbBox.hidden = false;
-        inputEl.dispatchEvent(new Event('input', { bubbles: true }));
       } else {
         thumbBox.hidden = true;
       }
@@ -1407,7 +1406,6 @@
       if (f.last_verified_at && /^\d{4}-\d{2}-\d{2}$/.test(String(f.last_verified_at))) {
         f.last_verified_at = `${f.last_verified_at}T12:00:00.000Z`;
       }
-      return f;
     },
     wire: (form, row, d) => {
       if (row?.last_verified_at && form.elements.last_verified_at) {
@@ -1492,7 +1490,6 @@
         delete f.tech_stack_text;
       }
       if (!f.event_id) f.event_id = null;
-      return f;
     },
     wire: (form, row, d) => {
       form.addEventListener('input', (e) => {

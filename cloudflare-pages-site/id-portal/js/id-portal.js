@@ -562,9 +562,9 @@
     host.innerHTML = '';
     try {
       const { data, error } = await idp.getClient()
-        .from('admin_audit_logs')
-        .select('action,record_id,actor_email,created_at')
-        .eq('entity', 'id_cards')
+        .from('audit_logs')
+        .select('action,record_id,actor_id,created_at')
+        .eq('table_name', 'id_cards')
         .order('created_at', { ascending: false })
         .limit(60);
       if (error || !data || !data.length) {
@@ -1070,9 +1070,9 @@
 
     if (!team.length) {
       try {
-        const tr = await sb.from('public_team_list').select('full_name,role,department,photo_url,email').order('sort_order');
+        const tr = await sb.from('public_team_list').select('name,role,department,photo_url,social_links').order('sort_order');
         if (!tr.error && Array.isArray(tr.data) && tr.data.length) {
-          team = tr.data;
+          team = tr.data.map((m) => ({ ...m, full_name: m.name || '' }));
           $('#teamPrefillBox').hidden = false;
           $('#teamPick').innerHTML = `<option value="">Choose a team member…</option>` +
             team.map((m, i) => `<option value="${i}">${esc(m.full_name)} — ${esc(m.role || m.department || '')}</option>`).join('');
@@ -1206,7 +1206,7 @@
       state.frontRole = m.role || 'Member';
       state.department = m.department || '';
       state.email = m.email || '';
-      if (m.photo_url) { state.avatar = m.photo_url; pendingAvatarBlob = null; }
+      if (m.photo_url) { state.avatar = m.photo_url; state.avatarPath = null; pendingAvatarBlob = null; }
       fillFormFromState();
       renderPreview();
       dirtySinceSave = true;
@@ -1369,29 +1369,34 @@
         const sb = idp.getClient();
         let imported = 0;
         for (const raw of list) {
+          const allowedThemes = ['gdg-on-campus', 'google', 'classic', 'minimal', 'terminal'];
+          const rawCd = (raw.card_data && typeof raw.card_data === 'object') ? raw.card_data : {};
+          const safeCd = { ...rawCd };
+          if (typeof safeCd.orgLogo === 'string' && !/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(safeCd.orgLogo)) safeCd.orgLogo = null;
+          if (Array.isArray(safeCd.customColors)) safeCd.customColors = safeCd.customColors.map((c) => /^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : '#4285f4').slice(0, 4);
           const clean = {
-            full_name: raw.full_name || raw.fullName || '',
-            front_role: raw.front_role || raw.frontRole || '',
-            department: raw.department || '',
-            back_title: raw.back_title || raw.backTitle || 'Core Team',
-            node: raw.node || 'SR University',
-            term: raw.term || '2026',
-            access_badge: raw.access_badge || raw.accessBadge || 'MEMBER',
-            org_name: raw.org_name || raw.orgName || 'GDG on Campus',
-            org_subline: raw.org_subline || raw.orgSubline || 'SR University',
-            mission_line: raw.mission_line || raw.missionLine || '#GDGOnCampus',
-            return_address: raw.return_address || raw.returnAddress || 'gdg@sru.edu.in · gdgsru.pages.dev',
-            theme: raw.theme || 'gdg-on-campus',
-            domains: Array.isArray(raw.domains) ? raw.domains : ['web', 'android', 'cloud', 'aiml'],
-            github: raw.github || '',
-            linkedin: raw.linkedin || '',
-            discord: raw.discord || '',
-            email: raw.email || '',
-            profile_url: raw.profile_url || raw.profileUrl || 'https://gdgsru.pages.dev',
-            avatar_zoom: Number(raw.avatar_zoom || raw.avatarZoom || 100),
-            avatar_pos_x: Number(raw.avatar_pos_x ?? raw.avatarPosX ?? 50),
-            avatar_pos_y: Number(raw.avatar_pos_y ?? raw.avatarPosY ?? 32),
-            card_data: (raw.card_data && typeof raw.card_data === 'object') ? raw.card_data : {}
+            full_name: String(raw.full_name || raw.fullName || '').slice(0, 120),
+            front_role: String(raw.front_role || raw.frontRole || '').slice(0, 120),
+            department: String(raw.department || '').slice(0, 120),
+            back_title: String(raw.back_title || raw.backTitle || 'Core Team').slice(0, 120),
+            node: String(raw.node || 'SR University').slice(0, 120),
+            term: String(raw.term || '2026').slice(0, 40),
+            access_badge: String(raw.access_badge || raw.accessBadge || 'MEMBER').slice(0, 40),
+            org_name: 'Google Developer Group',
+            org_subline: 'On Campus • SR University',
+            mission_line: 'CONNECT • LEARN • GROW',
+            return_address: String(raw.return_address || raw.returnAddress || 'gdg@sru.edu.in · gdgsru.pages.dev').slice(0, 200),
+            theme: allowedThemes.includes(raw.theme) ? raw.theme : 'gdg-on-campus',
+            domains: Array.isArray(raw.domains) ? raw.domains.map((d) => String(d)).slice(0, 4) : ['web', 'android', 'cloud', 'aiml'],
+            github: String(raw.github || '').slice(0, 200),
+            linkedin: String(raw.linkedin || '').slice(0, 200),
+            discord: String(raw.discord || '').slice(0, 120),
+            email: String(raw.email || '').slice(0, 200),
+            profile_url: String(raw.profile_url || raw.profileUrl || 'https://gdgsru.pages.dev').slice(0, 300),
+            avatar_zoom: Math.max(50, Math.min(300, Number(raw.avatar_zoom || raw.avatarZoom || 100) || 100)),
+            avatar_pos_x: Math.max(0, Math.min(100, Number(raw.avatar_pos_x ?? raw.avatarPosX ?? 50))),
+            avatar_pos_y: Math.max(0, Math.min(100, Number(raw.avatar_pos_y ?? raw.avatarPosY ?? 32))),
+            card_data: safeCd
           };
           if (!clean.full_name) continue;
           const { error } = await sb.from('id_cards').insert(clean);
@@ -1411,11 +1416,12 @@
       if (!cards.length) return;
       if (!confirm(`Delete ALL ${cards.length} saved cards from Supabase? This cannot be undone.`)) return;
       const sb = idp.getClient();
-      const paths = cards.map((c) => c.avatar_path).filter(Boolean);
-      if (paths.length) await sb.storage.from(idp.bucket).remove(paths).catch(() => {});
-      const { error } = await sb.from('id_cards').delete().in('id', cards.map((c) => c.id));
+      const paths = [...new Set(cards.map((c) => c.avatar_path).filter(Boolean))];
+      const ids = cards.map((c) => c.id);
+      const { error } = await sb.from('id_cards').delete().in('id', ids);
       if (error) return showToast('Clear failed — ' + error.message, true);
-      await idp.logAction('clear', `${cards.length} cards`);
+      if (paths.length) await sb.storage.from(idp.bucket).remove(paths).catch(() => {});
+      await idp.logAction('clear', `${ids.length} cards`);
       showToast('All cards cleared');
       await loadAll();
     });

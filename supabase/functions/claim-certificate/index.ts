@@ -1,19 +1,18 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
+const DEFAULT_ORIGINS = [
+  "https://gdgsru.pages.dev",
+];
 const configuredOrigins = (Deno.env.get("ALLOWED_ORIGIN") || "")
   .split(",").map((value) => value.trim()).filter(Boolean);
+const allowedOrigins = new Set([...DEFAULT_ORIGINS, ...configuredOrigins]);
 const isAllowedOrigin = (req: Request) => {
   const origin = req.headers.get("origin") || "";
   if (!origin) return true;
-  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin) ||
-      origin.endsWith('.pages.dev') ||
-      origin.endsWith('.vercel.app') ||
-      origin.endsWith('.netlify.app') ||
-      origin.includes('sru.edu.in') ||
-      origin.includes('gdgsru')) {
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin) && Deno.env.get("ALLOW_LOCALHOST") === "true") {
     return true;
   }
-  return configuredOrigins.includes(origin);
+  return allowedOrigins.has(origin);
 };
 const corsHeaders = (req: Request): Record<string, string> => {
   const origin = req.headers.get("origin") || "";

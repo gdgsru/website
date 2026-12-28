@@ -23,7 +23,11 @@
   /* ---------- helpers ---------- */
   const num = (v) => (v === '' || v == null ? null : Number(v));
   const normRoll = (v) => String(v || '').trim().replace(/\s+/g, '').toUpperCase();
-  const csvCell = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const csvCell = (v) => {
+    let s = String(v ?? '').replace(/\r\n/g, '\n');
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
   const rank = (people) => [...people].sort((a, b) => (b.hunt_points - a.hunt_points) || a.full_name.localeCompare(b.full_name));
   const usedNumbers = (exceptId = null) => new Set(S.people.filter((p) => p.wheel_number && p.id !== exceptId).map((p) => p.wheel_number));
   function randomUnused(used) {

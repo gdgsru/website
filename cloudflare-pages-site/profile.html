@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Member Profile · GDG SRU</title>
     <meta name="description" content="Verified member profile for GDG on Campus SR University." />
+    <meta property="og:type" content="profile" />
+    <meta property="og:title" content="Member Profile · GDG on Campus SR University" />
+    <meta property="og:description" content="Verified digital member pass for Google Developer Groups on Campus SR University." />
+    <meta property="og:image" content="https://gdgsru.pages.dev/assets/images/hero-building.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Member Profile · GDG on Campus SR University" />
+    <meta name="twitter:description" content="Verified digital member pass for Google Developer Groups on Campus SR University." />
+    <meta name="twitter:image" content="https://gdgsru.pages.dev/assets/images/hero-building.webp" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="color-scheme" content="light dark" />
@@ -46,7 +54,7 @@
     <span class="curtain__head"><svg viewBox="0 0 64 64" fill="none" stroke="#ea4335" stroke-width="7" stroke-linecap="round"><path d="M32 8v48M11 20l42 24M53 20L11 44"/></svg></span>
   </div>
 </div>
-<script>try{var t=sessionStorage.getItem("gdg-curtain");if(t){document.querySelectorAll(".curtain__title").forEach(function(el){el.innerHTML=t+'<span class="curtain__dot">.</span>'})}}catch(e){}</script>
+<script>try{var t=sessionStorage.getItem("gdg-curtain");if(t){document.querySelectorAll(".curtain__title").forEach(function(el){el.textContent=t;var d=document.createElement("span");d.className="curtain__dot";d.textContent=".";el.appendChild(d)})}}catch(e){}</script>
     <a class="pf-skip" href="#pf-main">Skip to content</a>
 
     <!-- Top Navigation Bar -->

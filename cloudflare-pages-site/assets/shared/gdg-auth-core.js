@@ -78,7 +78,7 @@
           .eq('user_id', fallbackUser.id)
           .maybeSingle();
         if (!error && data) {
-          chk = { allowed: true, is_owner: true, permissions: {}, email: data.email || fallbackUser.email || '' };
+          chk = { allowed: true, is_owner: false, permissions: {}, email: data.email || fallbackUser.email || '' };
         }
       } catch (_) {}
     }
@@ -97,7 +97,7 @@
     }
 
     const permissions = (chk.permissions && typeof chk.permissions === 'object') ? chk.permissions : {};
-    const isOwner = chk.is_owner === true || (chk.is_owner !== false && Object.keys(permissions).length === 0);
+    const isOwner = chk.is_owner === true;
     const can = (perm) => {
       if (!perm) return true;
       if (isOwner) return true;
@@ -119,9 +119,10 @@
   /**
    * Render a crisp blocked screen and unhide the document body.
    */
-  function showBlockedScreen({ appName, title, message, ctaLabel = 'Back to Mission Control', ctaHref = '/admin/', hideClass = 'gdg-gate-hide' }) {
+  function showBlockedScreen({ appName, title, message, trustedHtml = false, ctaLabel = 'Back to Mission Control', ctaHref = '/admin/', hideClass = 'gdg-gate-hide' }) {
     document.documentElement.classList.remove(hideClass);
     document.getElementById('gdg-gate-style')?.remove();
+    const safeMsg = trustedHtml ? String(message ?? '') : makeEsc(message);
     const paint = () => {
       document.title = `${title} · ${appName || 'GDG SRU'}`;
       document.body.innerHTML = `
@@ -131,7 +132,7 @@
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
             </div>
             <h1 style="margin:0 0 8px;font-size:21px;font-weight:700;letter-spacing:-.02em">${makeEsc(title)}</h1>
-            <p style="margin:0 0 22px;font-size:14px;line-height:1.55;color:#5f6368">${message}</p>
+            <p style="margin:0 0 22px;font-size:14px;line-height:1.55;color:#5f6368">${safeMsg}</p>
             <a href="${makeEsc(ctaHref)}" style="display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;border-radius:999px;background:#1a73e8;color:#fff;font-size:14px;font-weight:600;text-decoration:none">${makeEsc(ctaLabel)}</a>
           </div>
         </main>`;
@@ -213,16 +214,18 @@
     if (!client) return [];
     const { data, error } = await client
       .from('public_team_list')
-      .select('id,full_name,role,department,photo_url,email')
+      .select('id,name,role,department,photo_url,social_links')
       .order('sort_order', { ascending: true })
       .limit(100);
-    if (!error && Array.isArray(data)) return data;
+    if (!error && Array.isArray(data)) {
+      return data.map((m) => ({ ...m, full_name: m.name || '' }));
+    }
     const fallback = await client
       .from('team_members')
-      .select('id,full_name,role,department,photo_url')
+      .select('id,name,role,department,photo_url,social_links')
       .order('sort_order', { ascending: true })
       .limit(100);
-    return fallback.data || [];
+    return (fallback.data || []).map((m) => ({ ...m, full_name: m.name || '' }));
   }
 
   async function fetchEvents(client) {
@@ -245,20 +248,20 @@
     if (!client || !eventId) return [];
     const r = await client
       .from('event_registrations')
-      .select('full_name,checked_in_at,status')
+      .select('attendee_name,checked_in_at,status')
       .eq('event_id', eventId)
       .not('checked_in_at', 'is', null)
-      .order('full_name', { ascending: true });
+      .order('attendee_name', { ascending: true });
     if (!r.error && Array.isArray(r.data) && r.data.length) {
-      return r.data.map((x) => String(x.full_name || '').trim()).filter(Boolean);
+      return r.data.map((x) => String(x.attendee_name || '').trim()).filter(Boolean);
     }
     const r2 = await client
       .from('attendance_records')
-      .select('attendee_name,student_name,full_name')
+      .select('attendee_name')
       .eq('event_id', eventId)
       .limit(500);
     if (!r2.error && Array.isArray(r2.data)) {
-      return r2.data.map((x) => String(x.full_name || x.student_name || x.attendee_name || '').trim()).filter(Boolean);
+      return r2.data.map((x) => String(x.attendee_name || '').trim()).filter(Boolean);
     }
     return [];
   }

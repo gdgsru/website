@@ -205,30 +205,11 @@
       const data = await res.json();
       allMembers = Array.isArray(data.profiles) ? data.profiles : (Array.isArray(data) ? data : []);
 
-      // If Supabase live layer is available, fetch live points and profile overrides
-      if (window.sbClient && typeof window.sbClient.from === 'function') {
+      // If Supabase live layer is available, fetch public profile overrides (never query raw community_points / emails)
+      const sbClient = window.supabaseClient || window.sbClient;
+      if (sbClient && typeof sbClient.from === 'function') {
         try {
-          const { data: pts } = await window.sbClient
-            .from('community_points')
-            .select('user_email, points')
-            .eq('verified', true);
-
-          if (Array.isArray(pts) && pts.length) {
-            const ptMap = new Map();
-            pts.forEach((p) => {
-              const handle = (p.user_email || '').split('@')[0].toLowerCase();
-              ptMap.set(handle, (ptMap.get(handle) || 0) + (p.points || 0));
-            });
-            allMembers.forEach((m) => {
-              if (ptMap.has(m.u)) m._liveXP = ptMap.get(m.u);
-            });
-          }
-        } catch (e) {
-          console.warn('[GDG SRU] Supabase live points sync skipped:', e);
-        }
-
-        try {
-          const { data: stRow } = await window.sbClient
+          const { data: stRow } = await sbClient
             .from('public_site_settings')
             .select('value')
             .eq('key', 'member_profile_overrides')

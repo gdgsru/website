@@ -160,12 +160,17 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // 1. Dynamic SVG Image Endpoints
+    const method = request.method.toUpperCase();
+    const isRead = method === 'GET' || method === 'HEAD';
+    const clampParam = (v, max) => String(v || '').slice(0, max);
+
+    // 1. Dynamic SVG Image Endpoints (GET/HEAD only + nosniff + restrictive CSP + length caps)
     if (url.pathname === '/api/og/profile') {
-      const handle = url.searchParams.get('u') || '';
-      const name = url.searchParams.get('name') || '';
-      const role = url.searchParams.get('role') || '';
-      const dept = url.searchParams.get('dept') || '';
+      if (!isRead) return new Response('Method Not Allowed', { status: 405 });
+      const handle = clampParam(url.searchParams.get('u'), 40).toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      const name = clampParam(url.searchParams.get('name'), 80);
+      const role = clampParam(url.searchParams.get('role'), 80);
+      const dept = clampParam(url.searchParams.get('dept'), 80);
 
       const svg = generateProfileOgSvg({
         handle,
@@ -174,23 +179,28 @@ export default {
         department: dept
       });
 
-      return new Response(svg, {
+      return new Response(method === 'HEAD' ? null : svg, {
         headers: {
           'Content-Type': 'image/svg+xml; charset=utf-8',
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
           'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800'
         }
       });
     }
 
     if (url.pathname === '/api/og/cert') {
-      const code = url.searchParams.get('code') || 'GDG-SRU-CERT';
-      const event = url.searchParams.get('event') || 'Event';
-      const recipient = url.searchParams.get('name') || 'Attendee';
+      if (!isRead) return new Response('Method Not Allowed', { status: 405 });
+      const code = clampParam(url.searchParams.get('code') || 'GDG-SRU-CERT', 48).replace(/[^a-zA-Z0-9_-]/g, '');
+      const event = clampParam(url.searchParams.get('event') || 'Event', 90);
+      const recipient = clampParam(url.searchParams.get('name') || 'Attendee', 90);
 
       const svg = generateCertOgSvg({ code, event, recipient });
-      return new Response(svg, {
+      return new Response(method === 'HEAD' ? null : svg, {
         headers: {
           'Content-Type': 'image/svg+xml; charset=utf-8',
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
           'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800'
         }
       });
@@ -201,23 +211,25 @@ export default {
       request.headers.get('User-Agent') || ''
     );
 
-    const isProfileRoute = url.pathname.startsWith('/u/') || (url.pathname === '/profile.html' && url.searchParams.has('u'));
+    const profilePathMatch = url.pathname.match(/^\/u\/([a-zA-Z0-9_-]{1,40})\/?$/);
+    const isProfileRoute = Boolean(profilePathMatch) || (url.pathname === '/profile.html' && url.searchParams.has('u'));
     const isVerifyRoute = url.pathname.startsWith('/verify') && url.searchParams.has('code');
 
-    if (isBot && (isProfileRoute || isVerifyRoute)) {
+    if (isRead && isBot && (isProfileRoute || isVerifyRoute)) {
       const response = await env.ASSETS.fetch(request);
       if (response.status === 200 && response.headers.get('content-type')?.includes('text/html')) {
         let html = await response.text();
 
         if (isProfileRoute) {
-          const handle = (url.pathname.startsWith('/u/') ? url.pathname.slice(3) : url.searchParams.get('u') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+          const rawHandle = profilePathMatch ? profilePathMatch[1] : (url.searchParams.get('u') || '');
+          const handle = clampParam(rawHandle, 40).toLowerCase().replace(/[^a-z0-9_-]/g, '');
           const displayName = handle ? (handle.charAt(0).toUpperCase() + handle.slice(1)) : 'Member';
           const title = `${displayName} · GDG SRU Member Pass`;
           const desc = `View ${displayName}'s verified Google Developer Group on Campus SR University digital member credential.`;
           const ogImageUrl = `${url.origin}/api/og/profile?u=${encodeURIComponent(handle)}&name=${encodeURIComponent(displayName)}`;
 
           html = html
-            .replace(/<title>.*?<\/title>/i, `<title>${esc(title)}</title>`)
+            .replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(title)}</title>`)
             .replace(/<meta\s+property=["']og:title["']\s+content=["'][^"']*["']/i, `<meta property="og:title" content="${esc(title)}"`)
             .replace(/<meta\s+property=["']og:description["']\s+content=["'][^"']*["']/i, `<meta property="og:description" content="${esc(desc)}"`)
             .replace(/<meta\s+property=["']og:image["']\s+content=["'][^"']*["']/i, `<meta property="og:image" content="${esc(ogImageUrl)}"`)
@@ -225,22 +237,28 @@ export default {
             .replace(/<meta\s+name=["']twitter:description["']\s+content=["'][^"']*["']/i, `<meta name="twitter:description" content="${esc(desc)}"`)
             .replace(/<meta\s+name=["']twitter:image["']\s+content=["'][^"']*["']/i, `<meta name="twitter:image" content="${esc(ogImageUrl)}"`);
         } else if (isVerifyRoute) {
-          const code = url.searchParams.get('code') || 'GDG-SRU-CERT';
+          const code = clampParam(url.searchParams.get('code') || 'GDG-SRU-CERT', 48).replace(/[^a-zA-Z0-9_-]/g, '');
           const title = `Verify Credential: ${code} · GDG SRU`;
           const desc = `Official credential verification portal for Google Developer Groups on Campus SR University. Certificate ID: ${code}.`;
           const ogImageUrl = `${url.origin}/api/og/cert?code=${encodeURIComponent(code)}`;
 
           html = html
-            .replace(/<title>.*?<\/title>/i, `<title>${esc(title)}</title>`)
+            .replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(title)}</title>`)
             .replace(/<meta\s+property=["']og:title["']\s+content=["'][^"']*["']/i, `<meta property="og:title" content="${esc(title)}"`)
             .replace(/<meta\s+property=["']og:description["']\s+content=["'][^"']*["']/i, `<meta property="og:description" content="${esc(desc)}"`)
             .replace(/<meta\s+property=["']og:image["']\s+content=["'][^"']*["']/i, `<meta property="og:image" content="${esc(ogImageUrl)}"`)
+            .replace(/<meta\s+name=["']twitter:title["']\s+content=["'][^"']*["']/i, `<meta name="twitter:title" content="${esc(title)}"`)
+            .replace(/<meta\s+name=["']twitter:description["']\s+content=["'][^"']*["']/i, `<meta name="twitter:description" content="${esc(desc)}"`)
             .replace(/<meta\s+name=["']twitter:image["']\s+content=["'][^"']*["']/i, `<meta name="twitter:image" content="${esc(ogImageUrl)}"`);
         }
 
-        return new Response(html, {
+        const outHeaders = new Headers(response.headers);
+        outHeaders.delete('content-length');
+        outHeaders.delete('content-encoding');
+        outHeaders.delete('etag');
+        return new Response(method === 'HEAD' ? null : html, {
           status: response.status,
-          headers: response.headers
+          headers: outHeaders
         });
       }
     }

@@ -6,7 +6,8 @@
   const { $, $$, esc, icon, toast, adminMessage, authErrorText, audit, setWorkspace, confirmDialog, when } = MC;
 
   function csvCell(val) {
-    const s = String(val ?? '').replace(/\r\n/g, '\n');
+    let s = String(val ?? '').replace(/\r\n/g, '\n');
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
     if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
     return s;
   }

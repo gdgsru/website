@@ -142,7 +142,9 @@
   function cleanLayer(l) {
     if (!l || typeof l !== 'object' || !['text', 'image', 'rect', 'ellipse'].includes(l.type)) return null;
     const n = (v, d) => (Number.isFinite(+v) ? +v : d);
-    const o = { id: String(l.id || uid()).slice(0, 20), type: l.type, x: n(l.x, 0), y: n(l.y, 0), w: Math.max(1, n(l.w, 100)), h: Math.max(1, n(l.h, 100)), rot: n(l.rot, 0), opacity: clamp(n(l.opacity, 1), 0, 1), hidden: !!l.hidden, locked: !!l.locked, patch: !!l.patch };
+    const rawId = String(l.id || '').slice(0, 20);
+    const safeId = /^[a-zA-Z0-9_-]{1,20}$/.test(rawId) ? rawId : uid();
+    const o = { id: safeId, type: l.type, x: n(l.x, 0), y: n(l.y, 0), w: Math.max(1, n(l.w, 100)), h: Math.max(1, n(l.h, 100)), rot: n(l.rot, 0), opacity: clamp(n(l.opacity, 1), 0, 1), hidden: !!l.hidden, locked: !!l.locked, patch: !!l.patch };
     if (l.type === 'text') {
       const font = FONTS[l.font] ? l.font : 'Google Sans';
       Object.assign(o, {
@@ -657,10 +659,10 @@
   function renderLayers() {
     const box = $('#layers');
     if (!S.layers.length) { box.innerHTML = '<p class="hint">No layers yet. The base asset sits underneath everything.</p>'; return; }
-    box.innerHTML = S.layers.slice().reverse().map((l) => `<div class="lrow${l.locked ? ' is-locked' : ''}" role="option" tabindex="0" data-id="${l.id}" aria-selected="${l.id === S.sel}">
+    box.innerHTML = S.layers.slice().reverse().map((l) => `<div class="lrow${l.locked ? ' is-locked' : ''}" role="option" tabindex="0" data-id="${esc(l.id)}" aria-selected="${l.id === S.sel}">
       <span>${svgIcon(l.type)}</span><span class="t">${esc(label(l))}</span>
-      <button type="button" class="${l.locked ? 'is-on' : ''}" data-lock="${l.id}" aria-label="${l.locked ? 'Unlock' : 'Lock'} layer">${svgIcon(l.locked ? 'lock' : 'unlock')}</button>
-      <button type="button" data-eye="${l.id}" aria-label="${l.hidden ? 'Show' : 'Hide'} layer">${svgIcon(l.hidden ? 'eyeoff' : 'eye')}</button></div>`).join('');
+      <button type="button" class="${l.locked ? 'is-on' : ''}" data-lock="${esc(l.id)}" aria-label="${l.locked ? 'Unlock' : 'Lock'} layer">${svgIcon(l.locked ? 'lock' : 'unlock')}</button>
+      <button type="button" data-eye="${esc(l.id)}" aria-label="${l.hidden ? 'Show' : 'Hide'} layer">${svgIcon(l.hidden ? 'eyeoff' : 'eye')}</button></div>`).join('');
   }
   function renderAll() { renderPanel(); renderLayers(); render(); }
 
@@ -1028,7 +1030,8 @@
         if (upErr) throw upErr;
         const mUrl = await window.GDGBrandPortal.signUrl('manifests/brand-assets.json');
         const mRes = await fetch(mUrl, { cache: 'no-store' });
-        const manifest = mRes.ok ? await mRes.json() : { categories: [], items: [] };
+        if (!mRes.ok) throw new Error(`Could not load current brand manifest (HTTP ${mRes.status}). Aborting to protect existing library.`);
+        const manifest = await mRes.json();
         const items = [...(manifest.items || []), {
           id: `ed-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           category: cat, storagePath, path: rel, fileName, ext, bytes: blob.size,

@@ -12,7 +12,7 @@
   const safeUrl = (v) => {
     if (!v) return '';
     const str = String(v).trim();
-    if (str.startsWith('/') || str.startsWith('data:image/')) return str;
+    if ((str.startsWith('/') && !str.startsWith('//')) || /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(str)) return str;
     try {
       const u = new URL(str);
       return ['http:', 'https:'].includes(u.protocol) ? u.href : '';

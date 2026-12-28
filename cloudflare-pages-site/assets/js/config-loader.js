@@ -230,7 +230,7 @@
   function fetchEvents(client) {
     if (!client) return Promise.resolve({ data: [], error: null });
     return fetchCached('events', async () => {
-      const fullCols = 'id,title,slug,category,summary,description,image_url,banner_url,start_at,end_at,timezone,event_tier,event_mode,accent_color,venue,join_link,online_url,speakers,speaker,rsvp_url,registration_url,syllabus_url,discord_channel_url,resource_url,calendar_enabled,certificates_ready,program_milestones,featured,pinned_next_session,rsvp_platform,registration_enabled,max_capacity,custom_questions,prerequisites';
+      const fullCols = 'id,title,slug,category,summary,description,image_url,banner_url,start_at,end_at,timezone,event_tier,event_mode,accent_color,venue,join_link,online_url,speakers,speaker,rsvp_url,registration_url,syllabus_url,discord_channel_url,resource_url,calendar_enabled,certificates_ready,program_milestones,featured,pinned_next_session,rsvp_platform,registration_enabled,max_capacity,custom_questions,prerequisites,slides_url,recording_url,repo_url,recap_summary,attendee_count,takeaways,gallery_urls';
       const midCols = 'id,title,slug,category,summary,description,image_url,banner_url,start_at,end_at,timezone,event_tier,event_mode,accent_color,venue,join_link,online_url,speakers,speaker,rsvp_url,registration_url,syllabus_url,discord_channel_url,resource_url,calendar_enabled,certificates_ready,program_milestones,featured,pinned_next_session,rsvp_platform,registration_enabled,max_capacity,custom_questions';
       const legacyCols = 'id,title,slug,category,summary,description,image_url,banner_url,start_at,end_at,timezone,event_tier,event_mode,accent_color,venue,join_link,online_url,speakers,speaker,rsvp_url,registration_url,syllabus_url,discord_channel_url,resource_url,calendar_enabled,certificates_ready,program_milestones,featured,pinned_next_session,rsvp_platform';
       const res = await client.from('public_event_list').select(fullCols).order('start_at', { ascending: true });
@@ -261,7 +261,7 @@
     if (_regScriptPromise) return _regScriptPromise;
     _regScriptPromise = new Promise((resolve) => {
       const s = document.createElement('script');
-      s.src = '/assets/js/event-register.js?v=20261222-sec1';
+      s.src = '/assets/js/event-register.js?v=20261223-ux1';
       s.async = true;
       s.onload = () => resolve(!!window.GDGEventRegister);
       s.onerror = () => resolve(false);
@@ -1311,14 +1311,14 @@
         const speakerName = event.speakers || event.speaker || '';
         const modeName = event.event_mode === 'virtual' ? 'Online Session' : (event.event_mode === 'hybrid' ? 'Hybrid Session' : 'In-Person (Campus)');
         const venueText = event.venue || (event.join_link || event.online_url ? 'Online' : modeName);
-        const rsvpTarget = event.rsvp_url || event.registration_url || 'https://gdg.community.dev/gdg-on-campus-sr-university-warangal-india/';
+        const rsvpTarget = safeUrl(event.rsvp_url || event.registration_url) || 'https://gdg.community.dev/gdg-on-campus-sr-university-warangal-india/';
         const isFallback = !event.rsvp_url && !event.registration_url;
         const regEnabled = event.registration_enabled !== false;
         const regPageHref = `/events/register/?slug=${encodeURIComponent(event.slug)}`;
         const calUrl = event.calendar_enabled !== false ? makeGoogleCalendarUrl(event) : '';
         const banner = safeUrl(event.banner_url || event.image_url);
 
-        if (eyebrow) eyebrow.textContent = `${esc(String(event.category || 'COMMUNITY EVENT').toUpperCase())} · EVENT DETAILS`;
+        if (eyebrow) eyebrow.textContent = `${String(event.category || 'COMMUNITY EVENT').toUpperCase()} · EVENT DETAILS`;
         if (heading) heading.textContent = event.title;
         if (lead) lead.textContent = `${date} · ${venueText}`;
 
@@ -1564,7 +1564,7 @@
       const speakersText = String(flagship.speakers || flagship.speaker || '').trim();
       const modeText = flagship.event_mode === 'virtual' ? 'Online (Google Meet)' : flagship.event_mode === 'hybrid' ? 'Hybrid Session' : 'In-Person (Campus)';
       const venueText = flagship.venue || (flagship.join_link ? 'Online' : modeText);
-      const rsvpTarget = flagship.rsvp_url || flagship.registration_url || 'https://gdg.community.dev/gdg-on-campus-sr-university-warangal-india/';
+      const rsvpTarget = safeUrl(flagship.rsvp_url || flagship.registration_url) || 'https://gdg.community.dev/gdg-on-campus-sr-university-warangal-india/';
       const isFallback = !flagship.rsvp_url && !flagship.registration_url;
       const calUrl = flagship.calendar_enabled ? makeGoogleCalendarUrl(flagship) : '';
       const accent = ['blue','red','yellow','green'].includes(flagship.accent_color) ? flagship.accent_color : 'blue';

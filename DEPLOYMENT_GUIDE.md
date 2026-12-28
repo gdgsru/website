@@ -43,37 +43,29 @@ Follow the full walkthrough in [`docs/auth0-setup.md`](docs/auth0-setup.md):
 
 ---
 
-## Step 3: Automated Data Retention (`pg_cron`)
+## Step 3: Automated Data Retention (`purge-expired-certificate-data`)
 
-1. Enable **`pg_cron`** under **Supabase → Database → Extensions**.
-2. Schedule the daily retention job in **SQL Editor**:
-   ```sql
-   select cron.schedule(
-     'purge-expired-personal-data',
-     '0 3 * * *',
-     'call private.purge_expired_attendance_rosters()'
-   );
-   ```
-3. Verify: `select jobid, jobname, schedule, active from cron.job;`
+1. Set a strong secret in **Supabase → Edge Functions → Secrets**: `CRON_SECRET`.
+2. Deploy `purge-expired-certificate-data` (already live at v1 — `POST`-only with constant-time `x-cron-secret` header).
+3. Schedule a daily `POST` (e.g., via `pg_cron` + `pg_net` or external scheduler) passing `x-cron-secret: <CRON_SECRET>`.
 
 ---
 
-## Step 4: Storage Buckets
+## Step 4: Storage Buckets (Managed by Migrations)
 
-Create public buckets in **Supabase → Storage**:
-1. `site-assets` — Banners, event artwork, brand logos.
-2. `resource-files` — Student learning materials, PDFs, slides.
-3. `certificate-templates` — Master certificate templates and signature assets.
+Six buckets are configured via migrations:
+- **Public:** `site-assets` (5 MB), `event-banners` (2 MB), `resource-files` (50 MB)
+- **Private:** `certificate-logos` (1 MB, `has_perm('certificates')`), `brand-portal-assets` (50 MB, `brand_portal` / `brand_portal_manage`), `id-card-assets` (15 MB, `id_studio`)
 
 ---
 
-## Step 5: Supabase Edge Functions (Optional)
+## Step 5: Supabase Edge Functions
 
 ```bash
-supabase secrets set ALLOWED_ORIGIN="https://gdgsru.pages.dev,http://localhost:8080"
-supabase functions deploy claim-certificate
-supabase functions deploy fetch-blog-metadata
-supabase functions deploy purge-expired-certificate-data
+supabase secrets set ALLOWED_ORIGIN="https://gdgsru.pages.dev" CRON_SECRET="<strong-random-secret>"
+supabase functions deploy claim-certificate --no-verify-jwt
+supabase functions deploy fetch-blog-metadata --no-verify-jwt   # verifies Auth0/Supabase JWT via has_perm('blog')
+supabase functions deploy purge-expired-certificate-data --no-verify-jwt
 ```
 
 ---

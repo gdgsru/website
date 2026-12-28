@@ -23,9 +23,33 @@ const DEFAULT_DOMAINS = ['web', 'android', 'cloud', 'aiml'];
 const FIXED_ORG_NAME = 'Google Developer Group';
 const FIXED_FOOTER_TAGLINE = 'CONNECT • LEARN • GROW';
 
+const safeImgUrl = (v, fallback = '') => {
+  const s = String(v || '').trim();
+  if (!s) return fallback;
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(s)) return s;
+  if (/^blob:/i.test(s)) return s;
+  if (s === PLACEHOLDER_AVATAR) return s;
+  try {
+    const u = new URL(s, location.origin);
+    if (u.protocol === 'https:' || (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1'))) return u.href;
+  } catch (_) {}
+  return fallback;
+};
+const clampNum = (v, d, lo, hi) => {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return d;
+  return Math.max(lo, Math.min(hi, n));
+};
+const safeHex = (v) => /^#[0-9a-f]{3,8}$/i.test(String(v || '').trim()) ? String(v).trim() : null;
+
 function frontMarkup(data) {
-  const hasLogo = !!(data.logo || data.orgLogo);
-  const logoSrc = data.logo || data.orgLogo;
+  const rawLogo = data.logo || data.orgLogo;
+  const logoSrc = safeImgUrl(rawLogo, '');
+  const hasLogo = !!logoSrc;
+  const avatarSrc = safeImgUrl(data.avatar, PLACEHOLDER_AVATAR);
+  const zoom = clampNum(data.avatarZoom, 100, 50, 300);
+  const posX = clampNum(data.avatarPosX, 50, 0, 100);
+  const posY = clampNum(data.avatarPosY, 32, 0, 100);
   const codeVar = (data.codeVar || 'core').trim() || 'core';
   const codeKey1 = (data.codeKey1 || 'node').trim() || 'node';
   const codeKey2 = (data.codeKey2 || 'term').trim() || 'term';
@@ -38,13 +62,13 @@ function frontMarkup(data) {
     </svg>
     <div class="front-content">
       <div data-el="header" class="org-header ${hasLogo ? '' : 'no-logo'}">
-        ${hasLogo ? `<img class="org-logo" src="${logoSrc}" alt="Logo">` : ''}
+        ${hasLogo ? `<img class="org-logo" src="${escapeHTML(logoSrc)}" alt="Logo">` : ''}
         <div class="org-name">${FIXED_ORG_NAME}</div>
         <div class="org-subline"><span class="sub-blue">On Campus</span> • SR University</div>
       </div>
       <div class="profile-section">
         <div data-el="avatar" class="avatar-container">
-          <div class="avatar" style="background-image:url('${data.avatar || PLACEHOLDER_AVATAR}'); background-size:${data.avatarZoom || 100}%; background-position:${data.avatarPosX ?? 50}% ${data.avatarPosY ?? 32}%;"></div>
+          <div class="avatar" style="background-image:url('${escapeHTML(avatarSrc)}'); background-size:${zoom}%; background-position:${posX}% ${posY}%;"></div>
         </div>
         <div data-el="name" class="name">${escapeHTML(data.fullName)}</div>
         <div data-el="role" class="role">${escapeHTML(data.frontRole)}</div>
@@ -117,7 +141,7 @@ function mountCard(frontEl, backEl, data) {
   const colors = Array.isArray(data.customColors) && data.customColors.length === 4 ? data.customColors : null;
   [frontEl, backEl].forEach((el) => {
     if (!el) return;
-    if (colors) vars.forEach((v, i) => el.style.setProperty(v, colors[i]));
+    if (colors) vars.forEach((v, i) => { const hx = safeHex(colors[i]); if (hx) el.style.setProperty(v, hx); });
     else vars.forEach((v) => el.style.removeProperty(v));
   });
   frontEl.innerHTML = frontMarkup(data);

@@ -1,9 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
-  auth: { persistSession: false },
-});
-
 function timingSafeEqual(a: string, b: string): boolean {
   const enc = new TextEncoder();
   const ab = enc.encode(a);
@@ -15,6 +11,9 @@ function timingSafeEqual(a: string, b: string): boolean {
 }
 
 Deno.serve(async (req) => {
+  if (req.method !== 'POST') {
+    return new Response('method_not_allowed', { status: 405 });
+  }
   const expected = Deno.env.get('CRON_SECRET') || '';
   const supplied = req.headers.get('x-cron-secret') || '';
   // Fail closed when CRON_SECRET is missing/empty and compare in constant time
@@ -22,9 +21,21 @@ Deno.serve(async (req) => {
     return new Response('forbidden', { status: 403 });
   }
 
+  const supabaseUrl = Deno.env.get('SUPABASE_URL');
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!supabaseUrl || !serviceKey) {
+    return Response.json({ error: 'server_misconfigured' }, { status: 503 });
+  }
+  const db = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false },
+  });
+
   // Deletes expired rows in SQL and returns the image paths.
   const { data, error } = await db.rpc('purge_expired_certificate_data');
-  if (error) return Response.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error('purge_expired_certificate_data failed:', error.message);
+    return Response.json({ error: 'purge_failed' }, { status: 500 });
+  }
 
   const paths = (data ?? []) as string[];
   let removed = 0;

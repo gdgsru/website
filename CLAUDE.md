@@ -49,12 +49,12 @@ This document provides architecture, conventions, and operational context for **
 │   ├── team/                  # Leadership (3-column) & team directory
 │   ├── verify/                # Public credential verification
 │   ├── config.js              # Public Supabase URL/anon key & Auth0 SPA config
-│   ├── sw.js                  # Service worker (currently gdg-sru-v92)
+│   ├── sw.js                  # Service worker (currently gdg-sru-v133; excludes private portals)
 │   └── _redirects / _headers  # Cloudflare Pages routing & security headers
 │
 ├── supabase/
-│   ├── full-setup.sql # Bootstrap script for fresh projects only
-│   ├── migrations/             # 23 sequential timestamped SQL migrations (source of truth)
+│   ├── full-setup.sql # Bootstrap snapshot for fresh projects only
+│   ├── migrations/             # 35 sequential timestamped SQL migrations (source of truth)
 │   ├── functions/              # claim-certificate, fetch-blog-metadata, purge-expired-certificate-data
 │   └── README.md               # Migration & RLS notes
 │
@@ -71,6 +71,7 @@ This document provides architecture, conventions, and operational context for **
   - `GDG16.perk()` (`assets/js/card-system.js`) renders Spotlight cards on `/resources/`, `/projects/`, and Event Outcome pages.
   - `renderSeriesCard()` (`assets/js/config-loader.js`) renders hybrid `.bs-spot` Blog Series cards shared across `/` and `/blog/`.
 - **Home Page Series Sync:** Mission Control → Blog → Series toggles pin specific series to `/` via `site_settings.home_blog_series` (exposed by `public_site_settings`).
+- **Unified Auth & Creative Portals:** Shared `assets/shared/gdg-auth-core.js` (`GDGAuthCore`) gates `/admin/`, `/studio/`, `/brand-portal/` (9 tools, private `brand-portal-assets` bucket), and `/id-portal/` (CR80 ID cards, `public.id_cards` + `id-card-assets`, locked permanent branding).
 - **Dynamic Config & Visibility:** `config-loader.js` + `page-visibility-guard.js` apply `site_settings.page_visibility` (independent `Public`, `Nav Bar`, and `Menu` toggles per page).
 - **Certificate Engine:** On-demand browser rendering via `assets/js/cert-engine.js` and master template `assets/data/certificate-default-template.html`. Never replace the master artwork with generic HTML.
 - **Mission Control (`/admin/`):** 3-column editorial Light/Dark workstation with Auth0 PKCE login, RBAC permissions, Event/Blog Studio with live attendee preview, 3-toggle Page Visibility, and auto-logout.

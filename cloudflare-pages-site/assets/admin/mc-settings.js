@@ -968,10 +968,10 @@
 
     const certList = certRecords.map((x) => ({
       id: x.id,
-      actor: x.actor_id || 'System / Admin',
+      actor: x.actor || 'System / Admin',
       action: x.action || 'certificate_claim',
-      target: 'certificates',
-      detail: typeof x.details === 'object' ? JSON.stringify(x.details) : (x.details || ''),
+      target: x.table_name || 'certificates',
+      detail: x.event_id || '',
       time: x.created_at
     }));
 

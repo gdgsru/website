@@ -11,8 +11,14 @@ function initCurtain() {
 
   const titleEls = curtain.querySelectorAll(".curtain__title");
   const setTitle = text => {
-    const t = text || "GDG SRU";
-    titleEls.forEach(el => el.innerHTML = t + '<span class="curtain__dot">.</span>');
+    const t = String(text || "GDG SRU");
+    titleEls.forEach(el => {
+      el.textContent = t;
+      const dot = document.createElement("span");
+      dot.className = "curtain__dot";
+      dot.textContent = ".";
+      el.appendChild(dot);
+    });
   };
 
   // 1. Reveal on arrival at destination page

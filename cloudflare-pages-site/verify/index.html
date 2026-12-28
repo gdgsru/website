@@ -59,7 +59,7 @@
     <span class="curtain__head"><svg viewBox="0 0 64 64" fill="none" stroke="#ea4335" stroke-width="7" stroke-linecap="round"><path d="M32 8v48M11 20l42 24M53 20L11 44"/></svg></span>
   </div>
 </div>
-<script>try{var t=sessionStorage.getItem("gdg-curtain");if(t){document.querySelectorAll(".curtain__title").forEach(function(el){el.innerHTML=t+'<span class="curtain__dot">.</span>'})}}catch(e){}</script>
+<script>try{var t=sessionStorage.getItem("gdg-curtain");if(t){document.querySelectorAll(".curtain__title").forEach(function(el){el.textContent=t;var d=document.createElement("span");d.className="curtain__dot";d.textContent=".";el.appendChild(d)})}}catch(e){}</script>
 
 
 <svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden"><defs><pattern id="tm-riso-ht0" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.05" fill="#4285f4"/></pattern><pattern id="tm-riso-ht1" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.05" fill="#ea4335"/></pattern><pattern id="tm-riso-ht2" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.05" fill="#fbbc04"/></pattern><pattern id="tm-riso-ht3" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.05" fill="#34a853"/></pattern></defs></svg>

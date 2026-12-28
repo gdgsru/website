@@ -19,6 +19,6 @@ window.GDG_MODULES = [
       blurb: 'Official A4 letterhead with dynamic signatories & one-click PDF.', words: 'letter letterhead official document signatory pdf a4 print' },
     { id: 'signature', group: 'Create', nav: 'Signature', title: 'Email signature', href: '/brand-portal/signature.html', tint: 'blue', icon: 'signature',
       blurb: 'SRU-prefilled Gmail & Outlook signature synced with Team Directory.', words: 'email gmail outlook signature' },
-    { id: 'idcards', nav: 'ID Cards', title: 'ID Card Studio', href: '/id-portal/', tint: 'yellow', icon: 'studio',
+    { id: 'id_cards', nav: 'ID Cards', title: 'ID Card Studio', href: '/id-portal/', tint: 'yellow', icon: 'studio',
       blurb: 'Separate CR80 member ID cards, photos, QR & print PDFs.', words: 'id card member qr export print lanyard' }
 ];

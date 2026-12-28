@@ -1,15 +1,31 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
-const origin = Deno.env.get("ALLOWED_ORIGIN") || "*";
-const cors = {
-  "Access-Control-Allow-Origin": origin,
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+const DEFAULT_ORIGINS = ["https://gdgsru.pages.dev"];
+const configuredOrigins = (Deno.env.get("ALLOWED_ORIGIN") || "")
+  .split(",").map((s) => s.trim()).filter(Boolean);
+const allowedOrigins = new Set([...DEFAULT_ORIGINS, ...configuredOrigins]);
+const isAllowedOrigin = (req: Request) => {
+  const reqOrigin = req.headers.get("origin") || "";
+  if (!reqOrigin) return true;
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(reqOrigin) && Deno.env.get("ALLOW_LOCALHOST") === "true") {
+    return true;
+  }
+  return allowedOrigins.has(reqOrigin);
 };
-const json = (body: unknown, status = 200) =>
+const corsHeaders = (req: Request): Record<string, string> => {
+  const reqOrigin = req.headers.get("origin") || "";
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+  if (reqOrigin && isAllowedOrigin(req)) headers["Access-Control-Allow-Origin"] = reqOrigin;
+  return headers;
+};
+const json = (req: Request, body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { ...cors, "Content-Type": "application/json" },
+    headers: { ...corsHeaders(req), "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 
 async function readHtmlLimited(response: Response, maxBytes: number): Promise<string> {
@@ -37,14 +53,18 @@ async function readHtmlLimited(response: Response, maxBytes: number): Promise<st
 }
 
 // Replace & last to prevent double-decoding entities (Issue 28)
+const safeCodePoint = (cp: number, fallback: string) =>
+  Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff)
+    ? String.fromCodePoint(cp)
+    : fallback;
 const decode = (s: string) =>
   s
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&#(\d+);/g, (m, n) => safeCodePoint(Number(n), m))
+    .replace(/&#x([\da-f]+);/gi, (m, n) => safeCodePoint(parseInt(n, 16), m))
     .replace(/&amp;/g, "&");
 
 const permittedHost = (host: string) =>
@@ -79,52 +99,43 @@ const getMeta = (html: string, names: string[]) => {
 };
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (!isAllowedOrigin(req)) return json(req, { error: "Origin not allowed." }, 403);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(req) });
+  if (req.method !== "POST") return json(req, { error: "Method not allowed" }, 405);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
   const authorization = req.headers.get("authorization") || "";
 
-  if (!supabaseUrl || !serviceKey || !anonKey || !/^Bearer\s+\S+/i.test(authorization)) {
-    return json({ error: "Administrator authentication required." }, 401);
+  if (!supabaseUrl || !anonKey || !/^Bearer\s+\S+/i.test(authorization)) {
+    return json(req, { error: "Administrator authentication required." }, 401);
   }
 
-  const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
-    headers: { apikey: anonKey, Authorization: authorization },
-    signal: AbortSignal.timeout(5000),
-  }).catch(() => null);
-
-  if (!userResponse?.ok) return json({ error: "Administrator authentication required." }, 401);
-  const user = await userResponse.json().catch(() => null);
-  if (!user?.id) return json({ error: "Administrator authentication required." }, 401);
-
-  const db = createClient(supabaseUrl, serviceKey, {
+  // Verify caller (works for both Auth0 Third-Party Auth JWTs and Supabase Auth JWTs)
+  const callerClient = createClient(supabaseUrl, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: authorization } },
   });
-  const { data: admin, error: adminError } = await db
-    .from("admin_users")
-    .select("user_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (adminError || !admin) {
-    return json({ error: "This account is not authorised to fetch article metadata." }, 403);
+  const { data: allowed, error: permError } = await callerClient.rpc("has_perm", { p_perm: "blog" });
+  if (permError) {
+    return json(req, { error: "Administrator authentication required." }, 401);
+  }
+  if (allowed !== true) {
+    return json(req, { error: "This account is not authorised to fetch article metadata." }, 403);
   }
 
   let body: { url?: string };
   try {
     body = await req.json();
   } catch {
-    return json({ error: "Invalid request." }, 400);
+    return json(req, { error: "Invalid request." }, 400);
   }
 
   let currentUrl: URL;
   try {
     currentUrl = new URL(String(body.url || ""));
   } catch {
-    return json({ error: "Enter a valid Blogger article URL." }, 400);
+    return json(req, { error: "Enter a valid Blogger article URL." }, 400);
   }
 
   if (
@@ -135,6 +146,7 @@ Deno.serve(async (req) => {
     (currentUrl.port && currentUrl.port !== "443")
   ) {
     return json(
+      req,
       { error: "Automatic metadata lookup supports HTTPS Blogger / Blogspot URLs only. You can still enter the metadata manually." },
       400
     );
@@ -156,15 +168,17 @@ Deno.serve(async (req) => {
         redirectsCount++;
         const location = response.headers.get("location");
         if (!location) {
-          return json({ error: "The article redirected without a valid target location." }, 422);
+          return json(req, { error: "The article redirected without a valid target location." }, 422);
         }
         const redirected = new URL(location, currentUrl);
         if (
           redirected.protocol !== "https:" ||
+          redirected.username ||
+          redirected.password ||
           !permittedHost(redirected.hostname.toLowerCase()) ||
           (redirected.port && redirected.port !== "443")
         ) {
-          return json({ error: "The article redirected outside Blogger / Blogspot. Enter details manually." }, 422);
+          return json(req, { error: "The article redirected outside Blogger / Blogspot. Enter details manually." }, 422);
         }
         currentUrl = redirected;
         continue;
@@ -173,19 +187,19 @@ Deno.serve(async (req) => {
     }
 
     if (!response || !response.ok) {
-      return json({ error: "The article could not be fetched. Enter details manually." }, 422);
+      return json(req, { error: "The article could not be fetched. Enter details manually." }, 422);
     }
 
     const contentType = response.headers.get("content-type") || "";
     if (contentType && !/text\/(html|plain)/i.test(contentType)) {
-      return json({ error: "The destination did not return an HTML article page. Enter details manually." }, 422);
+      return json(req, { error: "The destination did not return an HTML article page. Enter details manually." }, 422);
     }
 
     let html: string;
     try {
       html = await readHtmlLimited(response, 2_000_000);
     } catch {
-      return json({ error: "The article page is too large or unreadable. Enter details manually." }, 413);
+      return json(req, { error: "The article page is too large or unreadable. Enter details manually." }, 413);
     }
 
     const rawTitleTag = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "").replace(/<[^>]+>/g, "").trim();
@@ -196,8 +210,8 @@ Deno.serve(async (req) => {
     const image_url = validateHttpsUrl(rawImage);
     const category = getMeta(html, ["article:section"]) || "Community";
 
-    return json({ title, author, description, image_url, category });
+    return json(req, { title, author, description, image_url, category });
   } catch {
-    return json({ error: "The article could not be fetched right now. Enter details manually." }, 502);
+    return json(req, { error: "The article could not be fetched right now. Enter details manually." }, 502);
   }
 });

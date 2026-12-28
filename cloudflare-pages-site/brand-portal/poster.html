@@ -18,7 +18,7 @@
 <script src="/brand-portal/vendor/html2canvas.min.js"></script>
 <script src="/brand-portal/vendor/jszip.min.js"></script>
 <script src="/brand-portal/vendor/jspdf.umd.min.js"></script>
-<script src="/brand-portal/js/image-utils.js"></script>
+<script src="/brand-portal/js/image-utils.js?v=20261228-ed2"></script>
 
 <style>
     :root {
@@ -214,7 +214,7 @@
     .dark .kw { color: #F28B82; } .dark .prop { color: #8AB4F8; } .dark .str { color: #81C995; }
 </style>
 </head>
-<body>
+<body data-page="poster">
 <nav class="topbar" aria-label="GDG portal">
     <a class="brand" href="/studio/"><img src="/brand-portal/img/gdg-mark.svg" alt=""><span>GDG SRU Studio</span></a>
     <a href="/studio/">Studio</a><a href="/brand-portal/brand.html">Brand guide</a><a href="/brand-portal/library.html">Library</a><a href="/brand-portal/templates.html">Templates</a><a href="/brand-portal/editor.html">Editor</a><a href="/brand-portal/poster.html" aria-current="page">Posters</a><a href="/brand-portal/letterhead.html">Letterhead</a><a href="/brand-portal/signature.html">Signature</a><a href="/id-portal/">ID cards</a><a href="/admin/#/certificates">Certificates</a><a href="/admin/#/studio">Mission Control</a>
@@ -336,7 +336,7 @@
 
                 <!-- Footer -->
                 <div class="bottom-bar">
-                    <div class="footer-left">&lt;GDG&gt;&nbsp;<span contenteditable="true" spellcheck="false" data-single data-g="loc">LATUR, IN</span></div>
+                    <div class="footer-left">&lt;GDG&gt;&nbsp;<span contenteditable="true" spellcheck="false" data-single data-g="loc">WARANGAL, IN</span></div>
                     <div class="footer-mid"><span id="pg"></span><span id="swipe"></span></div>
                     <div class="google-dots"><span style="background:var(--g-blue)"></span><span style="background:var(--g-red)"></span><span style="background:var(--g-yellow)"></span><span style="background:var(--g-green)"></span></div>
                 </div>
@@ -348,7 +348,7 @@
                     <div class="cover-title" id="cover" contenteditable="true" spellcheck="false"></div>
                     <div class="cover-sub" contenteditable="true" spellcheck="false" data-g="sub">Meet the people powering GDG On Campus this year.</div>
                     <div class="cover-tags">
-                        <div class="tag"><span class="ic">&lt;/&gt;</span>#GoogleDeveloper</div>
+                        <div class="tag"><span class="ic">&lt;/&gt;</span>#GDGOnCampus</div>
                         <div class="tag pink">NODE_ACTIVE // 2026</div>
                     </div>
                     <div class="deco" id="decoCover"></div>
@@ -490,11 +490,42 @@
         if (j !== lastSnap) { if (lastSnap) { hist.push(lastSnap); const maxH = j.length > 3e6 ? 5 : 15; while (hist.length > maxH) hist.shift(); } lastSnap = j; }
         queuePersist(j);
     }
+    const safeImgData = (v) => {
+        const s = String(v || '').trim();
+        return /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(s) ? s : '';
+    };
+    const safeCoverHtml = (raw) => {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = String(raw || '');
+        const cleanNode = (node) => {
+            if (node.nodeType === 3) return esc(node.textContent);
+            if (node.nodeType !== 1) return '';
+            const tag = node.tagName.toLowerCase();
+            if (tag === 'br') return '<br>';
+            const inner = Array.from(node.childNodes).map(cleanNode).join('');
+            if (tag === 'span') return `<span${/^#[0-9a-f]{3,8}$/i.test(node.style?.color || '') ? ` style="color:${node.style.color}"` : ''}>${inner}</span>`;
+            return inner;
+        };
+        return Array.from(tmp.childNodes).map(cleanNode).join('');
+    };
+    const numVal = (v, d, lo, hi) => {
+        const n = Number(v);
+        return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d;
+    };
+    const cleanMember = (m, i) => ({
+        ...m,
+        id: Number.isInteger(Number(m?.id)) ? Number(m.id) : i,
+        scale: numVal(m?.scale, 1, 0.5, 2.5),
+        x: numVal(m?.x, 0, -400, 400),
+        y: numVal(m?.y, 0, -400, 400),
+        color: COL[m?.color] ? m.color : ['blue','red','yellow','green'][i % 4],
+        img: safeImgData(m?.img)
+    });
     function applyProject(st) {
         saved = st.saved || {}; dept = D[st.dept] ? st.dept : 'executive';
         if (st.cls && st.cls.includes('poster')) poster.className = st.cls;
         Object.entries(st.g || {}).forEach(([k, v]) => { const el = document.querySelector(`[data-g="${k}"]`); if (el) setText(el, v); });
-        setLogo(st.logo || '');
+        setLogo(safeImgData(st.logo));
         SZ.forEach((z, i) => { $('sz' + i).value = z[5]; szSet(i, z[5], true); });
         Object.entries(st.dv === DV ? (st.vars || {}) : {}).forEach(([k, v]) => { const i = SZ.findIndex(z => z[1] == k); if (i >= 0) { const n = parseFloat(v); $('sz' + i).value = n; szSet(i, n, true); } });
         syncToggles(); $('dept').value = dept; team = []; load(dept, true);
@@ -521,7 +552,7 @@
     }
     function genCaption() {
         const org = ['h1', 'h2'].map(k => getText(document.querySelector(`[data-g="${k}"]`))).join(' ').trim();
-        $('cap').value = `Meet the ${D[dept][1]}! 🎉\n\nThe people powering ${org} this year:\n${team.map(m => `• ${m.name} -${m.role}`).join('\n')}\n\nSwipe through to meet each of them 👉\n\n#GDG #GoogleDeveloperGroups #GDGOnCampus #BuildWithGoogle`;
+        $('cap').value = `Meet the ${D[dept][1]}! 🎉\n\nThe people powering ${org} this year:\n${team.map(m => `• ${m.name} — ${m.role}`).join('\n')}\n\nSwipe through to meet each of them 👉\n\n#GoogleDeveloperGroups #GDGOnCampus #BuildWithGoogle`;
     }
     function copyCap() { $('cap').select(); if (navigator.clipboard) navigator.clipboard.writeText($('cap').value); }
 
@@ -530,8 +561,8 @@
         dept = key;
         const [title, , roles, names] = D[key];
         if (saved[key]) {
-            team = saved[key].members;
-            cover.innerHTML = saved[key].cover;
+            team = (Array.isArray(saved[key].members) ? saved[key].members : []).map(cleanMember);
+            cover.innerHTML = safeCoverHtml(saved[key].cover);
         } else {
             team = roles.map((r, i) => ({
                 id: i, name: names[i], role: r, color: ['blue','red','yellow','green'][i % 4],
@@ -592,21 +623,22 @@
     function buildEditors() {
         const box = $('editors'); box.innerHTML = '';
         team.forEach(m => {
-            const d = document.createElement('div'); d.className = 'accordion-item'; d.id = 'acc-' + m.id;
+            const mid = Number.isInteger(Number(m.id)) ? Number(m.id) : 0;
+            const d = document.createElement('div'); d.className = 'accordion-item'; d.id = 'acc-' + mid;
             d.innerHTML = `
-                <div class="accordion-header" onclick="accClick(${m.id})">
-                    <span id="hdr-${m.id}">${esc(m.role)}</span><span>▾</span>
+                <div class="accordion-header" onclick="accClick(${mid})">
+                    <span id="hdr-${mid}">${esc(m.role)}</span><span>▾</span>
                 </div>
                 <div class="accordion-content">
                     <div style="padding-top:10px;">
-                        <div class="control-group"><label>Accent</label><select onchange="upd(${m.id},'color',this.value)">${Object.keys(COL).map(c=>`<option value="${c}" ${m.color===c?'selected':''}>Google${c[0].toUpperCase()+c.slice(1)}</option>`).join('')}</select></div>
-                        <div class="row" style="margin-top:12px"><label class="file-upload">Upload Photo<input type="file" accept="image/png,image/jpeg,image/webp" onchange="photo(this,${m.id})"></label></div>
-                        <div class="control-group"><label>Zoom</label><input type="range" min="0.5" max="2.5" step="0.05" value="${m.scale}" oninput="upd(${m.id},'scale',this.value)"></div>
+                        <div class="control-group"><label>Accent</label><select onchange="upd(${mid},'color',this.value)">${Object.keys(COL).map(c=>`<option value="${c}" ${m.color===c?'selected':''}>Google${c[0].toUpperCase()+c.slice(1)}</option>`).join('')}</select></div>
+                        <div class="row" style="margin-top:12px"><label class="file-upload">Upload Photo<input type="file" accept="image/png,image/jpeg,image/webp" onchange="photo(this,${mid})"></label></div>
+                        <div class="control-group"><label>Zoom</label><input type="range" min="0.5" max="2.5" step="0.05" value="${numVal(m.scale,1,0.5,2.5)}" oninput="upd(${mid},'scale',this.value)"></div>
                         <div class="row" style="margin-top:12px">
-                            <div class="control-group" style="flex:1"><label>Pan Y</label><input type="range" min="-400" max="400" step="5" value="${m.y}" oninput="upd(${m.id},'y',this.value)"></div>
-                            <div class="control-group" style="flex:1"><label>Pan X</label><input type="range" min="-400" max="400" step="5" value="${m.x}" oninput="upd(${m.id},'x',this.value)"></div>
+                            <div class="control-group" style="flex:1"><label>Pan Y</label><input type="range" min="-400" max="400" step="5" value="${numVal(m.y,0,-400,400)}" oninput="upd(${mid},'y',this.value)"></div>
+                            <div class="control-group" style="flex:1"><label>Pan X</label><input type="range" min="-400" max="400" step="5" value="${numVal(m.x,0,-400,400)}" oninput="upd(${mid},'x',this.value)"></div>
                         </div>
-                        <button class="btn" style="width:100%;margin-top:12px;border-color:var(--g-red);color:var(--g-red);" onclick="removeMember(${m.id})">Remove member</button>
+                        <button class="btn" style="width:100%;margin-top:12px;border-color:var(--g-red);color:var(--g-red);" onclick="removeMember(${mid})">Remove member</button>
                     </div>
                 </div>`;
             box.appendChild(d);
@@ -634,12 +666,12 @@
         const n = sel.options.length, i = sel.selectedIndex;
         $('pg').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(n).padStart(2, '0');$('swipe').textContent = i < n - 1 ? 'SWIPE →' : '';
     }
-    const imgStyle = m => `translate(${m.x}px,${m.y}px) scale(${m.scale})`;
+    const imgStyle = m => `translate(${numVal(m.x,0,-400,400)}px,${numVal(m.y,0,-400,400)}px) scale(${numVal(m.scale,1,0.5,2.5)})`;
 
     function renderSolo(id) {
         const m = find(id); if (!m) return; curSolo = m.id;
         $('vSolo').style.setProperty('--member-text', TXT[m.color]); $('vSolo').style.setProperty('--member-color', COL[m.color]);
-        const i = $('sImg'); i.src = m.img || PH; i.style.transform = imgStyle(m);
+        const i = $('sImg'); i.src = safeImgData(m.img) || PH; i.style.transform = imgStyle(m);
         [['sName','name'],['sRole','role'],['sQuote','quote'],['sNode','node'],['sTerm','term']].forEach(([e, f]) => {
             $(e).textContent = m[f];$(e).dataset.id = m.id;
         });
@@ -656,15 +688,16 @@
     function renderSquad() {
         grid.innerHTML = '';
         team.forEach(m => {
+            const mid = Number.isInteger(Number(m.id)) ? Number(m.id) : 0;
             const el = document.createElement('div'); el.className = 'squad-card';
             el.style.setProperty('--member-color', COL[m.color]); el.style.setProperty('--member-text', TXT[m.color]);
             el.innerHTML = `
                 <div class="squad-tape"></div>
-                <div class="squad-photo" data-id="${m.id}"><img alt="${esc(m.name)}" src="${esc(m.img||PH)}" style="transform:${imgStyle(m)}"></div>
+                <div class="squad-photo" data-id="${mid}"><img alt="${esc(m.name)}" src="${esc(safeImgData(m.img)||PH)}" style="transform:${imgStyle(m)}"></div>
                 <div class="squad-info">
-                    <div class="squad-name" data-f="name" data-id="${m.id}" data-single contenteditable="true" spellcheck="false">${esc(m.name)}</div>
+                    <div class="squad-name" data-f="name" data-id="${mid}" data-single contenteditable="true" spellcheck="false">${esc(m.name)}</div>
                     <svg class="squad-underline" viewBox="0 0 100 12"><path d="M3 6 Q20 1 40 5 T80 5 T97 4"/></svg>
-                    <div class="role-chip sm"><span class="squad-role" data-f="role" data-id="${m.id}" data-single contenteditable="true" spellcheck="false">${esc(m.role)}</span></div>
+                    <div class="role-chip sm"><span class="squad-role" data-f="role" data-id="${mid}" data-single contenteditable="true" spellcheck="false">${esc(m.role)}</span></div>
                     <div class="squad-chip">&gt; <b>node</b>: "${esc(m.node)}"</div>
                 </div>`;
             grid.appendChild(el);
@@ -984,6 +1017,6 @@
         if (storageOK) refreshList();
     })();
 </script>
-<script src="/brand-portal/js/mc-sync-bar.js?v=20261228-ed1" defer></script>
+<script src="/brand-portal/js/mc-sync-bar.js?v=20261228-ed2" defer></script>
 </body>
 </html>

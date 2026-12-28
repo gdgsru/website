@@ -147,6 +147,7 @@
           appName: APP_NAME,
           title: 'Brand Portal locked',
           message: 'You have access to Mission Control, but the <b>Brand Asset Portal</b> checkbox has not been enabled for your account yet. Ask an Owner to enable it in Access & Roles.',
+          trustedHtml: true,
           hideClass: 'bp-checking'
         });
         throw new Error('NO_BRAND_PORTAL_PERM');

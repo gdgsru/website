@@ -241,15 +241,16 @@
   const can = (perm) => {
     if (!perm) return true;
     if (adminAccess.isOwner) return true;
+    if (Array.isArray(perm)) return perm.some((k) => !!adminAccess.permissions?.[k]);
     return !!adminAccess.permissions?.[perm];
   };
   function setAdminAccess(chk, user) {
+    const perms = (chk && typeof chk.permissions === 'object' && chk.permissions) ? chk.permissions : {};
     adminAccess = {
-      isOwner: chk?.is_owner !== false && (chk?.is_owner === true || !chk?.permissions || Object.keys(chk.permissions || {}).length === 0),
-      permissions: (chk && typeof chk.permissions === 'object' && chk.permissions) || {},
+      isOwner: chk?.is_owner === true,
+      permissions: perms,
       displayName: (chk && chk.display_name) || user?.name || ''
     };
-    if (chk?.is_owner === false) adminAccess.isOwner = false;
     MC.isOwner = adminAccess.isOwner;
     MC.permissions = adminAccess.permissions;
     MC.can = can;
@@ -688,10 +689,10 @@
     projects: 'projects',
     resources: 'resources',
     team: 'team',
-    'community-queue': 'projects',
-    studio: null,
-    'brand-portal': null,
-    'id-portal': null,
+    'community-queue': ['projects', 'blog', 'resources', 'events', 'registrations'],
+    studio: ['brand_portal', 'brand_portal_manage', 'id_studio'],
+    'brand-portal': ['brand_portal', 'brand_portal_manage'],
+    'id-portal': 'id_studio',
     pages: 'settings',
     leaderboard: 'leaderboard',
     access: 'access',

@@ -3,12 +3,12 @@
 This folder holds the schema, Row Level Security (RLS) policies, RPC functions, and Edge Functions for the GDG SRU platform.
 
 ## Folder Contents
-- **`migrations/`** — **23** ordered, timestamped SQL migrations (source of truth). Run new migrations in chronological order inside **Supabase → SQL Editor**.
-- **`functions/`** — Supabase Edge Functions (`claim-certificate`, `fetch-blog-metadata`, `purge-expired-certificate-data`).
-- **`full-setup.sql`** — Bootstrap script for a brand-new Supabase project (apply newer migrations in `migrations/` afterward).
-- **`run-in-sql-editor.sql`** — Consolidated historical helper snapshot.
+- **`migrations/`** — **35** ordered, timestamped SQL migrations (source of truth; includes `id_cards`, `brand-portal-assets`, `id-card-assets`, `studio_tools`, `security_hardening_batch1`, and `enable_rls_certificate_secret`). Run new migrations in chronological order inside **Supabase → SQL Editor** or via `supabase db push` / MCP.
+- **`functions/`** — Supabase Edge Functions (all 3 live): `claim-certificate` (v11), `fetch-blog-metadata` (v5, Auth0 + Supabase JWT via `has_perm('blog')`), `purge-expired-certificate-data` (v1, `POST` + `x-cron-secret`).
+- **`full-setup.sql`** — Historical bootstrap snapshot for a brand-new Supabase project (apply newer migrations afterward).
+- **`run-in-sql-editor.sql`** — **Deprecated historical snapshot** (contains pre-RBAC storage policies — do NOT run on live DB).
 - **`sample-event-setup.sql`** — Optional sample workshop + registration schema helper.
-- **`sync-public-site-data.sql`** — Optional content sync helper for seeding public defaults.
+- **`sync-public-site-data.sql`** — **Deprecated historical snapshot** (contains pre-Auth0 helpers — do NOT re-run on live DB).
 
 ## Key Security & Auth0 Rules
 - All `public` tables enforce **Row Level Security (RLS)**.

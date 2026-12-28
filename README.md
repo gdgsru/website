@@ -13,7 +13,7 @@ Official web platform for **Google Developer Groups on Campus at SR University, 
 - **Backend:** Supabase (PostgreSQL 15+, Row Level Security, Views, RPCs, Storage, Realtime, Edge Functions).
 - **Admin Auth:** Auth0 Third-Party Auth (OAuth 2.0 + PKCE) with whitelist-only access and per-section RBAC (`is_owner`, `permissions`), plus fallback email sign-in.
 - **Hosting:** Cloudflare Pages (`cloudflare-pages-site/` with `_headers` and `_redirects`) + optional Cloudflare Worker (`worker.js` via `wrangler.toml` for dynamic OG cards).
-- **PWA / Caching:** Service Worker (`sw.js`, currently `gdg-sru-v92`) precaching core shells including `site-base.css` (`2.55 MB` precache).
+- **PWA / Caching:** Service Worker (`sw.js`, currently `gdg-sru-v133`) precaching 55 core public shells (`2.74 MB`; excludes `/admin/`, `/studio/`, `/brand-portal/`, `/id-portal/`, `/api/`).
 
 ## Design & Layout Highlights
 - Unified **`1280px` fluid desktop grid** with **full-bleed edge-to-edge `.page-intro` bands** and `65ch` prose widths.
@@ -33,6 +33,7 @@ Official web platform for **Google Developer Groups on Campus at SR University, 
 | `/projects/` | Student-built project showcase (Spotlight cards + single-row filter bar) |
 | `/team/` | Leadership & community team directory (3-across leadership cards) |
 | `/blog/` | Blog series & stories (hybrid Spotlight cards) |
+| `/post.html?slug=...` | Native Markdown blog reader (`/blog/read/:slug` rewrite) |
 | `/resources/` | Student perks, learning links & freshness badges (Spotlight cards) |
 | `/certificates/` | Instant browser-side certificate claim portal |
 | `/verify/` | Public credential verification |
@@ -41,7 +42,10 @@ Official web platform for **Google Developer Groups on Campus at SR University, 
 | `/members/` | Member directory & `/u/:handle` public profiles |
 | `/join/` | Onboarding & chapter links |
 | `/easter-eggs/` & `/wheel/` | Launch-day hunt portal & live spin wheel |
-| `/admin/` | Mission Control console (editorial 3-column Light/Dark workstation: events, registrations, check-in, certificates, merged Blog Posts/Series + Home pinning, projects, resources, team, member profiles, 3-toggle Page/Nav/Menu visibility, RBAC access & settings) |
+| `/admin/` | Mission Control console (editorial 3-column Light/Dark workstation: events, registrations, check-in, certificates, merged Blog Posts/Series + Home pinning, projects, resources, team, Community Queue, Design Studio control plane, 3-toggle Page/Nav/Menu visibility, RBAC access & settings) |
+| `/studio/` | Unified private Design Studio hub (`GDGAuthCore`-gated; toggles via `site_settings.studio_tools`) |
+| `/brand-portal/` | Private Brand Asset Portal (9 tools & studios backed by private `brand-portal-assets` bucket) |
+| `/id-portal/` | Private CR80 ID Card Studio backed by `public.id_cards` + `id-card-assets` (`id_studio` RBAC) |
 | `/privacy/` | Chapter privacy policy |
 
 *(Any public page — as well as its top **Nav Bar** and **Menu** drawer links — can be toggled on/off live from **Mission Control → Page Visibility**.)*
@@ -55,7 +59,7 @@ cloudflare-pages-site/   Static web app, assets, Mission Control (/admin/), sw.j
   assets/js/             Public site scripts (config-loader, card-system, projects, event-register, custom-select, page-visibility-guard, etc.)
   assets/data/           Static public profile JSON & certificate template defaults
 supabase/
-  migrations/            23 ordered SQL schema, RLS & security migrations (source of truth)
+  migrations/            35 ordered SQL schema, RLS & security migrations (source of truth)
   functions/             Supabase Edge Functions (claim-certificate, fetch-blog-metadata, purge-expired-certificate-data)
   README.md              Database setup & migration guide
 scripts/                 Reusable utilities (build-profiles.py, build-cert-fonts.py, cache-bust.js, git-push-helper.py, check-supabase-live.py, test-live-suite.py)

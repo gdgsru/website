@@ -63,7 +63,11 @@
   let pointRules = [];
   let cachedOverrides = {};
 
-  const csvCell = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const csvCell = (v) => {
+    let s = String(v ?? '').replace(/\r\n/g, '\n');
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
   const stateOf = (r) => (r.hidden ? 'hidden' : !r.inDb ? 'no-db' : !r.published ? 'no-json' : 'live');
   const needsAttention = (r) => r.state === 'no-db';
   const rpcHint = (e) => (/function .* does not exist|schema cache|Could not find the function/i.test(e?.message || '')
@@ -545,7 +549,7 @@
             <span class="g16-tl-c g16-tl-c3" style="border-color:${themeHex}77;"></span>
             <span class="g16-tl-c g16-tl-c4" style="background:${themeHex}18;border-color:${themeHex}66;"></span>
             <div class="g16-tl-c g16-tl-c5" style="box-shadow:0 0 24px ${themeHex}88;">
-              <img src="${avatarSrc}" alt="" loading="lazy">
+              <img src="${esc(MC.safeUrl(avatarSrc) || getAvatarSrc(previewState.avatar))}" alt="" loading="lazy">
               <span class="g16-mcard-check" title="Verified">✓</span>
             </div>
           </div>
@@ -564,7 +568,7 @@
             <span class="g16-mcard-handle" style="color:${themeHex};">@${esc(previewState.handle || 'handle')}</span>
 
             <div class="g16-mcard-achieve" style="border:1px solid ${themeHex}33;">
-              <span style="font-size:14px;line-height:1;">${achIcon}</span>
+              <span style="font-size:14px;line-height:1;">${esc(achIcon)}</span>
               <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(achText)}</span>
             </div>
 

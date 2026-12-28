@@ -1,7 +1,7 @@
 /* GDG SRU · Campus Service Worker (Offline Resilience & PWA)
    Caches core shells and assets for seamless offline browsing on campus Wi-Fi.
 */
-const CACHE_NAME = 'gdg-sru-v131';
+const CACHE_NAME = 'gdg-sru-v133';
 const CORE_SHELLS = [
   '/',
   '/index.html',
@@ -102,10 +102,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-First for Admin portal & Admin assets
-  if (url.pathname.startsWith('/admin') || url.pathname.includes('mission-control') || url.pathname.startsWith('/assets/admin/')) {
+  // Network-First & NO caching for Admin / Private Studio portals & API routes
+  if (
+    url.pathname.startsWith('/admin') ||
+    url.pathname.startsWith('/studio') ||
+    url.pathname.startsWith('/brand-portal') ||
+    url.pathname.startsWith('/id-portal') ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname.includes('mission-control') ||
+    url.pathname.startsWith('/assets/admin/') ||
+    url.pathname.startsWith('/assets/shared/')
+  ) {
     event.respondWith(
-      fetch(req).catch(async () => (await caches.match(req)) || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } }))
+      fetch(req).catch(() => new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } }))
     );
     return;
   }
@@ -130,9 +139,13 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         })
         .catch(async () => {
-          // Seamless offline fallback when Wi-Fi drops
+          // Seamless offline fallback when Wi-Fi drops (HTML only for navigations!)
           const cached = await caches.match(req);
-          return cached || (await caches.match('/')) || (await caches.match('/index.html'));
+          if (cached) return cached;
+          if (req.mode === 'navigate' || req.headers.get('accept')?.includes('text/html')) {
+            return (await caches.match('/')) || (await caches.match('/index.html')) || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
+          }
+          return new Response('', { status: 503, statusText: 'Offline' });
         })
     );
     return;
@@ -157,9 +170,6 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         })
         .catch(async () => {
-          if (req.mode === 'navigate') {
-            return (await cache.match('/')) || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
-          }
           return cachedResponse || new Response('', { status: 408, statusText: 'Offline' });
         });
 
