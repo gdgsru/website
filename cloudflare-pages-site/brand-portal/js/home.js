@@ -58,7 +58,7 @@
     async editor() {
       const { items } = await GDG.assets();
       const it = items.find((i) => i.category === 'landing-headers' && i.color === 'Green' && i.size === '1440x500') || items.find((i) => i.category === 'landing-headers');
-      return `<div class="pv-ed"><div class="pv-ed-img">${it ? `<img src="${esc(it.file)}" alt="">` : ''}<div class="pv-sel" aria-hidden="true"><b>Your campus name</b><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div></div>
+      return `<div class="pv-ed"><div class="pv-ed-img">${it ? `<img src="${esc(it.file)}" alt="">` : ''}<div class="pv-sel" aria-hidden="true"><b>SR University</b><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div></div>
         <ul class="pv-list"><li><b>Replace text:</b> drag over the placeholder. The patch matches the background and your text uses Google Sans.</li><li><b>Add</b> text, shapes, logos, badges or your own images.</li><li><b>Pick</b> brand colors or sample any color from the design.</li><li><b>Undo, autosave</b>, then export PNG, JPG or WebP at full size.</li></ul>
         <p><a class="btn btn-sm btn-primary" href="${it ? '/brand-portal/editor.html?asset=' + encodeURIComponent(it.id) : '/brand-portal/editor.html'}">Try it on this header</a></p></div>`;
     },
@@ -79,17 +79,14 @@
         <ul class="pv-list"><li><b>Pick a committee member</b> and the letter fills in their name, role and division.</li><li>Three signature slots, your logo and watermark.</li><li><b>Download a PDF</b> in one click (A4, pages break between paragraphs), or print from the browser.</li><li>Saved on this device.</li></ul></div>`;
     },
     signature() {
-      const r = GDG.signature.build({ name: 'Priya Sharma', role: 'organizer', campus: 'JNTU Hyderabad', email: 'priya@example.edu', website: 'gdg.community.dev', accent: 'multi' });
+      const r = GDG.signature.build({ name: 'Chapter Organizer', role: 'organizer', campus: 'SR University', email: 'gdg@sru.edu.in', website: 'https://gdgsru.pages.dev', accent: 'multi' });
       return `<div class="pv-sig">${r.html}</div><p class="muted" style="font-size:.9rem">Fill in your details, then copy a signature that pastes cleanly into Gmail or Outlook.</p>`;
     },
     naming() {
-      const n = GDG.naming.names('JNTU Hyderabad');
+      const n = GDG.naming.names('SR University');
       const row = (k, v) => `<div class="row"><small>${k}</small><span>${esc(v)}</span></div>`;
       return `<div class="pv-names">${row('Group name', n.full)}${row('Short form', n.short)}${row('Organizer title', n.organizerFull)}${row('Hashtag', n.hashtag)}</div>
-        <p class="muted" style="font-size:.9rem">Type your campus name for your own versions, or paste a draft to check it against the rules.</p>`;
-    },
-    studio() {
-      return `<p class="muted">ID Card Studio is kept separate from this portal.</p>`;
+        <p class="muted" style="font-size:.9rem">Paste a bio, caption, or announcement to check it against the official GDG on Campus SR University rules.</p>`;
     },
   };
 

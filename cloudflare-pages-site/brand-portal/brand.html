@@ -6,7 +6,7 @@
 <script src="/assets/js/vendor/supabase.js?v=20261221-p2"></script>
 <script src="/config.js?v=20261221-auth0cfg"></script>
 <script src="/assets/admin/mc-auth0.js?v=20261221-auth0"></script>
-<script src="/brand-portal/js/portal-auth.js?v=20261228-bp4"></script>
+<script src="/brand-portal/js/portal-auth.js?v=20261228-bp5"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brand guide · GDG on Campus portal</title>
 <meta name="description" content="Naming, typography and color values for GDG on Campus.">
@@ -31,7 +31,7 @@
     <div class="panel pad tint-red"><h3>Avoid</h3><ul class="plain" id="dontList"></ul></div>
   </div>
   <div class="panel pad" style="margin-top:18px"><h3>Try your campus name</h3>
-    <div class="field" style="max-width:420px;margin:12px 0"><label for="campus">Campus name</label><input id="campus" type="text" placeholder="e.g. JNTU Hyderabad" maxlength="80"></div>
+    <div class="field" style="max-width:420px;margin:12px 0"><label for="campus">Campus name</label><input id="campus" type="text" value="SR University" placeholder="e.g. SR University" maxlength="80"></div>
     <div id="nameOut" class="out-grid"></div>
     <p style="margin-top:12px"><a class="btn btn-sm" href="/brand-portal/naming.html">More naming tools and a copy checker</a></p>
   </div>
@@ -56,9 +56,23 @@
 <section class="wrap section" id="colors" aria-labelledby="colH">
   <div class="section-head"><div><h2 id="colH">Colors</h2><p>Core colors carry the brand. Halftones accent, pastels fill backgrounds.</p></div>
     <div class="row-gap"><div class="seg" role="group" aria-label="Value format"><button class="chip" aria-pressed="true" data-fmt="hex" type="button">HEX / RGB</button><button class="chip" aria-pressed="false" data-fmt="print" type="button">Print (CMYK, Pantone)</button></div>
-    <button class="btn btn-sm" id="copyCss" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg> Copy as CSS</button><button class="btn btn-sm" id="dlCss" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 11l5 5 5-5"/><path d="M4 20h16"/></svg> Download .css</button></div></div>
+    <button class="btn btn-sm" id="copyCss" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg> Copy CSS</button><button class="btn btn-sm" id="copyTw" type="button">Copy Tailwind</button><button class="btn btn-sm" id="dlJson" type="button">JSON tokens</button><button class="btn btn-sm" id="dlCss" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 11l5 5 5-5"/><path d="M4 20h16"/></svg> Download .css</button></div></div>
   <div id="palette"></div>
   <div class="panel pad" style="margin-top:22px"><h3>Text contrast</h3><p class="muted" style="margin:4px 0 14px">Which text color is readable on each field (WCAG AA needs 4.5:1 for body text).</p><div id="contrast" class="contrast-grid"></div></div>
+  <div class="two" style="margin-top:18px">
+    <div class="panel pad"><h3>Logo &amp; design Do&rsquo;s</h3><ul class="plain">
+      <li>Keep clear space equal to the height of the GDG bracket mark around every lockup.</li>
+      <li>Use <b>GDG on Campus SR University</b> on posters, certificates, and press releases.</li>
+      <li>Pair Google Sans Bold headlines with clean high-contrast surfaces (Black 02 on pastel/white, White on Blue/Green/Red 500).</li>
+      <li>Keep SRU co-branding balanced with a thin vertical divider — never merge logos together.</li>
+    </ul></div>
+    <div class="panel pad tint-red"><h3>Logo &amp; design Don&rsquo;ts</h3><ul class="plain">
+      <li>Never stretch, recolor, rotate, or add heavy drop shadows to the GDG bracket mark.</li>
+      <li>Do not place dark logos on dark photos or low-contrast gradients without a solid backing pill.</li>
+      <li>Do not drop &ldquo;on Campus&rdquo; or use <b>#GDG</b> alone instead of <b>#GDGOnCampus</b>.</li>
+      <li>Do not mix unofficial fonts on official SRU chapter certificates or letterheads.</li>
+    </ul></div>
+  </div>
 </section>
 
 </main>

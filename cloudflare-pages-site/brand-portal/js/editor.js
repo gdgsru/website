@@ -419,7 +419,7 @@
     const pad = 2, bg = sampleRing(r);
     const area = { x: Math.max(0, r.x - pad), y: Math.max(0, r.y - pad), w: r.w + 2 * pad, h: r.h + 2 * pad };
     const patch = newLayer('rect', { patch: true, x: area.x, y: area.y, w: area.w, h: area.h, fill: bg });
-    const t = newLayer('text', { x: r.x, y: r.y, w: r.w, text: 'Your campus name', size: clamp(Math.round(r.h * 0.62), 8, 400), weight: 500, color: contrastText(bg) });
+    const t = newLayer('text', { x: r.x, y: r.y, w: r.w, text: 'SR University', size: clamp(Math.round(r.h * 0.62), 8, 400), weight: 500, color: contrastText(bg) });
     t.autofit = true; t.fitMax = t.size;
     layoutText(t); t.y = r.y + (r.h - t.h) / 2;
     S.layers.push(patch, t); S.sel = t.id; commit(); renderAll(); focusText();

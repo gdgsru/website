@@ -1,19 +1,31 @@
 (function () {
   const { $, esc, icons, fmtBytes } = GDG;
   const FILTERS = [['variant', 'Style'], ['role', 'Role'], ['color', 'Color'], ['size', 'Size'], ['scale', 'Scale'], ['ext', 'Format']];
-  const state = { category: 'all', variant: '', role: '', color: '', size: '', scale: '', ext: '' };
+  const state = { category: 'all', variant: '', role: '', color: '', size: '', scale: '', ext: '', q: '' };
   let data = null, shown = [];
   const params = new URLSearchParams(location.search);
   if (params.get('category')) state.category = params.get('category');
+  if (params.get('q')) state.q = params.get('q');
   FILTERS.forEach(([k]) => { if (params.get(k)) state[k] = params.get(k); });
+  const searchEl = $('#libSearch');
+  if (searchEl && state.q) searchEl.value = state.q;
 
   const pretty = (k, v) => k === 'ext' ? v.toUpperCase() : k === 'size' ? v.replace('x', ' x ') : v[0].toUpperCase() + v.slice(1);
   function inCat() { return data.items.filter((i) => state.category === 'all' || i.category === state.category); }
-  function apply() { return inCat().filter((i) => FILTERS.every(([k]) => !state[k] || String(i[k] || '').toLowerCase() === state[k].toLowerCase())); }
+  function apply() {
+    const q = (state.q || '').trim().toLowerCase();
+    return inCat().filter((i) => {
+      if (!FILTERS.every(([k]) => !state[k] || String(i[k] || '').toLowerCase() === state[k].toLowerCase())) return false;
+      if (!q) return true;
+      const hay = [i.label, i.fileName, i.category, i.path, ...(Array.isArray(i.tags) ? i.tags : [])].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  }
 
   function query() {
     const p = new URLSearchParams();
     if (state.category !== 'all') p.set('category', state.category);
+    if (state.q) p.set('q', state.q);
     FILTERS.forEach(([k]) => { if (state[k]) p.set(k, state[k]); });
     return p.toString();
   }
@@ -58,7 +70,8 @@
     else state[k] = state[k].toLowerCase() === v.toLowerCase() ? '' : v;
     renderAll();
   });
-  $('#clearF').addEventListener('click', () => { FILTERS.forEach(([f]) => (state[f] = '')); state.category = 'all'; renderAll(); });
+  $('#clearF').addEventListener('click', () => { FILTERS.forEach(([f]) => (state[f] = '')); state.category = 'all'; state.q = ''; if (searchEl) searchEl.value = ''; renderAll(); });
+  if (searchEl) searchEl.addEventListener('input', () => { state.q = searchEl.value; renderGrid(); history.replaceState(null, '', location.pathname + (query() ? '?' + query() : '')); });
   $('#zipBtn').addEventListener('click', async (e) => {
     e.preventDefault();
     if (!shown.length) return;
@@ -69,6 +82,7 @@
     try {
       const cat = state.category === 'all' ? 'brand-assets' : state.category;
       await window.GDGBrandPortal.downloadZip(shown, `gdg-sru-${cat}.zip`);
+      window.GDGBrandPortal.logAction?.('download_zip', `${cat} (${shown.length} files)`);
     } catch (err) {
       GDG.toast('Could not prepare download.');
     } finally {

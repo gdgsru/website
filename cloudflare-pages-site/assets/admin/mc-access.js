@@ -21,7 +21,8 @@
       ['projects', 'Projects Showcase', 'Manage student projects on /projects/'],
       ['resources', 'Resource Hub', 'Manage links, files & freshness status'],
       ['team', 'Team Directory', 'Manage members, departments & photos'],
-      ['brand_portal', 'Brand Asset Portal', 'Private brand guide, asset library, templates & design studios']
+      ['brand_portal', 'Brand Asset Portal (View)', 'Private brand guide, asset library, templates & design studios'],
+      ['brand_portal_manage', 'Brand Portal (Upload & Manage)', 'Upload, tag & delete official assets in private storage']
     ]],
     ['Community & Passes', [
       ['badges', 'Member passes', 'Manage /member-badge/ passcodes'],

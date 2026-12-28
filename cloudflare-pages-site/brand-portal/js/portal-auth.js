@@ -246,7 +246,8 @@
       }
       const perms = (chk.permissions && typeof chk.permissions === 'object') ? chk.permissions : {};
       const isOwner = chk.is_owner === true || (chk.is_owner !== false && Object.keys(perms).length === 0);
-      const allowed = isOwner || perms.brand_portal === true;
+      const canManage = isOwner || perms.brand_portal_manage === true;
+      const allowed = isOwner || perms.brand_portal === true || canManage;
       if (!allowed) {
         showBlocked(
           'Brand Portal locked',
@@ -258,7 +259,8 @@
       api.user = {
         email: chk.email || user.email || '',
         name: chk.display_name || user.name || chk.email || user.email || 'Organizer',
-        isOwner
+        isOwner,
+        canManage
       };
       reveal();
       return api.user;
@@ -277,6 +279,67 @@
   // Prevent unhandled-rejection noise on blocked views while keeping `ready` rejected for callers.
   ready.catch(() => {});
 
+  async function getTeamMembers() {
+    await ready;
+    const { data, error } = await sb.from('public_team_list')
+      .select('id,full_name,role,department,photo_url,email')
+      .order('sort_order', { ascending: true })
+      .limit(100);
+    if (!error && Array.isArray(data)) return data;
+    const fallback = await sb.from('team_members')
+      .select('id,full_name,role,department,photo_url')
+      .order('sort_order', { ascending: true })
+      .limit(100);
+    return fallback.data || [];
+  }
+
+  async function getEvents() {
+    await ready;
+    const { data, error } = await sb.from('events')
+      .select('id,title,slug,start_at,venue,event_mode,status')
+      .order('start_at', { ascending: false })
+      .limit(50);
+    if (!error && Array.isArray(data)) return data;
+    const pub = await sb.from('public_event_list')
+      .select('id,title,slug,start_at,venue,event_mode')
+      .order('start_at', { ascending: false })
+      .limit(50);
+    return pub.data || [];
+  }
+
+  async function getEventAttendees(eventId) {
+    await ready;
+    if (!eventId) return [];
+    const r = await sb.from('event_registrations')
+      .select('full_name,checked_in_at,status')
+      .eq('event_id', eventId)
+      .not('checked_in_at', 'is', null)
+      .order('full_name', { ascending: true });
+    if (!r.error && Array.isArray(r.data) && r.data.length) {
+      return r.data.map((x) => String(x.full_name || '').trim()).filter(Boolean);
+    }
+    const r2 = await sb.from('attendance_records')
+      .select('attendee_name,student_name,full_name')
+      .eq('event_id', eventId)
+      .limit(500);
+    if (!r2.error && Array.isArray(r2.data)) {
+      return r2.data.map((x) => String(x.full_name || x.student_name || x.attendee_name || '').trim()).filter(Boolean);
+    }
+    return [];
+  }
+
+  async function logAction(action, record) {
+    try {
+      await ready;
+      if (!sb) return;
+      await sb.from('audit_logs').insert({
+        action: String(action || 'view').slice(0, 40),
+        table_name: 'brand_portal',
+        record_id: String(record || '').slice(0, 160)
+      });
+    } catch (_) { /* supplementary audit log */ }
+  }
+
   const api = {
     base: BASE,
     bucket: BUCKET,
@@ -287,6 +350,10 @@
     getAssets,
     getTemplates,
     downloadZip,
+    getTeamMembers,
+    getEvents,
+    getEventAttendees,
+    logAction,
     signOut,
     getClient: () => sb
   };

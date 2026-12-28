@@ -32,9 +32,28 @@
   $$('[data-fmt]').forEach((b) => b.addEventListener('click', () => { fmt = b.dataset.fmt; $$('[data-fmt]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); paint(); }));
   paint();
   $('#copyCss').addEventListener('click', () => GDG.copy(GDG.cssVars(), 'CSS variables copied'));
+  $('#copyTw')?.addEventListener('click', () => {
+    const obj = {};
+    GDG.allColors().forEach((c) => {
+      const k = c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
+      obj[k] = c.hex.toUpperCase();
+    });
+    const tw = `// tailwind.config.js -> theme.extend.colors.gdg\n${JSON.stringify({ gdg: obj }, null, 2)}`;
+    GDG.copy(tw, 'Tailwind color tokens copied');
+  });
+  $('#dlJson')?.addEventListener('click', () => {
+    const payload = {
+      chapter: 'GDG on Campus SR University',
+      hashtag: '#GDGOnCampus',
+      fonts: { primary: 'Google Sans', mono: 'Roboto Mono' },
+      palette: GDG.palette
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'gdg-sru-brand-tokens.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
   $('#dlCss').addEventListener('click', () => {
     const url = URL.createObjectURL(new Blob([GDG.cssVars()], { type: 'text/css' }));
-    const a = document.createElement('a'); a.href = url; a.download = 'gdg-on-campus-colors.css'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const a = document.createElement('a'); a.href = url; a.download = 'gdg-sru-colors.css'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   // contrast: for every color, best of black/white text
   $('#contrast').innerHTML = GDG.allColors().map((c) => {

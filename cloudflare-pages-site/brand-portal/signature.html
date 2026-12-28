@@ -6,7 +6,7 @@
 <script src="/assets/js/vendor/supabase.js?v=20261221-p2"></script>
 <script src="/config.js?v=20261221-auth0cfg"></script>
 <script src="/assets/admin/mc-auth0.js?v=20261221-auth0"></script>
-<script src="/brand-portal/js/portal-auth.js?v=20261228-bp4"></script>
+<script src="/brand-portal/js/portal-auth.js?v=20261228-bp5"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Email signature · GDG on Campus portal</title>
 <meta name="description" content="Create a GDG on Campus email signature.">
@@ -25,13 +25,13 @@
 </div>
 <section class="wrap sig">
   <form class="panel pad" id="sigForm" autocomplete="off" onsubmit="return false">
-    <div class="field"><label for="name">Full name</label><input id="name" name="name" type="text" maxlength="80" placeholder="Priya Sharma"></div>
+    <div class="field"><label for="name">Full name</label><input id="name" name="name" type="text" maxlength="80" placeholder="Your full name"></div>
     <div class="field"><label for="role">Role</label><select id="role" name="role"><option value="organizer">GDG on Campus Organizer</option><option value="member">GDG on Campus Member</option><option value="speaker">GDG on Campus Speaker</option><option value="custom">Other title…</option></select></div>
     <div class="field" id="customWrap" hidden><label for="customRole">Your title</label><input id="customRole" name="customRole" type="text" maxlength="60" placeholder="Web Lead"><span class="hint">“, GDG on Campus” is added for you.</span></div>
-    <div class="field"><label for="campus">Campus name</label><input id="campus" name="campus" type="text" maxlength="80" placeholder="JNTU Hyderabad"></div>
-    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" maxlength="120" placeholder="you@college.edu"></div>
+    <div class="field"><label for="campus">Campus name</label><input id="campus" name="campus" type="text" maxlength="80" value="SR University" placeholder="SR University"></div>
+    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" maxlength="120" placeholder="gdg@sru.edu.in"></div>
     <div class="field"><label for="phone">Phone (optional)</label><input id="phone" name="phone" type="text" maxlength="30"></div>
-    <div class="field"><label for="website">Website (optional)</label><input id="website" name="website" type="text" maxlength="200" placeholder="gdg.community.dev/your-chapter"></div>
+    <div class="field"><label for="website">Website (optional)</label><input id="website" name="website" type="text" maxlength="200" value="https://gdgsru.pages.dev" placeholder="https://gdgsru.pages.dev"></div>
     <div class="field"><label for="linkedin">LinkedIn (optional)</label><input id="linkedin" name="linkedin" type="text" maxlength="200"></div>
     <div class="field"><label for="logoUrl">Logo image address (optional)</label><input id="logoUrl" name="logoUrl" type="text" maxlength="300" placeholder="https://…/logo.png"><span class="hint">Email apps load images from the web, so this must be a public address. Upload a logo from the library to your site or Drive first.</span></div>
     <div class="field"><label for="accent">Accent colors</label><select id="accent" name="accent"><option value="multi">Four Google colors</option><option value="blue">Blue</option><option value="green">Green</option><option value="yellow">Yellow</option><option value="red">Red</option></select></div>
@@ -57,5 +57,6 @@
 <script src="/brand-portal/js/portal-shell.js"></script>
 <script src="/brand-portal/js/naming-lib.js"></script><script src="/brand-portal/js/signature-lib.js"></script><script src="/brand-portal/js/signature.js"></script>
 <script>document.addEventListener('click',async function(e){var a=e.target.closest('[data-bp-docx]');if(!a)return;e.preventDefault();try{var u=await window.GDGBrandPortal.signUrl(a.dataset.bpDocx);if(u)window.open(u,'_blank','noopener');}catch(err){alert('Could not fetch template.');}});</script>
+<script src="/brand-portal/js/mc-sync-bar.js?v=20261228-bp5" defer></script>
 </body>
 </html>
