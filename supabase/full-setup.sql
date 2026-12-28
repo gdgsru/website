@@ -1,17 +1,10 @@
 -- GDG SRU production schema (Supabase/PostgreSQL)
 -- Run once in Supabase SQL Editor on a FRESH project ONLY.
 -- Do NOT re-run on an existing database (older view definitions trigger ERROR 42P16).
--- After running this base script on a fresh project, also apply these newer migrations in order:
---   1. supabase/migrations/20261023130000_certificate_redesign.sql
---   2. supabase/migrations/20261023130100_certificate_rls.sql
---   3. supabase/migrations/20261025120000_easter_egg_hunt.sql
---   4. supabase/migrations/20261025130000_easter_egg_wheel.sql
---   5. supabase/migrations/20261025140000_easter_egg_console.sql
---   6. supabase/migrations/20261027120000_member_profiles.sql
---   7. supabase/migrations/20261028090000_member_profiles_admin.sql
---   8. supabase/migrations/20261028210000_member_profiles_editor.sql
---   9. supabase/migrations/20261028213000_resolve_linter_advisories.sql
---  10. supabase/migrations/20261215120000_event_registrations.sql
+-- After running this base script on a fresh project, apply ALL newer migrations in chronological
+-- order from supabase/migrations/ (starting at 20261023130000_certificate_redesign.sql through
+-- 20261228211500_enable_rls_certificate_secret.sql — note that 20261024100000_consolidate_certificate_claims.sql
+-- supersedes the claim/list/verify RPC definitions from 20261023130000 and matches live production).
 -- Policies are intentionally created once, not a repeatable migration. Review before production use.
 create extension if not exists pgcrypto with schema extensions;
 
@@ -1115,11 +1108,11 @@ create policy blog_series_public_read on public.blog_series for select to anon, 
 
 drop policy if exists blog_series_admin_select on public.blog_series;
 create policy blog_series_admin_select on public.blog_series for select to authenticated
-  using (public.is_admin());
+  using (private.is_admin());
 
 drop policy if exists blog_series_admin_write on public.blog_series;
 create policy blog_series_admin_write on public.blog_series for all to authenticated
-  using (public.is_admin()) with check (public.is_admin());
+  using (private.is_admin()) with check (private.is_admin());
 
 grant select on public.blog_series to anon;
 grant select, insert, update, delete on public.blog_series to authenticated;
