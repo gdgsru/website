@@ -312,24 +312,24 @@
                 </svg>
                 <img id="headLogo" class="custom-logo" src="" alt="Organization logo">
                 <div class="logo-text">
-                    <h1>Google Developer Groups</h1>
-                    <h2 contenteditable="true" spellcheck="false">On Campus • SR University</h2>
+                    <h1 data-edit-key="org" contenteditable="true" spellcheck="false">Google Developer Groups</h1>
+                    <h2 data-edit-key="campus" contenteditable="true" spellcheck="false">On Campus • SR University</h2>
                 </div>
             </div>
 
             <div class="meta-data">
-                <div><span class="lbl">DATE</span><span class="val" id="docDate" contenteditable="true" spellcheck="false">OCT 03, 2026</span></div>
-                <div><span class="lbl">REF</span><span class="val" id="docRef" contenteditable="true" spellcheck="false">GDG-SRU-26-01</span></div>
+                <div><span class="lbl" data-edit-key="date_lbl" contenteditable="true" spellcheck="false">DATE</span><span class="val" id="docDate" data-edit-key="date_val" contenteditable="true" spellcheck="false">OCT 03, 2026</span></div>
+                <div><span class="lbl" data-edit-key="ref_lbl" contenteditable="true" spellcheck="false">REF</span><span class="val" id="docRef" data-edit-key="ref_val" contenteditable="true" spellcheck="false">GDG-SRU-26-01</span></div>
             </div>
         </div>
 
-        <h3 class="doc-title" contenteditable="true" spellcheck="false">Offer of Appointment</h3>
+        <h3 class="doc-title" data-edit-key="title" contenteditable="true" spellcheck="false">Offer of Appointment</h3>
 
-        <!-- Body (Crisp Inter Font) -->
-        <div class="letter-body">
-            <p>Dear <span id="docName" class="highlight-name" contenteditable="true" spellcheck="false">Narayan Bora</span>,</p>
+        <!-- Body (entire letter body & table editable) -->
+        <div class="letter-body" data-edit-key="body" contenteditable="true" spellcheck="false">
+            <p>Dear <span id="docName" class="highlight-name">Narayan Bora</span>,</p>
             
-            <p>We are delighted to formally offer you the position of <span id="docRole" class="highlight-role" contenteditable="true" spellcheck="false">Chapter Organizer & Executive Lead</span> on the Core Committee of <strong>Google Developer Groups (GDG) On Campus at SR University</strong>.</p>
+            <p>We are delighted to formally offer you the position of <span id="docRole" class="highlight-role">Chapter Organizer & Executive Lead</span> on the Core Committee of <strong>Google Developer Groups (GDG) On Campus at SR University</strong>.</p>
             
             <p>This appointment is extended in recognition of your exceptional technical acumen, demonstrated leadership, and unwavering commitment to community growth. As a Core Committee member, you will be instrumental in executing our chapter’s strategic vision—bridging the gap between theoretical knowledge and practical developer skills.</p>
 
@@ -341,11 +341,11 @@
             <table class="clearance-table">
                 <tr>
                     <td>Department / Division</td>
-                    <td id="docDeptBox" contenteditable="true" spellcheck="false" style="color: var(--g-blue);">Executive</td>
+                    <td id="docDeptBox" style="color: var(--g-blue);">Executive</td>
                 </tr>
                 <tr>
                     <td>Tenure / Academic Term</td>
-                    <td id="docTerm" contenteditable="true" spellcheck="false">2026 - 2027 Academic Year</td>
+                    <td id="docTerm">2026 - 2027 Academic Year</td>
                 </tr>
             </table>
 
@@ -361,8 +361,8 @@
         <!-- Footer -->
         <div class="footer">
             <div class="legal-text">
-                <strong>Code of Conduct & Institutional Record</strong>
-                <span contenteditable="true" spellcheck="false">By accepting this appointment, the member agrees to adhere strictly to the global Google Developer Groups Anti-Harassment Policy and Community Guidelines. This document serves as an official institutional record. Committee status verified via GDG Core protocols.</span>
+                <strong data-edit-key="legal_head" contenteditable="true" spellcheck="false">Code of Conduct & Institutional Record</strong>
+                <span data-edit-key="legal_body" contenteditable="true" spellcheck="false">By accepting this appointment, the member agrees to adhere strictly to the global Google Developer Groups Anti-Harassment Policy and Community Guidelines. This document serves as an official institutional record. Committee status verified via GDG Core protocols.</span>
             </div>
             <div class="footer-right">
                 <div class="google-dots">
@@ -620,7 +620,11 @@
 
     const fields = () => [...document.querySelectorAll('.sidebar input[type=text], .sidebar select, .sidebar textarea[data-save]')].filter((el) => !el.dataset.sigManaged);
     const editables = () => [...document.querySelectorAll('[contenteditable]')].filter((el) => !el.dataset.sigManaged);
-    function collect() { return { id: DOC_ID, updated: Date.now(), side: fields().map((e) => e.value), edit: editables().map((e) => e.innerHTML), imgs: IMGS, xfer: XFER, sigs: SIGS }; }
+    function collect() {
+        const editMap = {};
+        editables().forEach((el) => { if (el.dataset.editKey) editMap[el.dataset.editKey] = el.innerHTML; });
+        return { id: DOC_ID, updated: Date.now(), side: fields().map((e) => e.value), editMap, imgs: IMGS, xfer: XFER, sigs: SIGS };
+    }
     let saveT = 0, restoring = true;
     function queueSave() {
         if (restoring) return;
@@ -641,7 +645,13 @@
             const f = fields();
             (rec.side || []).forEach((v, i) => { const el = f[i]; if (el && typeof v === 'string' && el.value !== v) { el.value = v; el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); } });
             const ed = editables();
-            (rec.edit || []).forEach((h, i) => { if (ed[i] && typeof h === 'string' && ed[i].innerHTML !== h) ed[i].innerHTML = clean(h); });
+            if (rec.editMap && typeof rec.editMap === 'object') {
+                ed.forEach((el) => {
+                    const k = el.dataset.editKey;
+                    const h = k ? rec.editMap[k] : undefined;
+                    if (typeof h === 'string' && el.innerHTML !== h) el.innerHTML = clean(h);
+                });
+            }
             Object.entries(rec.imgs || {}).forEach(([id, v]) => { if (v && typeof v.src === 'string' && /^data:image\//.test(v.src)) applyImg(id, v.src, v.fb); });
             if (rec.xfer && typeof rec.xfer === 'object') {
                 XFER = {
