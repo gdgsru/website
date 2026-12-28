@@ -702,7 +702,7 @@ begin
 end $$;
 revoke all on function public.issue_certificate_for_attendance(uuid,uuid) from public,anon;
 grant execute on function public.issue_certificate_for_attendance(uuid,uuid) to authenticated;
-drop function if exists public.is_admin();
+-- Keep public.is_admin() intact (required by private.is_admin() wrapper below and Auth0 migrations).
 
 -- Avoid redundant SELECT policy checks while preserving published public reads.
 drop policy if exists settings_admin_write on public.site_settings;
@@ -887,7 +887,7 @@ grant usage on schema private to authenticated;
 create or replace function private.is_admin()
 returns boolean language sql stable security definer
 set search_path = public, auth
-as $$ select exists (select 1 from public.admin_users a where a.user_id = auth.uid()) $$;
+as $$ select public.is_admin(); $$;
 revoke all on function private.is_admin() from public, anon;
 grant execute on function private.is_admin() to authenticated;
 
