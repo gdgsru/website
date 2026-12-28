@@ -279,7 +279,7 @@ Secured by **Supabase Auth + `admin_users` allowlist + PostgreSQL RLS** (client 
 - **Clean URL Routing & Redirects (`_redirects`)**: Canonical trailing slashes, `/events/:slug`, `/events/register/:slug`, `/verify/:code`, `/blog/series/:slug`, `/blog/:slug`, `/register`, `/perks`, `/contact`, `/admin`, `/mission-control`, `/portal`, and temporary `302` redirects for staged member directory routes
 - **Security Headers & CSP (`_headers`)**:
   - HSTS (`max-age=31536000`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` (`SAMEORIGIN` for `team-card-preview.html`), `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` locking camera/mic/geo/payment
-  - Strict route-scoped Content Security Policies (allowing `frame-src 'self' blob: data:` on `/certificates/`, `/verify/`, `/admin/`, `/mission-control.html`)
+  - Strict route-scoped Content Security Policies (allowing `frame-src 'self' blob: data:` on `/certificates/`, `/verify/`, and `/admin/`)
   - Granular Cache-Control (`immutable` for fonts & vendor libs, `no-cache`/`no-store` for HTML, `/admin/`, `config.js`, and `sw.js`)
 - **SEO & Discovery**: `robots.txt`, `sitemap.xml`, `sitemap.txt`, and Google Search Console verification (`google082a07f6d7b74086.html`)
 
