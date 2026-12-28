@@ -170,9 +170,26 @@
   async function renderAttendance(ctx) {
     c = ctx; const { sb, $, $$, setWorkspace, adminMessage, authErrorText, audit } = c;
     const currentEventId = ctx.preselect || (ctx.keepEvent || '');
+    const fetchAllAttendance = async (eventId = null) => {
+      const PAGE = 1000;
+      const MAX = 20000;
+      const out = [];
+      for (let from = 0; from < MAX; from += PAGE) {
+        let q = sb.from('attendance_records')
+          .select('id,event_id,attendee_name,roll_no,attendee_email,attendance_status,imported_at')
+          .order('imported_at', { ascending: false })
+          .range(from, from + PAGE - 1);
+        if (eventId) q = q.eq('event_id', eventId);
+        const { data, error: err } = await q;
+        if (err) return { data: null, error: err };
+        if (data?.length) out.push(...data);
+        if (!data || data.length < PAGE) break;
+      }
+      return { data: out, error: null };
+    };
     const [{ data: events }, { data: allRows, error }] = await Promise.all([
       sb.from('events').select('id,title').order('start_at', { ascending: false }),
-      sb.from('attendance_records').select('id,event_id,attendee_name,roll_no,attendee_email,attendance_status,imported_at').order('imported_at', { ascending: false }).limit(200),
+      fetchAllAttendance(),
     ]);
     if (error) throw error;
     const title = Object.fromEntries((events || []).map((e) => [e.id, e.title]));
@@ -2056,6 +2073,9 @@ Keep building and learning!
           try {
             const ext = (file.type && file.type.includes('png')) ? 'png' : (file.name.split('.').pop() || 'png');
             const path = `logos/${selectedEventId || 'common'}/gdg_logo_${Date.now()}.${ext}`;
+            // Note (H-18): Kept in public 'site-assets' because claim-certificate returns raw c.fields URLs
+            // directly to cert-engine.js. Migrating to private 'certificate-logos' requires signed-URL
+            // resolution in supabase/functions/claim-certificate/index.ts first.
             const targetBucket = 'site-assets';
             if (window.MC?.uploadStorage) {
               const up = await window.MC.uploadStorage(targetBucket, path, blob || file, { isPublic: true, contentType: blob?.type || file.type || 'image/png' });
@@ -2246,6 +2266,9 @@ Keep building and learning!
             const evId = $('#mc-event-select') ? $('#mc-event-select').value : 'common';
             const ext = (f.type && f.type.includes('png')) ? 'png' : 'webp';
             const path = `partners/${evId}/partner_${t.id}_${Date.now()}.${ext}`;
+            // Note (H-18): Kept in public 'site-assets' because claim-certificate returns raw c.fields URLs
+            // directly to cert-engine.js. Migrating to private 'certificate-logos' requires signed-URL
+            // resolution in supabase/functions/claim-certificate/index.ts first.
             const targetBucket = 'site-assets';
             if (window.MC?.uploadStorage) {
               const up = await window.MC.uploadStorage(targetBucket, path, blob || f, { isPublic: true, contentType: blob?.type || 'image/png' });
@@ -2408,6 +2431,9 @@ Keep building and learning!
           try {
             const evId = $('#mc-event-select') ? $('#mc-event-select').value : 'common';
             const path = `signatures/${evId}/sig_${t.id}_${Date.now()}.png`;
+            // Note (H-18): Kept in public 'site-assets' because claim-certificate returns raw c.fields URLs
+            // directly to cert-engine.js. Migrating to private 'certificate-logos' requires signed-URL
+            // resolution in supabase/functions/claim-certificate/index.ts first.
             const targetBucket = 'site-assets';
             if (window.MC?.uploadStorage) {
               const up = await window.MC.uploadStorage(targetBucket, path, blob || f, { isPublic: true, contentType: 'image/png' });
@@ -2552,7 +2578,19 @@ Keep building and learning!
         return;
       }
       try {
-        const { data, error } = await sb.from('attendance_records').select('attendee_name,roll_no,attendee_email').eq('event_id', evId).eq('attendance_status', 'attended');
+        const PAGE = 1000;
+        const data = [];
+        let error = null;
+        for (let from = 0; from < 20000; from += PAGE) {
+          const res = await sb.from('attendance_records')
+            .select('attendee_name,roll_no,attendee_email')
+            .eq('event_id', evId)
+            .eq('attendance_status', 'attended')
+            .range(from, from + PAGE - 1);
+          if (res.error) { error = res.error; break; }
+          if (res.data?.length) data.push(...res.data);
+          if (!res.data || res.data.length < PAGE) break;
+        }
         if (error) {
           if (!silent) adminMessage(authErrorText(error));
           return;
