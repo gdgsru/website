@@ -26,7 +26,18 @@
   const hex2 = (n) => n.toString(16).padStart(2, '0');
   const rgbHex = (r, g, b) => '#' + hex2(r) + hex2(g) + hex2(b);
   const slug = (s) => String(s || 'design').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design';
-  const safeSrc = (s) => typeof s === 'string' && (/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,/.test(s) || (s.startsWith('/') && !s.startsWith('//')));
+  const supaOrigin = (() => {
+    try { return window.SUPABASE_URL ? new URL(window.SUPABASE_URL).origin : ''; } catch (_) { return ''; }
+  })();
+  const safeSrc = (s) => {
+    if (typeof s !== 'string' || !s) return false;
+    if (/^data:image\/(png|jpeg|webp|gif|svg\+xml)(;charset=utf-8)?[,;]/i.test(s)) return true;
+    if (s.startsWith('blob:')) return true;
+    if (s.startsWith('/') && !s.startsWith('//')) return true;
+    if (supaOrigin && s.startsWith(supaOrigin + '/storage/v1/')) return true;
+    return false;
+  };
+  const safeStoragePath = (p) => typeof p === 'string' && /^(assets\/brand|media)\/[a-zA-Z0-9._\-\/]+$/.test(p) && !p.includes('..');
   const fontsReady = Promise.all(Object.entries(FONTS).flatMap(([f, ws]) => ws.map((w) => document.fonts.load(`${w} 20px "${f}"`)))).catch(() => {});
 
   // ---------- state ----------
@@ -36,16 +47,53 @@
   const loaded = new Map(), pending = new Map();
 
   function loadImg(src) {
+    if (!src) return Promise.reject(new Error('Missing image source'));
     if (loaded.has(src)) return Promise.resolve(loaded.get(src));
     if (!pending.has(src)) {
-      pending.set(src, new Promise((res, rej) => {
-        const i = new Image();
-        i.onload = () => { loaded.set(src, i); pending.delete(src); res(i); };
-        i.onerror = () => { pending.delete(src); rej(new Error('Could not load an image')); };
-        i.src = src;
+      pending.set(src, (async () => {
+        const tryElement = (u, useCors) => new Promise((res, rej) => {
+          const i = new Image();
+          if (useCors) i.crossOrigin = 'anonymous';
+          i.onload = () => res(i);
+          i.onerror = () => rej(new Error('Image load failed'));
+          i.src = u;
+        });
+        let img;
+        if (/^https?:\/\//i.test(src)) {
+          try {
+            img = await tryElement(src, true);
+          } catch (_) {
+            // Fallback: fetch as Blob -> same-origin object URL so canvas never taints
+            const resp = await fetch(src);
+            if (!resp.ok) throw new Error('Could not fetch image (' + resp.status + ')');
+            const objUrl = URL.createObjectURL(await resp.blob());
+            img = await tryElement(objUrl, false);
+          }
+        } else {
+          img = await tryElement(src, false);
+        }
+        loaded.set(src, img);
+        pending.delete(src);
+        return img;
+      })().catch((err) => {
+        pending.delete(src);
+        throw err;
       }));
     }
     return pending.get(src);
+  }
+  async function refreshSignedSources(design) {
+    if (!window.GDGBrandPortal) return design;
+    const paths = [];
+    if (design.base && safeStoragePath(design.base.storagePath)) paths.push(design.base.storagePath);
+    (design.layers || []).forEach((l) => { if (l.type === 'image' && safeStoragePath(l.storagePath)) paths.push(l.storagePath); });
+    if (!paths.length) return design;
+    try {
+      const map = await window.GDGBrandPortal.signMany(paths);
+      if (design.base && map[design.base.storagePath]) design.base.src = map[design.base.storagePath];
+      (design.layers || []).forEach((l) => { if (l.type === 'image' && map[l.storagePath]) l.src = map[l.storagePath]; });
+    } catch (_) { /* keep existing src if offline */ }
+    return design;
   }
   function ensureImages() {
     S.layers.filter((l) => l.type === 'image' && !loaded.has(l.src)).forEach((l) => loadImg(l.src).then(render).catch(() => GDG.toast('An image in this design could not be loaded.')));
@@ -89,8 +137,10 @@
       const font = FONTS[l.font] ? l.font : 'Google Sans';
       Object.assign(o, { text: String(l.text == null ? '' : l.text).slice(0, 2000), font, weight: FONTS[font].includes(+l.weight) ? +l.weight : 700, size: clamp(n(l.size, 48), 4, 2000), color: isHex(l.color) ? l.color : '#1e1e1e', align: ['left', 'center', 'right'].includes(l.align) ? l.align : 'left', lh: clamp(n(l.lh, 1.2), 0.6, 3), autofit: !!l.autofit, fitMax: clamp(n(l.fitMax, 0), 0, 2000) });
     } else if (l.type === 'image') {
-      if (!safeSrc(l.src)) return null;
-      o.src = l.src;
+      const sp = safeStoragePath(l.storagePath) ? l.storagePath : null;
+      if (!safeSrc(l.src) && !sp) return null;
+      o.src = safeSrc(l.src) ? l.src : '';
+      if (sp) o.storagePath = sp;
     } else {
       Object.assign(o, { fill: l.fill === null ? null : (isHex(l.fill) ? l.fill : '#4285f4'), stroke: isHex(l.stroke) ? l.stroke : null, sw: clamp(n(l.sw, 0), 0, 500), radius: clamp(n(l.radius, 0), 0, 5000) });
     }
@@ -114,7 +164,7 @@
   function scaledFor(im, w, h) {
     const tw = Math.max(1, Math.round(w)), th = Math.max(1, Math.round(h));
     if (tw >= im.naturalWidth * 0.6 || drag) return im;     // not shrinking much, or mid-drag: use the fast path
-    const key = im.src.length + ':' + im.src.slice(-40) + '|' + tw + 'x' + th;
+    const key = im.src + '|' + tw + 'x' + th;
     if (!hqCache.has(key)) { if (hqCache.size > 24) hqCache.delete(hqCache.keys().next().value); hqCache.set(key, ImageUtils.hqScale(im, tw, th)); }
     return hqCache.get(key);
   }
@@ -206,7 +256,7 @@
   // ---------- history ----------
   const hist = { stack: [], i: -1 };
   let commitT = 0, saveT = 0;
-  const snapshot = () => ({ w: S.w, h: S.h, bg: S.bg, base: S.base, layers: S.layers.map((l) => ({ ...l })) });
+  const snapshot = () => ({ name: S.name, w: S.w, h: S.h, bg: S.bg, base: S.base ? { ...S.base } : null, layers: S.layers.map((l) => ({ ...l })) });
   function updateUndo() { $('#btnUndo').disabled = hist.i <= 0; $('#btnRedo').disabled = hist.i >= hist.stack.length - 1; }
   function commit(initial) {
     clearTimeout(commitT); commitT = 0;
@@ -217,8 +267,14 @@
   }
   function touch() { render(); S.dirty = true; clearTimeout(commitT); commitT = setTimeout(() => commit(), 500); }
   async function restore(s) {
+    if (typeof s.name === 'string') { S.name = s.name; $('#dName').value = S.name; }
     S.w = s.w; S.h = s.h; S.bg = s.bg; S.layers = s.layers.map((l) => ({ ...l }));
-    if ((S.base && S.base.src) !== (s.base && s.base.src)) { S.base = s.base; S.baseImg = s.base ? await loadImg(s.base.src) : null; }
+    if ((S.base && S.base.src) !== (s.base && s.base.src) || (S.base && S.base.storagePath) !== (s.base && s.base.storagePath)) {
+      S.base = s.base ? { ...s.base } : null;
+      await refreshSignedSources(S);
+      try { S.baseImg = S.base ? await loadImg(S.base.src) : null; }
+      catch (_) { S.baseImg = null; GDG.toast('Could not reload base image.'); }
+    }
     if (!selLayer()) S.sel = null;
     sizeCanvas(); ensureImages(); renderAll(); scheduleSave();
   }
@@ -256,11 +312,13 @@
   })();
   const setStatus = (t) => { $('#saveStatus').textContent = t; };
   function record(withThumb) {
-    const r = { id: S.id, name: S.name, updated: Date.now(), w: S.w, h: S.h, bg: S.bg, base: S.base, layers: S.layers.map((l) => ({ ...l })) };
+    const r = { id: S.id, name: S.name, updated: Date.now(), w: S.w, h: S.h, bg: S.bg, base: S.base ? { ...S.base } : null, layers: S.layers.map((l) => ({ ...l })) };
     if (withThumb) {
-      const t = document.createElement('canvas'), k = 320 / S.w; t.width = 320; t.height = Math.max(1, Math.round(S.h * k));
-      const c = t.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, t.width, t.height); paint(c, k, false);
-      r.thumb = t.toDataURL('image/jpeg', 0.7);
+      try {
+        const t = document.createElement('canvas'), k = 320 / S.w; t.width = 320; t.height = Math.max(1, Math.round(S.h * k));
+        const c = t.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, t.width, t.height); paint(c, k, false);
+        r.thumb = t.toDataURL('image/jpeg', 0.7);
+      } catch (_) { r.thumb = ''; }
     }
     return r;
   }
@@ -274,17 +332,19 @@
     if (!d || typeof d !== 'object') throw new Error('Not a design file');
     const n = (v, a, b, def) => (Number.isFinite(+v) ? clamp(+v, a, b) : def);
     const out = { id: uid(), name: String(d.name || 'Imported design').slice(0, 80), w: Math.round(n(d.w, 16, 8000, 1080)), h: Math.round(n(d.h, 16, 8000, 1080)), bg: isHex(d.bg) ? d.bg : '#ffffff', base: null, layers: [] };
-    if (d.base && d.base.src) {
-      if (!safeSrc(d.base.src)) throw new Error('This file points at an image that is not allowed.');
-      out.base = { src: d.base.src, label: String(d.base.label || '').slice(0, 80), key: d.base.key ? String(d.base.key).slice(0, 120) : null, svg: !!d.base.svg };
+    if (d.base && (d.base.src || d.base.storagePath)) {
+      const sp = safeStoragePath(d.base.storagePath) ? d.base.storagePath : null;
+      if (!safeSrc(d.base.src) && !sp) throw new Error('This file points at an image that is not allowed.');
+      out.base = { src: safeSrc(d.base.src) ? d.base.src : '', storagePath: sp, label: String(d.base.label || '').slice(0, 80), key: d.base.key ? String(d.base.key).slice(0, 120) : null, svg: !!d.base.svg };
     }
     out.layers = (Array.isArray(d.layers) ? d.layers : []).slice(0, 300).map(cleanLayer).filter(Boolean);
     return out;
   }
   async function loadDesign(d, keepId) {
     const c = cleanDesign(d);
+    await refreshSignedSources(c);
     Object.assign(S, { id: keepId || c.id, name: c.name, w: c.w, h: c.h, bg: c.bg, base: c.base, layers: c.layers, sel: null });
-    S.baseImg = c.base ? await loadImg(c.base.src) : null;
+    S.baseImg = c.base && c.base.src ? await loadImg(c.base.src) : null;
     afterLoad();
   }
 
@@ -308,9 +368,9 @@
     if (c.blank) {
       S.base = null; S.baseImg = null; S.w = c.blank.w; S.h = c.blank.h; S.bg = '#ffffff'; S.name = c.blank.label || 'Blank design';
     } else {
-      S.base = { src: c.src, label: c.label || '', key: c.key || null, svg: !!c.svg };
+      S.base = { src: c.src, storagePath: safeStoragePath(c.storagePath) ? c.storagePath : null, label: c.label || '', key: c.key || null, svg: !!c.svg };
       S.baseImg = await loadImg(c.src);
-      let w = S.baseImg.naturalWidth || 1200, h = S.baseImg.naturalHeight || 630;
+      let w = S.baseImg.naturalWidth || 1024, h = S.baseImg.naturalHeight || 1024;
       if (c.svg) { const k = Math.max(1, Math.ceil(1600 / Math.max(w, h))); w *= k; h *= k; }
       S.w = Math.round(w); S.h = Math.round(h); S.name = (c.label || 'Design') + ' (edited)';
     }
@@ -365,7 +425,11 @@
     if (!S.ready || e.button > 0) return;
     const pt = pos(e);
     cv.setPointerCapture(e.pointerId);
-    if (picking) { const cb = picking; picking = null; cv.style.cursor = ''; hint(''); cb(pixelAt(pt)); return; }
+    if (picking) {
+      const cb = picking; picking = null; cv.style.cursor = ''; hint('');
+      try { cb(pixelAt(pt)); } catch (_) { GDG.toast('Could not sample color from this image.'); }
+      return;
+    }
     if (['rect', 'ellipse', 'replace'].includes(S.tool)) { drag = { mode: 'draw', start: pt, cur: pt }; return; }
     if (S.tool === 'text') { addText(pt); setTool('select'); return; }
     const sel = selLayer();
@@ -416,7 +480,9 @@
   }
   function addShape(type, r) { addLayer(newLayer(type, { x: r.x, y: r.y, w: r.w, h: r.h })); }
   function replaceArea(r) {
-    const pad = 2, bg = sampleRing(r);
+    const pad = 2;
+    let bg = '#ffffff';
+    try { bg = sampleRing(r); } catch (_) { GDG.toast('Could not auto-match background; using white.'); }
     const area = { x: Math.max(0, r.x - pad), y: Math.max(0, r.y - pad), w: r.w + 2 * pad, h: r.h + 2 * pad };
     const patch = newLayer('rect', { patch: true, x: area.x, y: area.y, w: area.w, h: area.h, fill: bg });
     const t = newLayer('text', { x: r.x, y: r.y, w: r.w, text: 'SR University', size: clamp(Math.round(r.h * 0.62), 8, 400), weight: 500, color: contrastText(bg) });
@@ -431,7 +497,7 @@
       const im = await loadImg(c.src);
       let w = im.naturalWidth || 400, h = im.naturalHeight || 400;
       const k = Math.min(1, (S.w * 0.4) / w, (S.h * 0.6) / h); w = Math.max(20, w * k); h = Math.max(20, h * k);
-      addLayer(newLayer('image', { src: c.src, x: (S.w - w) / 2, y: (S.h - h) / 2, w, h }));
+      addLayer(newLayer('image', { src: c.src, storagePath: safeStoragePath(c.storagePath) ? c.storagePath : null, x: (S.w - w) / 2, y: (S.h - h) / 2, w, h }));
     } catch (e) { GDG.toast('That image could not be loaded.'); }
   }
 
@@ -525,7 +591,11 @@
     const i = S.layers.indexOf(l);
     if (act === 'del') deleteSel();
     else if (act === 'dup') dupSel();
-    else if (act === 'match') { const t = S.layers[i]; t.fill = sampleRing({ x: t.x, y: t.y, w: t.w, h: t.h }, t.id); commit(); renderPanel(); render(); }
+    else if (act === 'match') {
+      const t = S.layers[i];
+      try { t.fill = sampleRing({ x: t.x, y: t.y, w: t.w, h: t.h }, t.id); commit(); renderPanel(); render(); }
+      catch (_) { GDG.toast('Could not sample background color from this image.'); }
+    }
     else { const to = act === 'fwd' ? Math.min(S.layers.length - 1, i + 1) : act === 'back' ? Math.max(0, i - 1) : S.layers.length - 1; S.layers.splice(i, 1); S.layers.splice(to, 0, l); commit(); renderLayers(); render(); }
   });
   function deleteSel() { const l = selLayer(); if (!l) return; S.layers = S.layers.filter((x) => x !== l); S.sel = null; commit(); renderAll(); }
@@ -538,7 +608,7 @@
     const f = parseFloat(e.target.value); e.target.value = ''; if (!f || !S.ready) return;
     if (S.w * f > 8000 || S.h * f > 8000) { GDG.toast('That would be larger than 8000 px.'); return; }
     S.w = Math.round(S.w * f); S.h = Math.round(S.h * f);
-    S.layers.forEach((l) => { l.x *= f; l.y *= f; l.w *= f; l.h *= f; if (l.size) l.size *= f; if (l.sw) l.sw *= f; if (l.radius) l.radius *= f; });
+    S.layers.forEach((l) => { l.x *= f; l.y *= f; l.w *= f; l.h *= f; if (l.size) l.size *= f; if (l.fitMax) l.fitMax *= f; if (l.sw) l.sw *= f; if (l.radius) l.radius *= f; });
     sizeCanvas(); commit(); renderAll();
   });
   $('#dName').addEventListener('input', (e) => { S.name = e.target.value.slice(0, 80) || 'Untitled design'; if (S.ready) scheduleSave(); });
@@ -554,18 +624,24 @@
   function download(blob, name) { const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); }
   $('#btnExport').addEventListener('click', async () => {
     if (!S.ready) { GDG.toast('Open an asset first.'); return; }
-    await fontsReady;
-    const fmt = $('#xFmt').value, sc = parseFloat($('#xScale').value);
-    const W = Math.round(S.w * sc), H = Math.round(S.h * sc);
-    if (W * H > 100e6) { GDG.toast('That export is too large. Choose a smaller size.'); return; }
-    const out = document.createElement('canvas'); out.width = W; out.height = H;
-    const c = out.getContext('2d');
-    if (fmt === 'jpeg') { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); }
-    paint(c, sc, false);
-    out.toBlob((blob) => {
-      if (!blob) { GDG.toast('Export failed. Try a smaller size or PNG.'); return; }
-      download(blob, `${slug(S.name)}.${fmt === 'jpeg' ? 'jpg' : fmt}`); GDG.toast(`Exported ${W} × ${H} ${fmt === 'jpeg' ? 'JPG' : fmt.toUpperCase()}`);
-    }, 'image/' + fmt, 0.92);
+    try {
+      await fontsReady;
+      const fmt = $('#xFmt').value, sc = parseFloat($('#xScale').value);
+      const W = Math.round(S.w * sc), H = Math.round(S.h * sc);
+      if (W * H > 100e6) { GDG.toast('That export is too large. Choose a smaller size.'); return; }
+      const out = document.createElement('canvas'); out.width = W; out.height = H;
+      const c = out.getContext('2d');
+      if (fmt === 'jpeg') { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); }
+      paint(c, sc, false);
+      out.toBlob((blob) => {
+        if (!blob) { GDG.toast('Export failed. Try a smaller size or PNG.'); return; }
+        download(blob, `${slug(S.name)}.${fmt === 'jpeg' ? 'jpg' : fmt}`);
+        GDG.toast(`Exported ${W} × ${H} ${fmt === 'jpeg' ? 'JPG' : fmt.toUpperCase()}`);
+        window.GDGBrandPortal?.logAction?.('export_editor', `${slug(S.name)}.${fmt === 'jpeg' ? 'jpg' : fmt}`);
+      }, 'image/' + fmt, 0.92);
+    } catch (err) {
+      GDG.toast('Export failed: ' + (err?.message || 'canvas could not export this image.'));
+    }
   });
   $('#btnSaveFile').addEventListener('click', () => { if (!S.ready) return; download(new Blob([JSON.stringify(record(false))], { type: 'application/json' }), `${slug(S.name)}.gdg-design.json`); });
   $('#btnOpenFile').addEventListener('click', () => $('#fileProject').click());
@@ -614,36 +690,45 @@
   function openPicker(mode) {
     return new Promise((resolve) => {
       const root = modal(mode === 'base' ? 'Choose what to edit' : 'Insert an image');
-      let done = false, tab = 'library', cat = 'all', assets = null, tpl = null;
+      let done = false, tab = 'library', cat = 'all', qStr = '', assets = null, tpl = null;
       const finish = (v) => { if (done) return; done = true; resolve(v); root.close(); };
       root._onClose = () => { if (!done) { done = true; resolve(null); } };
       const tabs = [['library', 'Library'], ['templates', 'Templates'], ['upload', 'Upload'], ...(mode === 'base' ? [['blank', 'Blank canvas']] : [])];
-      const paintTabs = () => { root.tabs.innerHTML = tabs.map(([id, t]) => `<button class="chip" type="button" role="tab" data-tab="${id}" aria-pressed="${tab === id}">${t}</button>`).join(''); };
+      const paintTabs = () => { root.tabs.innerHTML = tabs.map(([id, t]) => `<button class="chip" type="button" role="tab" data-tab="${id}" aria-pressed="${tab === id}">${t}</button>`).join('') + (tab === 'library' || tab === 'templates' ? `<input type="search" id="pkSearch" value="${esc(qStr)}" placeholder="Search…" aria-label="Search assets or templates" style="margin-left:auto;min-width:160px;max-width:240px;padding:6px 10px;border:2px solid var(--ink);border-radius:999px;font-size:.82rem">` : ''); const sEl = $('#pkSearch', root); if (sEl) sEl.oninput = () => { qStr = sEl.value; paint(); }; };
       async function paint() {
-        paintTabs(); const b = root.body;
+        const hadFocus = document.activeElement && document.activeElement.id === 'pkSearch';
+        const caretPos = hadFocus ? document.activeElement.selectionStart : null;
+        paintTabs();
+        if (hadFocus) { const sEl = $('#pkSearch', root); if (sEl) { sEl.focus(); if (caretPos != null) sEl.setSelectionRange(caretPos, caretPos); } }
+        const b = root.body;
+        const ql = qStr.trim().toLowerCase();
         try {
           if (tab === 'library') {
             assets = assets || await GDG.assets();
-            const items = assets.items.filter((i) => i.kind === 'image' && (cat === 'all' || i.category === cat));
+            const items = assets.items.filter((i) => i.kind === 'image' && (cat === 'all' || i.category === cat) && (!ql || [i.label, i.fileName, i.category, ...(Array.isArray(i.tags) ? i.tags : [])].join(' ').toLowerCase().includes(ql)));
             b.innerHTML = `<div class="pk-chips"><button class="chip" type="button" data-cat="all" aria-pressed="${cat === 'all'}">All</button>${assets.categories.filter((c) => c.id !== 'documents').map((c) => `<button class="chip" type="button" data-cat="${c.id}" aria-pressed="${cat === c.id}">${esc(c.title)}</button>`).join('')}</div>
-              <div class="pk-grid">${items.map((i) => `<button class="pk-item" type="button" data-asset="${esc(i.id)}"><div class="im"><img src="${esc(i.file)}" alt="" loading="lazy"></div><div class="cap">${esc(i.label)}</div></button>`).join('')}</div>`;
+              <div class="pk-grid">${items.map((i) => `<button class="pk-item" type="button" data-asset="${esc(i.id)}"><div class="im"><img src="${esc(i.file)}" alt="" loading="lazy"></div><div class="cap">${esc(i.label)}</div></button>`).join('') || '<p class="muted">No matching assets.</p>'}</div>`;
           } else if (tab === 'templates') {
             tpl = tpl || await GDG.templates();
-            b.innerHTML = tpl.sections.map((s) => s.groups.map((g) => `<div class="pk-h">${esc(s.title)}: ${esc(g.title)}</div><div class="pk-grid">${g.items.map((it) => `<button class="pk-item" type="button" data-tpl="${esc(it.edit)}" data-label="${esc(it.label)}"><div class="im"><img src="${esc(it.url)}" alt="" loading="lazy"></div><div class="cap">${esc(it.label)}</div></button>`).join('')}</div>`).join('')).join('');
+            b.innerHTML = tpl.sections.map((s) => s.groups.map((g) => {
+              const matched = g.items.filter((it) => !ql || [s.title, g.title, it.label, it.edit].join(' ').toLowerCase().includes(ql));
+              if (!matched.length) return '';
+              return `<div class="pk-h">${esc(s.title)}: ${esc(g.title)}</div><div class="pk-grid">${matched.map((it) => `<button class="pk-item" type="button" data-tpl="${esc(it.edit)}" data-label="${esc(it.label)}"><div class="im"><img src="${esc(it.url)}" alt="" loading="lazy"></div><div class="cap">${esc(it.label)}</div></button>`).join('')}</div>`;
+            }).join('')).join('') || '<p class="muted">No matching templates.</p>';
           } else if (tab === 'upload') {
             b.innerHTML = '<div class="drop"><p style="margin-bottom:12px"><strong>Use your own image</strong><br><span class="muted">PNG, JPG, WebP, GIF or SVG. It stays in your browser.</span></p><button class="btn btn-primary" type="button" data-upload>Choose a file</button></div>';
           } else {
             b.innerHTML = `<div class="pk-grid">${PRESETS.map(([n, w, h], i) => `<button class="pk-item" type="button" data-preset="${i}"><div class="cap"><strong>${esc(n)}</strong><br>${w} × ${h}</div></button>`).join('')}</div>
               <div class="pk-h">Custom size</div><div class="row" style="max-width:380px"><input id="bw" type="number" min="16" max="8000" value="1200" aria-label="Width"><span>×</span><input id="bh" type="number" min="16" max="8000" value="630" aria-label="Height"><button class="btn btn-primary btn-sm" type="button" data-custom>Create</button></div>`;
           }
-        } catch (e) { b.innerHTML = '<p class="muted">Could not load this list. Check that the portal server is running.</p>'; }
+        } catch (e) { b.innerHTML = '<p class="muted">Could not load this list. Check your Brand Portal access and connection.</p>'; }
       }
       root.addEventListener('click', async (e) => {
         const t = e.target.closest('button'); if (!t) return;
         if (t.dataset.tab) { tab = t.dataset.tab; paint(); }
         else if (t.dataset.cat) { cat = t.dataset.cat; paint(); }
-        else if (t.dataset.asset) { const i = assets.items.find((x) => x.id === t.dataset.asset); finish({ src: i.file, label: i.label, key: 'asset:' + i.id, svg: i.ext === 'svg' }); }
-        else if (t.dataset.tpl) { const signed = await window.GDGBrandPortal.signUrl('media/templates-hires/' + t.dataset.tpl); finish({ src: signed, label: t.dataset.label, key: 'tpl:' + t.dataset.tpl }); }
+        else if (t.dataset.asset) { const i = assets.items.find((x) => x.id === t.dataset.asset); finish({ src: i.file, storagePath: i.storagePath || null, label: i.label, key: 'asset:' + i.id, svg: i.ext === 'svg' }); }
+        else if (t.dataset.tpl) { const sp = 'media/templates-hires/' + t.dataset.tpl; const signed = await window.GDGBrandPortal.signUrl(sp); finish({ src: signed, storagePath: sp, label: t.dataset.label, key: 'tpl:' + t.dataset.tpl }); }
         else if (t.dataset.preset) { const [n, w, h] = PRESETS[+t.dataset.preset]; finish({ blank: { w, h, label: n } }); }
         else if (t.hasAttribute('data-custom')) { const w = clamp(parseInt($('#bw', root).value, 10) || 0, 16, 8000), h = clamp(parseInt($('#bh', root).value, 10) || 0, 16, 8000); finish({ blank: { w, h, label: `Custom ${w}×${h}` } }); }
         else if (t.hasAttribute('data-upload')) $('#fileImage').click();
@@ -660,7 +745,7 @@
   async function startNew() {
     const c = await openPicker('base'); if (!c) return;
     if (S.ready && S.dirty) await saveNow();
-    try { await newFromChoice(c); history.replaceState(null, '', '/editor'); if (c.key) offerResume(c.key); }
+    try { await newFromChoice(c); history.replaceState(null, '', '/brand-portal/editor.html'); if (c.key) offerResume(c.key); }
     catch (e) { GDG.toast('That image could not be loaded.'); }
   }
   async function openMine() {
@@ -697,8 +782,8 @@
     const tag = (e.target.tagName || '').toLowerCase();
     const typing = ['input', 'textarea', 'select'].includes(tag);
     const mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (typing && tag === 'textarea') return; e.shiftKey ? redo() : undo(); return; }
-    if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+    if (mod && e.key.toLowerCase() === 'z') { if (typing) return; e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+    if (mod && e.key.toLowerCase() === 'y') { if (typing) return; e.preventDefault(); redo(); return; }
     if (typing || !S.ready) return;
     if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); dupSel(); return; }
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSel(); return; }
@@ -712,10 +797,12 @@
     const map = { v: 'select', e: 'replace', t: 'text', r: 'rect', o: 'ellipse', i: 'image' };
     if (!mod && map[e.key.toLowerCase()]) { e.preventDefault(); setTool(map[e.key.toLowerCase()]); }
   });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && S.ready && S.dirty) saveNow(); });
   window.addEventListener('beforeunload', (e) => { if (S.ready && S.dirty) { saveNow(); e.preventDefault(); e.returnValue = ''; } });
 
   // ---------- boot ----------
   async function boot() {
+    try { await window.GDGBrandPortal?.ready; } catch (_) { return; }
     await fontsReady;
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignore */ }   // ask the browser not to evict saved designs
     renderPanel(); renderLayers(); updateUndo();
@@ -724,17 +811,18 @@
       if (q.get('design')) { const d = await DB.get(q.get('design')); if (d) { await loadDesign(d, d.id); return; } GDG.toast('That saved design was not found on this device.'); }
       if (q.get('asset')) {
         const { items } = await GDG.assets(); const it = items.find((i) => i.id === q.get('asset') && i.kind === 'image');
-        if (it) { await newFromChoice({ src: it.file, label: it.label, key: 'asset:' + it.id, svg: it.ext === 'svg' }); offerResume('asset:' + it.id); return; }
+        if (it) { await newFromChoice({ src: it.file, storagePath: it.storagePath || null, label: it.label, key: 'asset:' + it.id, svg: it.ext === 'svg' }); offerResume('asset:' + it.id); return; }
         GDG.toast('That asset was not found.');
       } else if (q.get('tpl')) {
         const path = q.get('tpl');
         if (/^[a-z0-9-]+\/[a-z0-9-]+\.(webp|gif)$/.test(path)) {
           const m = await GDG.templates(); const it = m.sections.flatMap((s) => s.groups).flatMap((g) => g.items).find((i) => i.edit === path);
-          if (it) { const signed = await window.GDGBrandPortal.signUrl('media/templates-hires/' + path); await newFromChoice({ src: signed, label: it.label, key: 'tpl:' + path }); offerResume('tpl:' + path); return; }
+          const sp = 'media/templates-hires/' + path;
+          if (it) { const signed = await window.GDGBrandPortal.signUrl(sp); await newFromChoice({ src: signed, storagePath: sp, label: it.label, key: 'tpl:' + path }); offerResume('tpl:' + path); return; }
         }
         GDG.toast('That template was not found.');
       }
-    } catch (e) { GDG.toast('Could not open that asset.'); }
+    } catch (e) { GDG.toast('Could not open that asset: ' + (e?.message || 'load error')); }
   }
   window.GDGEditor = { S, render, commit, undo, redo };  // handle for automated tests
   boot();

@@ -46,6 +46,7 @@
       if (imgCache.size > 4) imgCache.delete(imgCache.keys().next().value);
       imgCache.set(src, new Promise((res, rej) => {
         const i = new Image();
+        if (/^https?:\/\//i.test(src)) i.crossOrigin = 'anonymous';
         i.onload = () => res(i);
         i.onerror = () => { imgCache.delete(src); rej(new Error('Image could not be loaded')); };
         i.src = src;

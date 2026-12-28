@@ -59,7 +59,30 @@
   async function mountForPage() {
     try { await bp.ready; } catch (_) { return; }
     const page = document.body?.dataset?.page || '';
-    if (!['signature', 'certificate', 'letterhead', 'poster'].includes(page)) return;
+    if (!['signature', 'certificate', 'letterhead', 'poster', 'editor'].includes(page)) return;
+
+    if (page === 'editor') {
+      const [events, team] = await Promise.all([
+        bp.getEvents().catch(() => []),
+        bp.getTeamMembers().catch(() => [])
+      ]);
+      const bar = makeBar('SRU Quick Copy for Editor', `
+        <p style="margin:0 0 8px;font-size:12px;color:#5f6368">Click to copy official SRU text or live event details to paste into the Asset Editor.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+          <button type="button" data-qcopy="GDG on Campus SR University" style="padding:5px 9px;border:1px solid #dadce0;border-radius:7px;background:#fff;color:#202124;font-size:11.5px;font-weight:600;cursor:pointer">Chapter Name</button>
+          <button type="button" data-qcopy="#GDGOnCampus" style="padding:5px 9px;border:1px solid #dadce0;border-radius:7px;background:#fff;color:#202124;font-size:11.5px;font-weight:600;cursor:pointer">#GDGOnCampus</button>
+          <button type="button" data-qcopy="https://gdgsru.pages.dev" style="padding:5px 9px;border:1px solid #dadce0;border-radius:7px;background:#fff;color:#202124;font-size:11.5px;font-weight:600;cursor:pointer">Website</button>
+          <button type="button" data-qcopy="gdg@sru.edu.in" style="padding:5px 9px;border:1px solid #dadce0;border-radius:7px;background:#fff;color:#202124;font-size:11.5px;font-weight:600;cursor:pointer">Email</button>
+        </div>
+        ${events.length ? `<div style="font-size:11px;font-weight:700;color:#5f6368;text-transform:uppercase;margin:8px 0 4px">Events</div>
+          <div style="display:flex;flex-direction:column;gap:5px">${events.slice(0, 5).map((e) => `<button type="button" data-qcopy="${esc(`${e.title}${e.start_at ? ` · ${fmtDate(e.start_at)}` : ''}${e.venue ? ` · ${e.venue}` : ''}`)}" style="text-align:left;padding:6px 8px;border:1px solid #e8eaed;border-radius:7px;background:#f8f9fa;color:#202124;font-size:11.5px;cursor:pointer"><b>${esc(e.title)}</b><br><span style="color:#5f6368">${esc(fmtDate(e.start_at))}</span></button>`).join('')}</div>` : ''}
+        ${team.length ? `<div style="font-size:11px;font-weight:700;color:#5f6368;text-transform:uppercase;margin:10px 0 4px">Team (${team.length})</div>
+          <div style="display:flex;flex-direction:column;gap:4px">${team.slice(0, 8).map((m) => `<button type="button" data-qcopy="${esc(`${m.full_name} — ${m.role || 'Team'}`)}" style="text-align:left;padding:5px 8px;border:1px solid #e8eaed;border-radius:7px;background:#fff;color:#202124;font-size:11.5px;cursor:pointer">${esc(m.full_name)} <span style="color:#5f6368">· ${esc(m.role || '')}</span></button>`).join('')}</div>` : ''}`);
+      bar.querySelectorAll('[data-qcopy]').forEach((b) => {
+        b.onclick = () => copyText(b.dataset.qcopy, b, 'Copied!');
+      });
+      return;
+    }
 
     if (page === 'signature') {
       const team = await bp.getTeamMembers();

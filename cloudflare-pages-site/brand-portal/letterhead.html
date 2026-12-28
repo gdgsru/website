@@ -491,7 +491,7 @@
     }
     ['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && e.target.closest && (e.target.closest('.sidebar') || e.target.isContentEditable)) queueSave(); }, true));
     function clean(html) {   // keep simple formatting only
-        const d = new DOMParser().parseFromString('<body>' + html + '<script src="/brand-portal/js/mc-sync-bar.js?v=20261228-bp5" defer></script>
+        const d = new DOMParser().parseFromString('<body>' + html + '<script src="/brand-portal/js/mc-sync-bar.js?v=20261228-ed1" defer></script>
 </body>', 'text/html');
         d.querySelectorAll('script,iframe,object,embed,style,link').forEach((n) => n.remove());
         d.querySelectorAll('*').forEach((n) => [...n.attributes].forEach((a) => { if (/^on/i.test(a.name) || /javascript:/i.test(a.value)) n.removeAttribute(a.name); }));
