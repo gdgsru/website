@@ -10,7 +10,7 @@ Official web platform for **Google Developer Groups on Campus at SR University, 
 
 ## Stack
 - **Frontend:** Zero-build static HTML5, CSS3, and ES6+ JavaScript under `cloudflare-pages-site/` (`site-base.css` shared base sheet + per-page CSS + `site-nav.css` + `custom-select.css`).
-- **Backend:** Supabase (PostgreSQL 15+, Row Level Security, Views, RPCs, Storage, Realtime, Edge Functions).
+- **Backend:** Supabase (PostgreSQL 17, Row Level Security, Views, RPCs, Storage, Realtime, Edge Functions).
 - **Admin Auth:** Auth0 Third-Party Auth (OAuth 2.0 + PKCE) with whitelist-only access and per-section RBAC (`is_owner`, `permissions`), plus fallback email sign-in.
 - **Hosting:** Cloudflare Pages (`cloudflare-pages-site/` with `_headers` and `_redirects`) + optional Cloudflare Worker (`worker.js` via `wrangler.toml` for dynamic OG cards).
 - **PWA / Caching:** Service Worker (`sw.js`, currently `gdg-sru-v133`) precaching 55 core public shells (`2.74 MB`; excludes `/admin/`, `/studio/`, `/brand-portal/`, `/id-portal/`, `/api/`).
@@ -59,17 +59,17 @@ cloudflare-pages-site/   Static web app, assets, Mission Control (/admin/), sw.j
   assets/js/             Public site scripts (config-loader, card-system, projects, event-register, custom-select, page-visibility-guard, etc.)
   assets/data/           Static public profile JSON & certificate template defaults
 supabase/
-  migrations/            35 ordered SQL schema, RLS & security migrations (source of truth)
+  migrations/            36 ordered SQL schema, RLS & security migrations (source of truth)
   functions/             Supabase Edge Functions (claim-certificate, fetch-blog-metadata, purge-expired-certificate-data)
   README.md              Database setup & migration guide
 scripts/                 Reusable utilities (build-profiles.py, build-cert-fonts.py, cache-bust.js, git-push-helper.py, check-supabase-live.py, test-live-suite.py)
-docs/                    auth0-setup.md, features.md, member-pass-guide.md, workflows-and-architecture.md
+docs/                    auth0-setup.md, deployment-guide.md, features.md, member-pass-guide.md, workflows-and-architecture.md
 worker.js                Cloudflare Worker for dynamic SVG OG images & bot meta injection
 .github/                 CI workflow, PR template, and issue templates
 ```
 
 ## Documentation
-- **Production Setup & Deployment:** [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)
+- **Production Setup & Deployment:** [docs/deployment-guide.md](docs/deployment-guide.md)
 - **System Architecture & ERD:** [ARCHITECTURE.md](ARCHITECTURE.md)
 - **Connected Workflows:** [docs/workflows-and-architecture.md](docs/workflows-and-architecture.md)
 - **Complete Feature Inventory:** [docs/features.md](docs/features.md)

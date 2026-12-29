@@ -6,7 +6,7 @@ This guide covers everything required to deploy the static website, configure Au
 
 ## Architecture Summary
 - **Frontend:** Zero-build HTML5, CSS3, and ES6+ JavaScript under `cloudflare-pages-site/`.
-- **Backend:** Supabase (PostgreSQL 15+, RLS, Views, RPCs, Edge Functions, Storage, Realtime).
+- **Backend:** Supabase (PostgreSQL 17, RLS, Views, RPCs, Edge Functions, Storage, Realtime).
 - **Admin Auth:** Auth0 Third-Party Auth (OAuth 2.0 + PKCE) with whitelist-only RBAC + fallback email sign-in.
 - **Hosting:** Cloudflare Pages (`cloudflare-pages-site/`), plus optional Cloudflare Worker (`worker.js` / `wrangler.toml`) for dynamic SVG OG cards.
 
@@ -16,9 +16,9 @@ This guide covers everything required to deploy the static website, configure Au
 
 1. Open your project in the [Supabase Dashboard](https://supabase.com/dashboard).
 2. Go to **SQL Editor** → **New query**.
-3. On a **brand-new** project only, paste and run [`supabase/full-setup.sql`](supabase/full-setup.sql).
+3. On a **brand-new** project only, paste and run [`supabase/full-setup.sql`](../supabase/full-setup.sql).
    - **Never re-run `full-setup.sql` on an existing production database** (it throws `42P16` if newer columns exist on live views).
-4. Apply all newer migrations in [`supabase/migrations/`](supabase/migrations/) in chronological filename order — currently **21 migrations**, latest key additions include:
+4. Apply all newer migrations in [`supabase/migrations/`](../supabase/migrations/) in chronological filename order — currently **36 migrations**, latest key additions include:
    - `20261215120000_event_registrations.sql` — Event registration form, QR passes & seat counts
    - `20261221120000_phase2_features.sql` — Projects showcase, event outcomes & resource freshness columns
    - `20261221130000_admin_auth_whitelist.sql` — `admin_whitelist_emails` & Auth0-compatible verification
@@ -33,7 +33,7 @@ This guide covers everything required to deploy the static website, configure Au
 
 ## Step 2: Auth0 & Mission Control Access Setup
 
-Follow the full walkthrough in [`docs/auth0-setup.md`](docs/auth0-setup.md):
+Follow the full walkthrough in [`docs/auth0-setup.md`](auth0-setup.md):
 1. Whitelist organizer/team emails in `public.admin_whitelist_emails`.
 2. Create an Auth0 **Single Page Web Application** with callback/logout URLs set to `https://gdgsru.pages.dev/admin/`.
 3. Add the **Post-Login Action** that enforces the email whitelist and sets the `role: 'authenticated'` claim.
@@ -46,7 +46,7 @@ Follow the full walkthrough in [`docs/auth0-setup.md`](docs/auth0-setup.md):
 ## Step 3: Automated Data Retention (`purge-expired-certificate-data`)
 
 1. Set a strong secret in **Supabase → Edge Functions → Secrets**: `CRON_SECRET`.
-2. Deploy `purge-expired-certificate-data` (already live at v1 — `POST`-only with constant-time `x-cron-secret` header).
+2. Deploy `purge-expired-certificate-data` (already live at v2 — `POST`-only with constant-time `x-cron-secret` header).
 3. Schedule a daily `POST` (e.g., via `pg_cron` + `pg_net` or external scheduler) passing `x-cron-secret: <CRON_SECRET>`.
 
 ---
@@ -63,7 +63,7 @@ Six buckets are configured via migrations:
 
 ```bash
 supabase secrets set ALLOWED_ORIGIN="https://gdgsru.pages.dev" CRON_SECRET="<strong-random-secret>"
-supabase functions deploy claim-certificate --no-verify-jwt
+supabase functions deploy claim-certificate --no-verify-jwt   # live at v14 (includes H-18 signed URLs)
 supabase functions deploy fetch-blog-metadata --no-verify-jwt   # verifies Auth0/Supabase JWT via has_perm('blog')
 supabase functions deploy purge-expired-certificate-data --no-verify-jwt
 ```

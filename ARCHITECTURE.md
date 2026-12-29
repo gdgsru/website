@@ -31,7 +31,7 @@ flowchart TD
         Auth0["Auth0 Tenant (PKCE + Post-Login role claim)"]
         DB[("Supabase PostgreSQL 17 + RLS")]
         Storage["Storage Buckets (3 public, 3 private RBAC-gated)"]
-        Edge["Edge Functions (claim-certificate v11, fetch-blog-metadata v5, purge-expired-certificate-data v1)"]
+        Edge["Edge Functions (claim-certificate v14, fetch-blog-metadata v6, purge-expired-certificate-data v2)"]
     end
 
     Home & Events & Projects & Team & Blog & Perks & Members & LB -->|"Public SELECT (views & RPCs)"| DB

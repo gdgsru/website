@@ -103,7 +103,7 @@ Full list of features across the public website, interactive systems, **Mission 
   - Validates certificate authenticity via `verify_certificate(p_code)` RPC
   - Displays verified recipient/event credential status and receipt metadata
 - **Automated Data Retention & Cleanup**
-  - Scheduled purge logic via `purge_expired_certificate_data()` SQL RPC + `purge-expired-certificate-data` Edge Function (**v1 live**, `POST`-only with constant-time `x-cron-secret`; configure `CRON_SECRET` secret before scheduling)
+  - Scheduled purge logic via `purge_expired_certificate_data()` SQL RPC + `purge-expired-certificate-data` Edge Function (**v2 live**, `POST`-only with constant-time `x-cron-secret`; configure `CRON_SECRET` secret before scheduling)
 
 ---
 
@@ -172,7 +172,7 @@ Full list of features across the public website, interactive systems, **Mission 
   - Prepared hook for member directory search (currently paused until `/members/` launches)
 - **Light & Dark Theme Toggle** (`theme-carousel.js`)
   - Persistent theme preference across public pages and separate admin theme (`mc_admin_theme`) inside Mission Control
-- **Navigation & Motion System** (`menu.js`, `nav-effects.js`, `page-transitions.js`, `title-transition.js`, `card-tilt.js`, `card-system.js`, `fixes.js`)
+- **Navigation & Motion System** (`menu.js`, `nav-effects.js`, `page-transitions.js`, `title-transition.js`, `card-tilt.js`, `card-system.js`, `ui-failsafes.js`)
   - Gliding lens highlight under nav links
   - Scroll-condensing / auto-hiding sticky header with cursor-following light effect
   - Radial Menu button reveal with staggered link animation, backdrop dismiss, and bfcache safety
@@ -294,9 +294,9 @@ Secured by **Supabase Auth + `admin_users` allowlist + PostgreSQL RLS** (client 
 - **Key RPC Functions**: `register_for_event`, `get_event_registration_counts`, `admin_check_in_registration`, `sync_registrations_to_attendance`, `claim_certificate`, `list_certificate_events`, `verify_certificate`, `import_attendance_roster`, `purge_expired_certificate_data`, `easter_egg_wheel_stop`, `easter_egg_wheel_redraw`, `easter_egg_wheel_reset`, `get_member_stats`, `admin_member_overview`, `admin_set_member_hidden`, `admin_update_member_profile`, `admin_delete_member_profile`
 - **Storage Buckets (6 total, migration-managed)**: Public `site-assets` (5 MB), `event-banners` (2 MB), `resource-files` (50 MB); Private `certificate-logos` (1 MB, `has_perm('certificates')`), `brand-portal-assets` (50 MB, `brand_portal` / `brand_portal_manage`), `id-card-assets` (15 MB, `id_studio`)
 - **Edge Functions (`supabase/functions/`, all 3 live)**:
-  - `claim-certificate` (**v11**) — Strict exact-origin CORS + rate-limited attendance-based certificate claim handling
-  - `fetch-blog-metadata` (**v5**) — Caller-JWT `has_perm('blog')` (Auth0 + Supabase compatible), safe size-limited HTML metadata scraper
-  - `purge-expired-certificate-data` (**v1**) — `POST`-only, constant-time `x-cron-secret` protected cleanup of expired certificate rows & storage objects
+  - `claim-certificate` (**v14**, incl. `H-18` signed URLs) — Strict exact-origin CORS + rate-limited attendance-based certificate claim handling
+  - `fetch-blog-metadata` (**v6**) — Caller-JWT `has_perm('blog')` (Auth0 + Supabase compatible), safe size-limited HTML metadata scraper
+  - `purge-expired-certificate-data` (**v2**) — `POST`-only, constant-time `x-cron-secret` protected cleanup of expired certificate rows & storage objects
 - **SQL Bootstrap & Sample Scripts**: `full-setup.sql`, `sample-event-setup.sql`, `sync-public-site-data.sql`, `run-in-sql-editor.sql`
 
 ### CI & Repository Tooling (`.github/workflows/ci.yml`, `scripts/`)

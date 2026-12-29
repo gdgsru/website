@@ -23,7 +23,7 @@ flowchart TD
         DB[("PostgreSQL + RLS + Views + RPCs")]
         RT["Realtime WebSockets"]
         Store["Storage Buckets (3 public, 3 private RBAC-gated)"]
-        Fn["Edge Functions (claim-certificate v11, fetch-blog-metadata v5, purge-expired-certificate-data v1)"]
+        Fn["Edge Functions (claim-certificate v14, fetch-blog-metadata v6, purge-expired-certificate-data v2)"]
     end
 
     App -->|"Public SELECT (anon key)"| DB
@@ -58,7 +58,7 @@ flowchart TD
 | **Certificate Studio** (`certificates-admin.js`) | `/certificates/`, Storage | `event_certificates`, `event_partners`, `certificate_global_settings`, `certificate-logos` bucket, `GDGCert` engine |
 | **Certificate Claim** (`config-loader.js` + `cert-engine.js`) | `/verify/`, Retention Purge | `claim-certificate` Edge Function (fallback `claim_certificate` RPC) → `credential_receipts` + `claim_attempts` |
 | **Certificate Verification** (`/verify/`) | Social Previews (`worker.js`) | `verify_certificate(p_code)` RPC + `/api/og/cert` SVG card + bot meta injection |
-| **Certificate Auto-Purge** (`purge-expired-certificate-data`) | Attendance DB + Storage | `POST`-only with constant-time `x-cron-secret` (live at **v1**; configure `CRON_SECRET` secret before scheduling) |
+| **Certificate Auto-Purge** (`purge-expired-certificate-data`) | Attendance DB + Storage | `POST`-only with constant-time `x-cron-secret` (live at **v2**) |
 | **Blog Posts Studio** (`mc-content.js`) | `/blog/`, Blog Series | `fetch-blog-metadata` Edge Function → `blog_entries` / `blog_series` → `GDG16` cards |
 | **Team Manager** (`mc-team.js`) | `/team/`, Live Card Preview | `team-card-preview.html` iframe (`postMessage`) + WebP cropper upload → Storage → `team_members` |
 | **Easter Egg Hunt Console** (`mc-easter.js`) | `/wheel/` Live Prize Wheel | `easter_egg_wheel_state` + `easter_egg_wheel_stop` / `redraw` / `reset` RPCs + Supabase Realtime channels |
@@ -208,5 +208,5 @@ flowchart LR
 - **PII Protection:** Student emails on the leaderboard are hashed; attendance records are private to admins and purged post-event by retention logic; `config.js` holds only the public Supabase anon key.
 - **Known Pending / Unwired Links:**
   - `send-certificate-emails` Edge Function is referenced by `certificates-admin.js` but not yet in the repo — cleanly falls back to **Copy BCC Email List** and **Export Mail-Merge CSV**.
-  - `purge-expired-certificate-data` is live at **v1** (`verify_jwt: false`, `POST` + constant-time `x-cron-secret`); set `CRON_SECRET` in Supabase Edge Function Secrets before scheduling.
-  - `/admin/` signatory/logo uploads currently stay in `site-assets` (`H-18`) until `claim-certificate` signs private `certificate-logos` URLs.
+  - `purge-expired-certificate-data` is live at **v2** (`verify_jwt: false`, `POST` + constant-time `x-cron-secret`).
+  - `claim-certificate` is live at **v14** with 1-hour signed-URL support for private `certificate-logos:` signatory signatures (`H-18` active end-to-end).

@@ -21,7 +21,6 @@ This document provides architecture, conventions, and operational context for **
 ```text
 ├── README.md                  # Project overview, routes & quick checks
 ├── ARCHITECTURE.md            # System architecture, ERD & RLS specification
-├── DEPLOYMENT_GUIDE.md        # Step-by-step setup & deployment guide
 ├── CONTRIBUTING.md            # Branching, cache-busting & PR conventions
 ├── CLAUDE.md                  # This context guide
 ├── worker.js                  # Optional Cloudflare Worker (OG images & bot meta)
@@ -30,7 +29,7 @@ This document provides architecture, conventions, and operational context for **
 ├── cloudflare-pages-site/     # Production static web app & Mission Control
 │   ├── admin/index.html       # Mission Control shell (3-column editorial console)
 │   ├── assets/
-│   │   ├── admin/             # Mission Control modules (mc-content, mc-extra, mc-profiles, mc-access, mc-auth0, mc-console-design.css, etc.)
+│   │   ├── admin/             # Mission Control modules (mc-content, mc-easter, mc-registrations, certificates-admin, mc-profiles, mc-access, mc-auth0, mc-studio, mc-queue, mc-console-design.css, etc.)
 │   │   ├── css/               # site-base.css (shared), trimmed page-*.css, site-nav.css, custom-select.css, page-projects.css
 │   │   ├── data/              # Master certificate template HTML & seed defaults
 │   │   ├── fonts/             # Self-hosted Google Sans Flex & Code WOFF2 fonts
@@ -54,12 +53,12 @@ This document provides architecture, conventions, and operational context for **
 │
 ├── supabase/
 │   ├── full-setup.sql # Bootstrap snapshot for fresh projects only
-│   ├── migrations/             # 35 sequential timestamped SQL migrations (source of truth)
+│   ├── migrations/             # 36 sequential timestamped SQL migrations (source of truth)
 │   ├── functions/              # claim-certificate, fetch-blog-metadata, purge-expired-certificate-data
 │   └── README.md               # Migration & RLS notes
 │
 ├── scripts/                    # Reusable utilities (build-profiles.py, build-cert-fonts.py, cache-bust.js, git-push-helper.py, check-supabase-live.py, test-live-suite.py)
-└── docs/                       # auth0-setup.md, features.md, member-pass-guide.md, workflows-and-architecture.md
+└── docs/                       # auth0-setup.md, deployment-guide.md, features.md, member-pass-guide.md, workflows-and-architecture.md
 ```
 
 ---

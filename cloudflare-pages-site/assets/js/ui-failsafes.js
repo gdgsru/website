@@ -1,4 +1,4 @@
-/* gdg-fixes.js: small robustness fixes, loaded last */
+/* ui-failsafes.js: small layout & scroll-reveal failsafes, loaded last */
 (function(){
   'use strict';
   /* Footer: drop dangling "·" separators at the start or end of a row */
