@@ -85,7 +85,7 @@
         color: var(--text-primary);
         display: flex;
         flex-direction: column;
-        padding: 40mm 25mm 30mm 25mm; 
+        padding: 33mm 22mm 24mm 22mm;
         overflow: hidden;
     }
 
@@ -120,23 +120,23 @@
     /* Document Title */
     .doc-title { font-family: var(--font-display); font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; color: var(--text-primary); margin: 0 0 25px 0; position: relative; z-index: 5;}
 
-    /* Enhanced Body Text (Inter for crispness) */
-    .letter-body { flex: 1; font-family: var(--font-body); font-size: 11pt; line-height: 1.7; color: var(--text-primary); position: relative; z-index: 5; text-align: justify; }
-    .letter-body p { margin-top: 0; margin-bottom: 18px; }
+    /* Enhanced Body Text (left-aligned to avoid justify rivers & html2canvas wrap glitches) */
+    .letter-body { flex: 1; font-family: var(--font-body); font-size: 10.5pt; line-height: 1.6; color: var(--text-primary); position: relative; z-index: 5; text-align: left; word-spacing: normal; }
+    .letter-body p { margin-top: 0; margin-bottom: 14px; text-align: left; word-spacing: normal; }
     
     /* Code-Style Highlights */
     .highlight-name { font-weight: 700; color: var(--g-blue); }
-    .highlight-role { font-family: var(--font-mono); font-weight: 700; font-size: 10pt; color: var(--text-primary); background: #F1F5F9; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-light);}
+    .highlight-role { font-family: var(--font-mono); font-weight: 700; font-size: 9.5pt; color: var(--text-primary); background: #F1F5F9; padding: 1px 6px; border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; word-spacing: normal; letter-spacing: normal; }
 
     /* Data Clearances (Official Institutional Data) */
-    .clearance-table { width: 100%; border-collapse: collapse; margin: 25px 0; font-family: var(--font-mono); font-size: 10pt; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px var(--border-light); break-inside: avoid; page-break-inside: avoid; }
-    .clearance-table td { padding: 14px 18px; border-bottom: 1px solid var(--border-light); }
+    .clearance-table { width: 100%; border-collapse: collapse; margin: 18px 0; font-family: var(--font-mono); font-size: 9.5pt; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px var(--border-light); break-inside: avoid; page-break-inside: avoid; }
+    .clearance-table td { padding: 11px 16px; border-bottom: 1px solid var(--border-light); }
     .clearance-table tr:last-child td { border-bottom: none; }
     .clearance-table td:first-child { background: #F8F9FA; font-weight: 700; width: 40%; color: var(--text-secondary); text-transform: uppercase; font-size: 8.5pt; letter-spacing: 1px;}
     .clearance-table td:last-child { font-weight: 700; color: var(--text-primary); }
 
     /* Signatures */
-    .signatures { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; margin-top: 30px; position: relative; z-index: 5; gap: 20px; break-inside: avoid; page-break-inside: avoid; }
+    .signatures { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; margin-top: 22px; position: relative; z-index: 5; gap: 20px; break-inside: avoid; page-break-inside: avoid; }
     .sig-col { flex: 1 1 140px; max-width: 240px; display: flex; flex-direction: column; align-items: flex-start;}
     .sig-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 10px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 7px; }
     .sig-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -760,6 +760,18 @@
                         el.style.borderBottomColor = 'transparent';
                         el.style.background = 'transparent';
                     });
+                    // Ensure wrapped inline role highlights never shift under html2canvas
+                    doc.querySelectorAll('.letter-body, .letter-body p').forEach((el) => {
+                        el.style.textAlign = 'left';
+                        el.style.wordSpacing = 'normal';
+                    });
+                    doc.querySelectorAll('.highlight-role').forEach((el) => {
+                        el.style.border = 'none';
+                        el.style.background = '#F1F5F9';
+                        el.style.padding = '1px 5px';
+                        el.style.wordSpacing = 'normal';
+                        el.style.letterSpacing = 'normal';
+                    });
                     doc.querySelectorAll('.sig-img').forEach((img) => { img.style.mixBlendMode = 'normal'; });
                     // Replace calc() transform on watermark with exact pixel top/left (html2canvas safe)
                     const wm = doc.querySelector('.center-logo-watermark');
@@ -775,15 +787,23 @@
 
             const pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
             const pageH = Math.round(canvas.width * 297 / 210);
-            if (canvas.height <= pageH + 16) {
-                // Single A4 page: lossless crisp PNG placed edge-to-edge with zero slicing
-                pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+            if (canvas.height <= pageH + 80) {
+                // Single A4 page (tolerates minor rounding/padding overflow): lossless crisp PNG, zero blank page 2
+                const fitH = canvas.height > pageH ? 297 : Math.min(297, canvas.height * 210 / canvas.width);
+                const fitW = canvas.height > pageH ? Math.min(210, canvas.width * 297 / canvas.height) : 210;
+                const offX = (210 - fitW) / 2;
+                pdf.addImage(canvas.toDataURL('image/png'), 'PNG', offX, 0, fitW, fitH, undefined, 'FAST');
             } else {
                 const full = canvas.getContext('2d', { willReadFrequently: true });
                 const blankBand = (y) => {
                     const d = full.getImageData(0, Math.max(0, y - 6), canvas.width, 6).data;
                     for (let k = 0; k < d.length; k += 16) { if (d[k] < 238 || d[k + 1] < 238 || d[k + 2] < 238) return false; }
                     return true;
+                };
+                const sliceHasInk = (yStart, h) => {
+                    const d = full.getImageData(0, yStart, canvas.width, Math.max(1, h)).data;
+                    for (let k = 0; k < d.length; k += 64) { if (d[k] < 245 || d[k + 1] < 245 || d[k + 2] < 245) return true; }
+                    return false;
                 };
                 const cuts = [0]; let y0 = 0;
                 while (canvas.height - y0 > pageH + 8 && cuts.length < 20) {
@@ -792,15 +812,18 @@
                     cuts.push(end); y0 = end;
                 }
                 cuts.push(canvas.height);
+                let added = 0;
                 for (let i = 0; i < cuts.length - 1; i++) {
                     const h = cuts[i + 1] - cuts[i];
+                    if (h < 12 || !sliceHasInk(cuts[i], h)) continue;
                     const s = document.createElement('canvas');
                     s.width = canvas.width; s.height = h;
                     const g = s.getContext('2d');
                     g.fillStyle = '#fff'; g.fillRect(0, 0, s.width, h);
                     g.drawImage(canvas, 0, cuts[i], canvas.width, h, 0, 0, canvas.width, h);
-                    if (i) pdf.addPage();
+                    if (added > 0) pdf.addPage();
                     pdf.addImage(s.toDataURL('image/png'), 'PNG', 0, 0, 210, Math.min(297, h * 210 / canvas.width), undefined, 'FAST');
+                    added++;
                 }
             }
             pdf.save(`GDG_Letter_${safeName($id('docName') ? $id('docName').innerText : 'letter')}.pdf`);
