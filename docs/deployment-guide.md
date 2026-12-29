@@ -12,7 +12,9 @@ This guide covers everything required to deploy the static website, configure Au
 
 ---
 
-## Step 1: Database Setup via Supabase SQL Editor
+## Step 1: Database Setup & Schema Truth
+
+> **Before changing the database:** read [`supabase/MIGRATIONS.md`](../supabase/MIGRATIONS.md) and inspect [`supabase/live-schema-reference.sql`](../supabase/live-schema-reference.sql). Because Oct 9–20 migrations were squashed into `full-setup.sql` and Oct 23–Dec 28 migrations were applied via SQL Editor, **do not run `supabase db push` blind**.
 
 1. Open your project in the [Supabase Dashboard](https://supabase.com/dashboard).
 2. Go to **SQL Editor** → **New query**.

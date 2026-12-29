@@ -3,9 +3,11 @@
 This folder holds the schema, Row Level Security (RLS) policies, RPC functions, and Edge Functions for the GDG SRU platform.
 
 ## Folder Contents
-- **`migrations/`** — **36** ordered, timestamped SQL migrations (source of truth; includes `id_cards`, `brand-portal-assets`, `id-card-assets`, `studio_tools`, `security_hardening_batch1`, and `enable_rls_certificate_secret`). Run new migrations in chronological order inside **Supabase → SQL Editor** or via `supabase db push` / MCP.
+- **[`MIGRATIONS.md`](MIGRATIONS.md)** — **Start here.** Exact reconciliation of all `15` tracked `schema_migrations` rows vs all `36` files in `migrations/`, plus the 3 drift gaps and safe change rules.
+- **[`live-schema-reference.sql`](live-schema-reference.sql)** — **Ground-truth live schema snapshot** (read-only DDL extracted from live Postgres `pg_catalog` on 2026-12-29: all tables/views/columns and active RLS + storage policies).
+- **`migrations/`** — **36** ordered, timestamped SQL migrations (change log after Oct 20, 2026; do **not** run `supabase db push` blind — see `MIGRATIONS.md`).
 - **`functions/`** — Supabase Edge Functions (all 3 live): `claim-certificate` (v14, incl. `H-18` signed URLs), `fetch-blog-metadata` (v6, Auth0 + Supabase JWT via `has_perm('blog')`), `purge-expired-certificate-data` (v2, `POST` + `x-cron-secret`).
-- **`full-setup.sql`** — Historical bootstrap snapshot for a brand-new Supabase project (apply newer migrations afterward).
+- **`full-setup.sql`** — **Historical bootstrap snapshot only** (not a 1:1 live mirror; apply newer migrations afterward).
 - **`run-in-sql-editor.sql`** — **Deprecated historical snapshot** (contains pre-RBAC storage policies — do NOT run on live DB).
 - **`sample-event-setup.sql`** — Optional sample workshop + registration schema helper.
 - **`sync-public-site-data.sql`** — **Deprecated historical snapshot** (contains pre-Auth0 helpers — do NOT re-run on live DB).

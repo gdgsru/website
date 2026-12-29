@@ -52,9 +52,11 @@ This document provides architecture, conventions, and operational context for **
 │   └── _redirects / _headers  # Cloudflare Pages routing & security headers
 │
 ├── supabase/
-│   ├── full-setup.sql # Bootstrap snapshot for fresh projects only
-│   ├── migrations/             # 36 sequential timestamped SQL migrations (source of truth)
-│   ├── functions/              # claim-certificate, fetch-blog-metadata, purge-expired-certificate-data
+│   ├── MIGRATIONS.md           # Exact live-vs-repo reconciliation & safe DB change rules
+│   ├── live-schema-reference.sql # Read-only snapshot of live Postgres tables, views & RLS
+│   ├── full-setup.sql          # Historical bootstrap snapshot for fresh projects only
+│   ├── migrations/             # 36 sequential timestamped SQL migrations
+│   ├── functions/              # claim-certificate v14, fetch-blog-metadata v6, purge-expired-certificate-data v2
 │   └── README.md               # Migration & RLS notes
 │
 ├── scripts/                    # Reusable utilities (build-profiles.py, build-cert-fonts.py, cache-bust.js, git-push-helper.py, check-supabase-live.py, test-live-suite.py)

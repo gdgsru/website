@@ -1,4 +1,6 @@
--- GDG SRU production schema (Supabase/PostgreSQL)
+-- GDG SRU historical bootstrap schema (Supabase/PostgreSQL)
+-- WARNING: NOT a 1:1 mirror of live production. See supabase/MIGRATIONS.md and
+-- supabase/live-schema-reference.sql for the verified live schema (Postgres 17, 2026-12-29).
 -- Run once in Supabase SQL Editor on a FRESH project ONLY.
 -- Do NOT re-run on an existing database (older view definitions trigger ERROR 42P16).
 -- After running this base script on a fresh project, apply ALL newer migrations in chronological
