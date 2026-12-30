@@ -226,7 +226,7 @@
       else document.head.appendChild(link);
     };
     inject('/assets/css/site-base.css?v=20261222-base1');
-    inject('/assets/css/site-shared-pages.css?v=20261230-css1');
+    inject('/assets/css/site-shared-pages.css?v=20261230-bld1');
     inject(href);
   }
 
