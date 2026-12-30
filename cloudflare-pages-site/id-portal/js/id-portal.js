@@ -915,6 +915,17 @@
       } catch (_) { prevSrc = null; }
     }
     try {
+      if (document.fonts?.ready) await document.fonts.ready;
+      const imgs = [...el.querySelectorAll('img')];
+      await Promise.all(imgs.map((img) => {
+        if (img.complete && img.naturalWidth > 0) return img.decode ? img.decode().catch(() => {}) : Promise.resolve();
+        return new Promise((res) => {
+          const done = () => res();
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+          setTimeout(done, 2500);
+        });
+      }));
       return await window.withFlatTilt(() => window.html2canvas(el, { scale, useCORS: true, backgroundColor: '#ffffff', logging: false }));
     } finally {
       hadSel.forEach((x) => x.classList.add('el-selected'));
@@ -1325,18 +1336,33 @@
       const prevHref = $('#cardThemeLink').href;
       try {
         const zip = new window.JSZip();
+        const usedSlugs = new Set();
         const stage = document.createElement('div');
         stage.style.cssText = 'position:fixed;left:-9999px;top:0;display:flex;gap:12px';
         document.body.appendChild(stage);
         for (const r of cards) {
           const st = rowToState(r);
           applyTheme(st.theme);
+          const themeLink = $('#cardThemeLink');
+          if (themeLink) {
+            await new Promise((res) => {
+              let settled = false;
+              const done = () => { if (!settled) { settled = true; res(); } };
+              themeLink.addEventListener('load', done, { once: true });
+              themeLink.addEventListener('error', done, { once: true });
+              setTimeout(done, 600);
+            });
+          }
           stage.innerHTML = `<div class="id-card" id="zf"></div><div class="id-card card-back" id="zb"></div>`;
           window.mountCard(stage.querySelector('#zf'), stage.querySelector('#zb'), stateToCardData(st));
           await new Promise((res) => setTimeout(res, 70));
           const cf = await exportElementCanvas(stage.querySelector('#zf'), { src: st.avatar, zoom: st.avatarZoom, posX: st.avatarPosX, posY: st.avatarPosY }, 3);
           const cb = await exportElementCanvas(stage.querySelector('#zb'), null, 3);
-          const slug = slugify(st.fullName || r.id);
+          const baseSlug = slugify(st.fullName || r.id || 'card');
+          let slug = baseSlug;
+          let n = 2;
+          while (usedSlugs.has(slug)) { slug = `${baseSlug}-${n++}`; }
+          usedSlugs.add(slug);
           zip.file(`${slug}-front.png`, await new Promise((res) => cf.toBlob(res, 'image/png')));
           zip.file(`${slug}-back.png`, await new Promise((res) => cb.toBlob(res, 'image/png')));
         }
@@ -1371,9 +1397,23 @@
         for (const raw of list) {
           const allowedThemes = ['gdg-on-campus', 'google', 'classic', 'minimal', 'terminal'];
           const rawCd = (raw.card_data && typeof raw.card_data === 'object') ? raw.card_data : {};
-          const safeCd = { ...rawCd };
-          if (typeof safeCd.orgLogo === 'string' && !/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(safeCd.orgLogo)) safeCd.orgLogo = null;
-          if (Array.isArray(safeCd.customColors)) safeCd.customColors = safeCd.customColors.map((c) => /^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : '#4285f4').slice(0, 4);
+          const safeCd = {};
+          const ALLOWED_CD_NUM = ['nameScale', 'roleScale', 'deptScale', 'orgLogoScale', 'orgLogoX', 'orgLogoY', 'qrScale', 'badgeScale'];
+          const ALLOWED_CD_BOOL = ['showQr', 'showDomains', 'showAvatar', 'hideRole', 'hideDept', 'showBarcode', 'showOrgLogo'];
+          ALLOWED_CD_NUM.forEach((k) => { if (rawCd[k] !== undefined && Number.isFinite(Number(rawCd[k]))) safeCd[k] = Number(rawCd[k]); });
+          ALLOWED_CD_BOOL.forEach((k) => { if (typeof rawCd[k] === 'boolean') safeCd[k] = rawCd[k]; });
+          if (typeof rawCd.cardId === 'string') safeCd.cardId = rawCd.cardId.slice(0, 60);
+          if (typeof rawCd.memberId === 'string') safeCd.memberId = rawCd.memberId.slice(0, 60);
+          if (typeof rawCd.orgLogo === 'string' && /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(rawCd.orgLogo)) safeCd.orgLogo = rawCd.orgLogo;
+          if (Array.isArray(rawCd.customColors)) safeCd.customColors = rawCd.customColors.map((c) => /^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : '#4285f4').slice(0, 4);
+          if (Array.isArray(rawCd.elementOffsets)) safeCd.elementOffsets = rawCd.elementOffsets.slice(0, 20);
+          else if (rawCd.elementOffsets && typeof rawCd.elementOffsets === 'object') safeCd.elementOffsets = rawCd.elementOffsets;
+          const rawProfileUrl = String(raw.profile_url || raw.profileUrl || 'https://gdgsru.pages.dev').trim().slice(0, 300);
+          let safeProfileUrl = 'https://gdgsru.pages.dev';
+          try {
+            const pu = new URL(rawProfileUrl);
+            if (pu.protocol === 'https:' || pu.protocol === 'http:') safeProfileUrl = pu.href;
+          } catch (_) {}
           const clean = {
             full_name: String(raw.full_name || raw.fullName || '').slice(0, 120),
             front_role: String(raw.front_role || raw.frontRole || '').slice(0, 120),
@@ -1392,7 +1432,7 @@
             linkedin: String(raw.linkedin || '').slice(0, 200),
             discord: String(raw.discord || '').slice(0, 120),
             email: String(raw.email || '').slice(0, 200),
-            profile_url: String(raw.profile_url || raw.profileUrl || 'https://gdgsru.pages.dev').slice(0, 300),
+            profile_url: safeProfileUrl,
             avatar_zoom: Math.max(50, Math.min(300, Number(raw.avatar_zoom || raw.avatarZoom || 100) || 100)),
             avatar_pos_x: Math.max(0, Math.min(100, Number(raw.avatar_pos_x ?? raw.avatarPosX ?? 50))),
             avatar_pos_y: Math.max(0, Math.min(100, Number(raw.avatar_pos_y ?? raw.avatarPosY ?? 32))),

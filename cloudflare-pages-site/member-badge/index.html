@@ -1203,27 +1203,7 @@
     "a3ff75b23580e9f91bfbc0a1eb40d803fc0eda22f1a928f9dac1c2f9ffce23c7",
     "79fbc426fc2792146c620ea2f916e1a1cd7e6aa2af398c5ca327d8179f1adec4"
   ]);
-  // Load active passcodes dynamically from Supabase database (public_site_settings or site_settings)
-  const initDbPasscodes = async () => {
-    if (window.supabase && window.SUPABASE_URL && window.SUPABASE_ANON_KEY) {
-      try {
-        const sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
-        const res = await sb.from("public_site_settings").select("value").eq("key", "member_badge_passcodes").maybeSingle();
-        if (res?.data?.value && Array.isArray(res.data.value)) {
-          res.data.value.forEach(item => {
-            if (item && item.code && item.active !== false) {
-              PASSCODE_HASHES.add(sha256(item.code.trim().toUpperCase()));
-            }
-          });
-        }
-      } catch (_) {}
-    }
-  };
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initDbPasscodes, { once: true });
-  } else {
-    initDbPasscodes();
-  }
+  // Load active passcodes dynamically via RPC/localStorage only (public_site_settings blocks private passcode key)
 
   // Load any locally managed passcodes (synced from Mission Control)
   ['gdg_member_passcodes', 'gdg-custom-passcodes'].forEach(storageKey => {
@@ -1394,8 +1374,11 @@
     setText('track-chip', track);
     all('qr').forEach(e => e.innerHTML = qr(roll + name));
     all('av').forEach(e => {
-      if (state.photo) {
-        e.innerHTML = `<img src="${state.photo}" alt="">`;
+      if (state.photo && /^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(state.photo)) {
+        const img = document.createElement('img');
+        img.src = state.photo;
+        img.alt = '';
+        e.replaceChildren(img);
         e.style.fontSize = '';
       } else {
         e.textContent = state.avatar;
@@ -1417,10 +1400,12 @@
   });
   $('photo').onchange = e => {
     const f = e.target.files[0];
-    if (!f) return;
+    if (!f || !/^image\/(png|jpeg|webp|gif)$/i.test(f.type || '')) return;
     const r = new FileReader();
     r.onload = () => {
-      state.photo = r.result;
+      const res = String(r.result || '');
+      if (!/^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(res)) return;
+      state.photo = res;
       document.querySelectorAll('#avatars button').forEach(x => x.classList.remove('on'));
       render();
     };

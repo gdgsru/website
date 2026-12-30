@@ -113,7 +113,7 @@
 <div class="tm-face tm-face-back" aria-hidden="true" inert><div class="tm-back-top"><span class="tm-back-index">${esc(code)}</span><span class="tm-back-mark" aria-hidden="true">✳</span></div><div class="tm-back-identity"><span class="tm-back-dept">${esc(m.department || 'Community')}</span><h3>${esc(m.name)}</h3><p class="tm-role">${esc(m.role)}</p>${m.subtitle ? `<p class="tm-sub">${esc(m.subtitle)}</p>` : ''}${m.bio ? `<p class="tm-bio">${esc(m.bio)}</p>` : ''}</div>${social ? `<div class="tm-back-social"><span class="tm-back-social-label">CONNECT</span>${social}</div>` : ''}<button class="tm-return" type="button" data-card-return aria-label="Return to ${esc(m.name)}'s profile">Back to profile <span aria-hidden="true">↗</span></button></div></div></article>`;
   }
 
-  const sectionId = (d) => d.kind === 'leadership' ? 'leadership' : d.kind === 'advisory' ? 'advisory' : 'dept-' + (d.slug || slug(d.name));
+  const sectionId = (d) => d.kind === 'leadership' ? 'leadership' : d.kind === 'advisory' ? 'advisory' : 'dept-' + slug(d.slug || d.name);
 
   function sectionHTML(d, members) {
     const id = sectionId(d), n = members.length;

@@ -1028,22 +1028,28 @@
         const sbClient = window.GDGBrandPortal.getClient();
         const { error: upErr } = await sbClient.storage.from('brand-portal-assets').upload(storagePath, blob, { upsert: false, contentType: 'image/' + fmt });
         if (upErr) throw upErr;
-        const mUrl = await window.GDGBrandPortal.signUrl('manifests/brand-assets.json');
-        const mRes = await fetch(mUrl, { cache: 'no-store' });
-        if (!mRes.ok) throw new Error(`Could not load current brand manifest (HTTP ${mRes.status}). Aborting to protect existing library.`);
-        const manifest = await mRes.json();
-        const items = [...(manifest.items || []), {
-          id: `ed-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          category: cat, storagePath, path: rel, fileName, ext, bytes: blob.size,
-          color: null, variant: null, role: null, size: `${S.w}x${S.h}`, scale: null, w: S.w, h: S.h,
-          kind: 'image', label: labelVal, tags, uploaded_at: new Date().toISOString()
-        }];
-        const catMap = new Map((manifest.categories || []).map((x) => [x.id, { ...x, count: 0 }]));
-        if (!catMap.has(cat)) catMap.set(cat, { id: cat, title: cats.find(([id]) => id === cat)?.[1] || cat, blurb: '', count: 0 });
-        items.forEach((it) => { if (catMap.has(it.category)) catMap.get(it.category).count++; });
-        const nextManifest = new Blob([JSON.stringify({ categories: [...catMap.values()].filter((x) => x.count > 0), items }, null, 2)], { type: 'application/json' });
-        const { error: mErr } = await sbClient.storage.from('brand-portal-assets').upload('manifests/brand-assets.json', nextManifest, { upsert: true, contentType: 'application/json' });
-        if (mErr) throw mErr;
+        try {
+          const mUrl = await window.GDGBrandPortal.signUrl('manifests/brand-assets.json');
+          if (!mUrl) throw new Error('Could not sign brand manifest URL. Aborting to protect existing library.');
+          const mRes = await fetch(mUrl, { cache: 'no-store' });
+          if (!mRes.ok) throw new Error(`Could not load current brand manifest (HTTP ${mRes.status}). Aborting to protect existing library.`);
+          const manifest = await mRes.json();
+          const items = [...(manifest.items || []), {
+            id: `ed-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            category: cat, storagePath, path: rel, fileName, ext, bytes: blob.size,
+            color: null, variant: null, role: null, size: `${S.w}x${S.h}`, scale: null, w: S.w, h: S.h,
+            kind: 'image', label: labelVal, tags, uploaded_at: new Date().toISOString()
+          }];
+          const catMap = new Map((manifest.categories || []).map((x) => [x.id, { ...x, count: 0 }]));
+          if (!catMap.has(cat)) catMap.set(cat, { id: cat, title: cats.find(([id]) => id === cat)?.[1] || cat, blurb: '', count: 0 });
+          items.forEach((it) => { if (catMap.has(it.category)) catMap.get(it.category).count++; });
+          const nextManifest = new Blob([JSON.stringify({ categories: [...catMap.values()].filter((x) => x.count > 0), items }, null, 2)], { type: 'application/json' });
+          const { error: mErr } = await sbClient.storage.from('brand-portal-assets').upload('manifests/brand-assets.json', nextManifest, { upsert: true, contentType: 'application/json' });
+          if (mErr) throw mErr;
+        } catch (manifestErr) {
+          await sbClient.storage.from('brand-portal-assets').remove([storagePath]).catch(() => {});
+          throw manifestErr;
+        }
         await window.GDGBrandPortal.logAction?.('publish_editor', storagePath);
         GDG.toast('Published to Private Brand Library!');
         root.close();

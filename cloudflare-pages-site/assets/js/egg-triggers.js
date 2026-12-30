@@ -391,6 +391,7 @@
   const KONAMI_KEYS = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
   let keySeq = [];
   window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
     const key = e.key.toLowerCase();
     if (key === KONAMI_KEYS[keySeq.length]) {
@@ -502,6 +503,7 @@
   document.addEventListener('pointercancel', cancelHeroHold, { passive: true });
 
   window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
     if (e.key === 'g' || e.key === 'G') triggerEgg2();
   });
@@ -642,6 +644,7 @@
   });
 
   window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
     if (e.key === '`' || e.key === '~') openHackerTerminal();
   });
@@ -688,11 +691,12 @@
     const msgEl = overlay.querySelector('#runner-msg');
     const closeBtn = overlay.querySelector('#runner-close');
 
-    let running = true, score = 0;
+    let running = true, gameOver = false, score = 0, resetTimer = 0;
     let py = 150, vy = 0, gravity = 0.65;
     let obstacles = [{ x: 420, w: 18, h: 28 }];
 
     function jump() {
+      if (!running || gameOver) return;
       if (py >= 148) {
         vy = -11;
         playSynthTone(587.33, 0.1);
@@ -700,12 +704,13 @@
       }
     }
 
+    const onKeyDown = (e) => {
+      if (e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); jump(); }
+    };
     overlay.addEventListener('pointerdown', (e) => {
       if (e.target !== closeBtn) jump();
     });
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'Space') { e.preventDefault(); jump(); }
-    });
+    window.addEventListener('keydown', onKeyDown);
 
     let animId = 0;
     function loop() {
@@ -729,23 +734,27 @@
       ctx.fillRect(56, py + 5, 4, 4);
 
       obstacles.forEach((ob) => {
-        ob.x -= 4.2;
+        if (!gameOver) ob.x -= 4.2;
         ctx.fillStyle = '#ea4335';
         ctx.fillRect(ob.x, 178 - ob.h, ob.w, ob.h);
 
-        if (ob.x < 66 && ob.x + ob.w > 40 && py + 26 > 178 - ob.h) {
+        if (!gameOver && ob.x < 66 && ob.x + ob.w > 40 && py + 26 > 178 - ob.h) {
+          gameOver = true;
           msgEl.textContent = `GAME OVER · SCORE: ${score}`;
           msgEl.style.display = 'block';
           playSynthTone(180, 0.3);
-          setTimeout(() => {
+          resetTimer = setTimeout(() => {
+            if (!running) return;
             obstacles = [{ x: 420, w: 18, h: 28 }];
             score = 0;
             scoreEl.textContent = '0';
+            msgEl.style.display = 'none';
+            gameOver = false;
           }, 1400);
         }
       });
 
-      if (obstacles[0].x < -30) {
+      if (!gameOver && obstacles[0].x < -30) {
         obstacles.shift();
         obstacles.push({ x: 400 + Math.random() * 120, w: 18, h: 24 + Math.random() * 14 });
         score += 10;
@@ -758,7 +767,9 @@
 
     function closeGame() {
       running = false;
+      clearTimeout(resetTimer);
       cancelAnimationFrame(animId);
+      window.removeEventListener('keydown', onKeyDown);
       overlay.remove();
       runnerActive = false;
     }
@@ -827,6 +838,7 @@
   });
 
   window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
     if (e.key === 'r' || e.key === 'R') triggerEgg7();
   });

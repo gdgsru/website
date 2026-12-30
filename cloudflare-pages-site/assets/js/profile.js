@@ -22,6 +22,12 @@
     if (el) el.textContent = value == null ? "" : String(value);
   }
 
+  function safePhotoUrl(raw) {
+    const str = String(raw || "").trim();
+    if (!str) return "";
+    if (/^\/(?!\/)/.test(str)) return str;
+    return safeHttpUrl(str);
+  }
   function safeHttpUrl(raw) {
     try {
       const u = new URL(String(raw || "").trim());
@@ -339,12 +345,13 @@
 
     // Avatar Image
     const avatarEl = $("#pf-avatar");
+    const safePhoto = safePhotoUrl(p.photo);
     if (avatarEl) {
       avatarEl.onerror = () => {
         avatarEl.onerror = null;
         avatarEl.src = avatarSrc(p.avatar || "avatar-03");
       };
-      avatarEl.src = p.photo || (p.handle === "narayan" ? "/assets/images/narayan-portrait.png" : avatarSrc(p.avatar || "avatar-03"));
+      avatarEl.src = safePhoto || (p.handle === "narayan" ? "/assets/images/narayan-portrait.png" : avatarSrc(p.avatar || "avatar-03"));
     }
 
     // Skill pills in hero row (show up to 4, then +N if more)
@@ -400,7 +407,7 @@
     text("#pf-eb-roll", p.roll_display || p.roll || "2403••••01");
     text("#pf-eb-url", displayUrl(passUrl));
     const ebAvatar = $("#pf-eb-avatar");
-    if (ebAvatar) ebAvatar.src = p.photo || avatarSrc(p.avatar || "avatar-03");
+    if (ebAvatar) ebAvatar.src = safePhoto || avatarSrc(p.avatar || "avatar-03");
     drawBarcode(p.handle);
   }
 
@@ -410,32 +417,7 @@
     if (!list) return;
     list.replaceChildren();
 
-    const items = Array.isArray(workshops) && workshops.length > 0 ? workshops : [
-      {
-        title: "Building Web Apps with Firebase",
-        date: "2025-10-12",
-        date_display: "Oct 12, 2025",
-        location: "SR University",
-        icon: "firebase",
-        cred: "GDG-SRU-FB-2025-01"
-      },
-      {
-        title: "Intro to Machine Learning",
-        date: "2025-08-30",
-        date_display: "Aug 30, 2025",
-        location: "SR University",
-        icon: "python",
-        cred: "GDG-SRU-ML-2025-02"
-      },
-      {
-        title: "Git & GitHub Basics",
-        date: "2025-07-20",
-        date_display: "Jul 20, 2025",
-        location: "SR University",
-        icon: "github",
-        cred: "GDG-SRU-GIT-2025-03"
-      }
-    ];
+    const items = Array.isArray(workshops) ? workshops : [];
 
     if (!items.length) {
       if (empty) empty.hidden = false;
@@ -784,8 +766,8 @@
     const searchBtn = $("#pf-search");
     if (searchBtn) {
       searchBtn.addEventListener("click", () => {
-        if (typeof window.openPalette === "function") {
-          window.openPalette();
+        if (typeof window.gdgCommandPalette?.open === "function") {
+          window.gdgCommandPalette.open();
         } else {
           location.href = "/members/";
         }

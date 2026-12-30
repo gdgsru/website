@@ -520,11 +520,28 @@
     });
     function applyProject(st) {
         saved = st.saved || {}; dept = D[st.dept] ? st.dept : 'executive';
-        if (st.cls && st.cls.includes('poster')) poster.className = st.cls;
-        Object.entries(st.g || {}).forEach(([k, v]) => { const el = document.querySelector(`[data-g="${k}"]`); if (el) setText(el, v); });
+        const ALLOWED_POSTER_CLS = new Set(['poster', 'dark', 'off-grid', 'off-corner', 'off-badge', 'off-deco', 'off-dots', 'off-wave', 'off-date', 'off-footer', 'off-title', 'off-logo', 'exporting']);
+        if (typeof st.cls === 'string') {
+            const safeTokens = st.cls.split(/\s+/).filter((t) => ALLOWED_POSTER_CLS.has(t));
+            poster.className = ['poster', ...safeTokens.filter((t) => t !== 'poster')].join(' ');
+        }
+        Object.entries(st.g || {}).forEach(([k, v]) => {
+            if (!/^[a-z0-9_-]{1,40}$/i.test(k)) return;
+            const el = document.querySelector(`[data-g="${k}"]`);
+            if (el) setText(el, v);
+        });
         setLogo(safeImgData(st.logo));
         SZ.forEach((z, i) => { $('sz' + i).value = z[5]; szSet(i, z[5], true); });
-        Object.entries(st.dv === DV ? (st.vars || {}) : {}).forEach(([k, v]) => { const i = SZ.findIndex(z => z[1] == k); if (i >= 0) { const n = parseFloat(v); $('sz' + i).value = n; szSet(i, n, true); } });
+        Object.entries(st.dv === DV ? (st.vars || {}) : {}).forEach(([k, v]) => {
+            const i = SZ.findIndex(z => z[1] == k);
+            if (i >= 0) {
+                const n = parseFloat(v);
+                if (!Number.isFinite(n)) return;
+                const clamped = Math.max(Number(SZ[i][2]), Math.min(Number(SZ[i][3]), n));
+                $('sz' + i).value = clamped;
+                szSet(i, clamped, true);
+            }
+        });
         syncToggles(); $('dept').value = dept; team = []; load(dept, true);
     }
     function undo() {
@@ -985,7 +1002,20 @@
         const ZipLib = window.JSZip || window.zip;
         for (const f of files) {
             if (/\.zip$/i.test(f.name) && ZipLib) {
-                try { const z = await ZipLib.loadAsync(f); for (const k of Object.keys(z.files)) { if (z.files[k].dir || !/\.json$/i.test(k)) continue; await add(k.replace(/^.*\//, '').replace(/-[a-z0-9]+\.gdgposter\.json$|\.gdgposter\.json$|\.json$/i, ''), await z.files[k].async('string')); } } catch (x) { bad++; }
+                try {
+                    const z = await ZipLib.loadAsync(f);
+                    const keys = Object.keys(z.files).slice(0, 100);
+                    let totalBytes = 0;
+                    const MAX_ZIP_BYTES = 25 * 1024 * 1024;
+                    for (const k of keys) {
+                        const entry = z.files[k];
+                        if (!entry || entry.dir || !/\.json$/i.test(k) || k.includes('..')) continue;
+                        const data = await entry.async('string');
+                        totalBytes += data.length;
+                        if (totalBytes > MAX_ZIP_BYTES) { bad++; break; }
+                        await add(k.replace(/^.*\//, '').replace(/-[a-z0-9]+\.gdgposter\.json$|\.gdgposter\.json$|\.json$/i, ''), data);
+                    }
+                } catch (x) { bad++; }
             } else await add(f.name.replace(/\.gdgposter\.json$|\.json$/i, ''), await f.text());
         }
         await refreshList(); psStatus('Restored ' + ok + ' poster' + (ok === 1 ? '' : 's') + (bad ? ' (' + bad + ' file' + (bad === 1 ? '' : 's') + ' skipped)' : ''), !ok && bad > 0);

@@ -64,7 +64,7 @@
       if (!iw || !ih) { iw = ih = 1024; }          // SVG without a fixed size
       const k = Math.min(1, maxSide / Math.max(iw, ih));
       const c = hqScale(img, iw * k, ih * k);
-      const keepAlpha = (opts && opts.alpha) || /png|webp|gif|svg/.test(file.type);
+      const keepAlpha = (opts && typeof opts.alpha === 'boolean') ? opts.alpha : /png|webp|gif|svg/.test(file.type);
       return { dataUrl: keepAlpha ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.92), w: c.width, h: c.height, origW: iw, origH: ih };
     } finally { URL.revokeObjectURL(url); }
   }
