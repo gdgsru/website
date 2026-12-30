@@ -1230,12 +1230,128 @@
       renderEmpty();
     }
   }
+  async function updateHomeBento(client) {
+    const bento = $('#playground.sru-bento');
+    if (!bento || !client) return;
+    const safeImg = (v) => {
+      const s = String(v || '').trim();
+      if (!s) return '';
+      if (/^\/(?!\/)/.test(s)) return s;
+      return safeUrl(s);
+    };
+    const [evRes, tmRes, lbRes, prRes, rsRes] = await Promise.allSettled([
+      fetchEvents(client),
+      fetchCached('bento-team', () => client.from('public_team_list').select('name,role,photo_url,sort_order').order('sort_order').limit(24)),
+      fetchCached('bento-lb', () => client.from('public_main_leaderboard').select('student_name,points,rank').order('rank').limit(3)),
+      fetchProjects(client),
+      fetchResources(client)
+    ]);
+
+    // 1. Event tile (soonest upcoming, else latest past recap)
+    const evRows = (evRes.status === 'fulfilled' && Array.isArray(evRes.value?.data)) ? evRes.value.data : [];
+    if (evRows.length) {
+      const now = Date.now();
+      const upcoming = evRows.filter((e) => e.start_at && new Date(e.start_at).getTime() >= now - 3600000)
+        .sort((a, b) => new Date(a.start_at) - new Date(b.start_at));
+      const past = [...evRows].sort((a, b) => new Date(b.start_at || 0) - new Date(a.start_at || 0));
+      const ev = upcoming[0] || past[0];
+      if (ev) {
+        const isNext = !!upcoming[0];
+        const badgeEl = $('#bento-event .sru-badge');
+        if (badgeEl) {
+          badgeEl.textContent = isNext ? 'NEXT UP' : 'LATEST RECAP';
+          badgeEl.classList.toggle('is-next', isNext);
+          badgeEl.classList.toggle('is-recap', !isNext);
+        }
+        const dateStr = ev.start_at ? (() => {
+          const d = new Date(ev.start_at);
+          return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(d);
+        })() : '';
+        const modeStr = ev.event_mode === 'virtual' ? 'Online' : ev.event_mode === 'hybrid' ? 'Hybrid' : 'In person';
+        const metaParts = [dateStr, modeStr, ev.venue || 'SR University'].filter(Boolean);
+        const metaEl = $('#bento-event-meta');
+        if (metaEl) metaEl.textContent = metaParts.join(' · ');
+        const titleEl = $('#bento-event-title');
+        if (titleEl) titleEl.textContent = ev.title || 'Chapter Session';
+        const descEl = $('#bento-event-desc');
+        if (descEl) {
+          const rawDesc = ev.recap_summary || ev.description || (isNext ? 'Reserve your seat and grab your QR check-in pass.' : 'Read the recap, slides, and takeaways from this session.');
+          descEl.textContent = String(rawDesc).replace(/\s+/g, ' ').trim().slice(0, 150);
+        }
+        const ctaEl = $('#bento-event-cta');
+        if (ctaEl) {
+          const slugHref = ev.slug ? `/event.html?slug=${encodeURIComponent(ev.slug)}` : '/events/';
+          ctaEl.href = slugHref;
+          ctaEl.textContent = isNext ? 'View & RSVP →' : 'View recap →';
+        }
+      }
+    }
+
+    // 2. Campus caption team count pill
+    const teamRows = (tmRes.status === 'fulfilled' && Array.isArray(tmRes.value?.data)) ? tmRes.value.data : [];
+    const teamPill = $('#bento-team-pill');
+    if (teamPill && teamRows.length) {
+      teamPill.textContent = `${teamRows.length} organizers →`;
+    }
+
+    // 3. People tile: Top 3 Leaderboard if active, else Core Team avatar stack
+    const lbRows = (lbRes.status === 'fulfilled' && Array.isArray(lbRes.value?.data)) ? lbRes.value.data : [];
+    const pTile = $('#bento-people');
+    const pBody = $('#bento-people-body');
+    if (pTile && pBody) {
+      const lbl = pTile.querySelector('.sru-label');
+      const lnk = pTile.querySelector('.sru-mini-link');
+      if (lbRows.length) {
+        if (lbl) lbl.textContent = 'LEADERBOARD';
+        if (lnk) { lnk.href = '/leaderboard/'; lnk.textContent = 'Full board →'; }
+        pBody.innerHTML = `<ol class="sru-lb-list">${lbRows.slice(0, 3).map((r, i) => `<li><span class="sru-lb-rank">0${i + 1}</span><span class="sru-lb-name">${esc(r.student_name || 'Member')}</span><span class="sru-lb-pts">${Number(r.points) || 0} pts</span></li>`).join('')}</ol>`;
+      } else if (teamRows.length) {
+        if (lbl) lbl.textContent = 'CORE TEAM';
+        if (lnk) { lnk.href = '/team/'; lnk.textContent = `All ${teamRows.length} →`; }
+        const shown = teamRows.slice(0, 5);
+        const extra = Math.max(0, teamRows.length - shown.length);
+        const avatars = shown.map((m) => {
+          const src = safeImg(m.photo_url);
+          const ini = String(m.name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
+          return src
+            ? `<img class="sru-av" src="${esc(src)}" alt="${esc(m.name || '')}" loading="lazy" decoding="async">`
+            : `<span class="sru-av" aria-hidden="true">${esc(ini)}</span>`;
+        }).join('') + (extra ? `<span class="sru-av sru-av-more">+${extra}</span>` : '');
+        pBody.innerHTML = `<div class="sru-avatar-stack">${avatars}</div><h3 class="sru-sub-title">${teamRows.length} student organizers</h3><p class="sru-tile-desc">Engineering, design, outreach &amp; research leads at SRU.</p>`;
+      }
+    }
+
+    // 4. Work tile: Featured Project if any, else latest Student Resource/Perk
+    const prRows = (prRes.status === 'fulfilled' && Array.isArray(prRes.value?.data)) ? prRes.value.data : [];
+    const rsRows = (rsRes.status === 'fulfilled' && Array.isArray(rsRes.value?.data)) ? rsRes.value.data : [];
+    const wTile = $('#bento-work');
+    const wBody = $('#bento-work-body');
+    if (wTile && wBody) {
+      const lbl = wTile.querySelector('.sru-label');
+      const lnk = wTile.querySelector('.sru-mini-link');
+      if (prRows.length) {
+        const pr = prRows[0];
+        if (lbl) lbl.textContent = 'FEATURED BUILD';
+        if (lnk) { lnk.href = '/projects/'; lnk.textContent = 'All projects →'; }
+        const stack = Array.isArray(pr.tech_stack) ? pr.tech_stack.slice(0, 3) : [];
+        const href = safeUrl(pr.demo_url) || safeUrl(pr.repo_url) || '/projects/';
+        wBody.innerHTML = `<h3 class="sru-sub-title">${esc(pr.title || 'Student Project')}</h3><p class="sru-tile-desc">${esc(String(pr.summary || pr.description || '').slice(0, 100))}</p>${stack.length ? `<div class="sru-tags">${stack.map((t) => `<span class="sru-tag">${esc(t)}</span>`).join('')}</div>` : ''}<a class="sru-mini-link" href="${esc(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : ''}>Open project →</a>`;
+      } else if (rsRows.length) {
+        const rs = rsRows[0];
+        if (lbl) lbl.textContent = 'STUDENT PERKS';
+        if (lnk) { lnk.href = '/resources/'; lnk.textContent = `All ${rsRows.length} →`; }
+        const href = safeUrl(rs.destination_url) || '/resources/';
+        wBody.innerHTML = `<h3 class="sru-sub-title">${esc(rs.title || 'Developer Resource')}</h3><p class="sru-tile-desc">${esc(String(rs.description || 'Curated tools and learning guides for SRU students.').slice(0, 105))}</p><a class="sru-mini-link" href="${esc(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : ''}>Open resource →</a>`;
+      }
+    }
+  }
   function updateHome(client) {
     rewriteNavigation();
     if ((isMultiPage() ? currentRouteKey() === 'leaderboard' : location.hash === '#leaderboard')) { renderLeaderboard(client); return; }
     if (isHomeRoute()) {
       updateNextSession(client);
       updateHomeBlogs(client);
+      updateHomeBento(client);
     }
   }
   function installHomepageRefresh(client) {
@@ -1245,6 +1361,7 @@
       if (!document.hidden && isHomeRoute()) {
         updateNextSession(client);
         updateHomeBlogs(client);
+        updateHomeBento(client);
       }
     };
     // The homepage may already be open when an admin publishes an event in another tab.
