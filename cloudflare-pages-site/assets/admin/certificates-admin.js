@@ -7,6 +7,14 @@
   'use strict';
   const G = window.GDGCert || {};
   const esc = G.esc || ((s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
+  const safeImgUrl = (v) => {
+    if (window.MC?.safeUrl) return window.MC.safeUrl(v, { allowData: true });
+    const str = String(v || '').trim();
+    if (!str) return '';
+    if (/^\/(?!\/)/.test(str)) return str;
+    if (/^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(str)) return str;
+    try { const u = new URL(str); return ['http:', 'https:'].includes(u.protocol) ? u.href : ''; } catch { return ''; }
+  };
   let c; // context from mission-control.js: { sb, $, $$, setWorkspace, adminMessage, authErrorText, audit, msg, adminUser }
 
   /* ------------------------------------------------------------------ names CSV */
@@ -2016,9 +2024,10 @@ Keep building and learning!
       const x = currentGdgLogo.x || 0;
       const y = currentGdgLogo.y || 0;
 
+      const safeGdgLogo = hasCustom ? safeImgUrl(currentGdgLogo.dataUrl || currentGdgLogo.path) : '';
       if (customImg && defSvg) {
-        if (hasCustom) {
-          customImg.src = currentGdgLogo.dataUrl || currentGdgLogo.path;
+        if (safeGdgLogo) {
+          customImg.src = safeGdgLogo;
           customImg.style.display = 'block';
           customImg.style.height = `${size}px`;
           customImg.style.maxHeight = `${size}px`;
@@ -2239,6 +2248,7 @@ Keep building and learning!
       inputList.innerHTML = ''; cluster.innerHTML = '';
 
       partners.forEach((p) => {
+        const pLogo = safeImgUrl(p.logo);
         const card = document.createElement('div');
         card.className = 'mc-item-card';
         card.innerHTML = `
@@ -2248,10 +2258,10 @@ Keep building and learning!
           </div>
           <div class="mc-item-row">
             <label class="mc-upload-btn" style="flex:1">
-              ${p.logo ? 'Change Logo' : 'Upload Logo'}
+              ${pLogo ? 'Change Logo' : 'Upload Logo'}
               <input type="file" data-p-file="${esc(p.id)}" accept="image/*">
             </label>
-            ${p.logo ? `<img src="${esc(p.logo)}" alt="" style="height:24px;max-width:60px;object-fit:contain">` : '<small class="muted" style="font-size:10px">No logo</small>'}
+            ${pLogo ? `<img src="${esc(pLogo)}" alt="" style="height:24px;max-width:60px;object-fit:contain">` : '<small class="muted" style="font-size:10px">No logo</small>'}
           </div>
           <div class="mc-item-row" style="font-size:11px;color:var(--ink-2)">
             <span style="width:40px">Size</span>
@@ -2266,14 +2276,14 @@ Keep building and learning!
           </div>`;
         inputList.appendChild(card);
 
-        if (p.name || p.logo) {
+        if (p.name || pLogo) {
           const badge = document.createElement('div');
           badge.className = 'partner-item';
           badge.dataset.partnerId = p.id;
           badge.style.setProperty('--partner-scale', String((Number(p.scale) || 100) / 100));
           badge.style.setProperty('--partner-x', `${Number(p.x) || 0}px`);
           badge.style.setProperty('--partner-y', `${Number(p.y) || 0}px`);
-          badge.innerHTML = `${p.logo ? `<img src="${esc(p.logo)}" alt="">` : ''}<span class="partner-title-badge">${esc(p.name)}</span>`;
+          badge.innerHTML = `${pLogo ? `<img src="${esc(pLogo)}" alt="">` : ''}<span class="partner-title-badge">${esc(p.name)}</span>`;
           cluster.appendChild(badge);
         }
       });
@@ -2439,9 +2449,10 @@ Keep building and learning!
         blk.style.setProperty('--sig-role-scale', (s.roleSize || 100) / 100);
         blk.style.setProperty('--sig-x', (s.x || 0) + 'px');
         blk.style.setProperty('--sig-y', (s.y || 0) + 'px');
+        const sigImg = safeImgUrl(s.img);
         blk.innerHTML = `
           <div class="sig-img-container">
-            ${s.img ? `<img class="sig-img" src="${esc(s.img)}" alt="" crossorigin="anonymous">` : `<div class="sig-fallback">${esc(s.name)}</div>`}
+            ${sigImg ? `<img class="sig-img" src="${esc(sigImg)}" alt="" crossorigin="anonymous">` : `<div class="sig-fallback">${esc(s.name)}</div>`}
           </div>
           <div class="sig-line"></div>
           <div class="sig-name" contenteditable="true" spellcheck="false">${esc(s.name)}</div>
@@ -2471,10 +2482,10 @@ Keep building and learning!
           const t = signatories.find((x) => x.id === inp.dataset.sFile);
           if (!t) return;
 
-          adminMessage('Optimizing signature (removing paper background)...', true);
+          const prevImg = t.img;
+          const prevPath = t.path;
+          adminMessage('Optimizing & uploading signature privately...', true);
           const { blob, dataUrl } = await processSignatureFile(f);
-          t.img = dataUrl;
-          renderSignatories();
 
           try {
             const evId = $('#mc-event-select') ? $('#mc-event-select').value : 'common';
@@ -2482,25 +2493,33 @@ Keep building and learning!
             // Private 'certificate-logos' storage (H-18): claim-certificate v14 signs
             // 'certificate-logos:' refs into 1-hour URLs; applyEventToStudio() signs for studio preview.
             const targetBucket = 'certificate-logos';
+            let uploaded = false;
             if (window.MC?.uploadStorage) {
               const up = await window.MC.uploadStorage(targetBucket, path, blob || f, { isPublic: false, contentType: 'image/png' });
               if (up?.path) {
                 t.path = `certificate-logos:${up.path}`;
                 t.img = dataUrl;
+                uploaded = true;
                 renderSignatories();
               }
             } else if (sb?.storage) {
               const up = await sb.storage.from(targetBucket).upload(path, blob || f, { upsert: true, contentType: 'image/png' });
+              if (up?.error) throw up.error;
               if (up?.data?.path) {
                 t.path = `certificate-logos:${up.data.path}`;
                 t.img = dataUrl;
+                uploaded = true;
                 renderSignatories();
               }
             }
+            if (!uploaded) throw new Error('Storage upload did not return a file path.');
             adminMessage('Signature uploaded privately and optimized.', true);
           } catch (err) {
-            console.warn('Signature storage background upload notice:', err);
-            adminMessage('Signature optimized.', true);
+            console.error('Signature private upload failed:', err);
+            t.img = prevImg;
+            t.path = prevPath;
+            renderSignatories();
+            adminMessage('Signature upload failed — not saved. ' + (c?.authErrorText ? c.authErrorText(err) : (err?.message || 'Check storage permissions.')), false);
           }
         };
       });

@@ -451,6 +451,13 @@
     const DOC_ID = 'letterhead';
     const $id = (x) => document.getElementById(x);
     const IMGS = {};
+    const RASTER_DATA_IMG_RE = /^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+    const ALLOWED_IMG_IDS = new Set(['headLogo', 'wmImg']);
+    const clampNum = (v, min, max, def) => {
+        const n = Number(v);
+        return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def;
+    };
+    const isSafeRasterDataUrl = (v) => typeof v === 'string' && RASTER_DATA_IMG_RE.test(v);
     const DEFAULT_XFER = {
         head: { scale: 100, x: 0, y: 0 },
         wm: { scale: 100, x: 0, y: 0, opacity: 8 }
@@ -554,11 +561,12 @@
             const sx = Number(s.x) || 0;
             const sy = Number(s.y) || 0;
             const tf = `transform:translate(${sx}px, ${sy}px) scale(${sc});transform-origin:left bottom;`;
+            const safeImg = isSafeRasterDataUrl(s.img) ? s.img : '';
             return `
             <div class="sig-col" data-sig-managed="1">
                 <div class="sig-img-container">
-                    ${s.img
-                        ? `<img class="sig-img" style="display:block;${tf}" src="${escSig(s.img)}" alt="">`
+                    ${safeImg
+                        ? `<img class="sig-img" style="display:block;${tf}" src="${escSig(safeImg)}" alt="">`
                         : `<div class="sig-fallback" style="transform:translate(${sx}px, ${sy}px) scale(${sc}) rotate(-3deg);transform-origin:left bottom;" data-sig-managed="1" contenteditable="true" spellcheck="false" oninput="syncSigFromPaper(${i}, 'script', this.innerText)">${escSig(s.script)}</div>`}
                 </div>
                 <div class="sig-line"></div>
@@ -694,10 +702,39 @@
         saveT = setTimeout(async () => { try { await DocStore.put(collect()); setDocStatus('Saved on this device'); } catch (e) { setDocStatus('This browser blocks saving. Your work is not kept after closing.', true); } }, 600);
     }
     ['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && e.target.closest && (e.target.closest('.sidebar') || e.target.isContentEditable)) queueSave(); }, true));
-    function clean(html) {   // keep simple formatting only
-        const d = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
-        d.querySelectorAll('script,iframe,object,embed,style,link').forEach((n) => n.remove());
-        d.querySelectorAll('*').forEach((n) => [...n.attributes].forEach((a) => { if (/^on/i.test(a.name) || /javascript:/i.test(a.value)) n.removeAttribute(a.name); }));
+    function clean(html) {   // strict allowlist DOM sanitizer for saved contenteditable HTML
+        const ALLOWED_TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'BR', 'P', 'SPAN', 'DIV', 'SUB', 'SUP', 'UL', 'OL', 'LI', 'A', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD']);
+        const DROP_TAGS = new Set(['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'STYLE', 'LINK', 'SVG', 'MATH', 'FORM', 'INPUT', 'BUTTON', 'TEXTAREA', 'SELECT', 'TEMPLATE', 'META', 'BASE']);
+        const d = new DOMParser().parseFromString('<body>' + String(html || '') + '</body>', 'text/html');
+        const sanitizeNode = (node) => {
+            [...node.childNodes].forEach((child) => {
+                if (child.nodeType === 8) { child.remove(); return; } // comment
+                if (child.nodeType !== 1) return;
+                const tag = child.tagName.toUpperCase();
+                if (DROP_TAGS.has(tag)) { child.remove(); return; }
+                sanitizeNode(child);
+                if (!ALLOWED_TAGS.has(tag)) {
+                    while (child.firstChild) node.insertBefore(child.firstChild, child);
+                    child.remove();
+                    return;
+                }
+                [...child.attributes].forEach((a) => {
+                    const name = a.name.toLowerCase();
+                    if (name === 'class' && /^[a-z0-9 _-]+$/i.test(a.value)) return;
+                    if (tag === 'A' && name === 'href') {
+                        try {
+                            const u = new URL(a.value, location.origin);
+                            if (['http:', 'https:', 'mailto:'].includes(u.protocol)) return;
+                        } catch (_) {}
+                    }
+                    child.removeAttribute(a.name);
+                });
+                if (tag === 'A' && child.hasAttribute('href')) {
+                    child.setAttribute('rel', 'noopener noreferrer');
+                }
+            });
+        };
+        sanitizeNode(d.body);
         return d.body.innerHTML;
     }
     async function restore() {
@@ -714,23 +751,38 @@
                     if (typeof h === 'string' && el.innerHTML !== h) el.innerHTML = clean(h);
                 });
             }
-            Object.entries(rec.imgs || {}).forEach(([id, v]) => { if (v && typeof v.src === 'string' && /^data:image\//.test(v.src)) applyImg(id, v.src, v.fb); });
+            Object.entries(rec.imgs || {}).forEach(([id, v]) => {
+                if (!ALLOWED_IMG_IDS.has(id) || !v || !isSafeRasterDataUrl(v.src)) return;
+                const fb = id === 'headLogo' ? 'defLogo' : null;
+                applyImg(id, v.src, fb);
+            });
             if (rec.xfer && typeof rec.xfer === 'object') {
+                const rh = rec.xfer.head || {};
+                const rw = rec.xfer.wm || {};
                 XFER = {
-                    head: { ...DEFAULT_XFER.head, ...(rec.xfer.head || {}) },
-                    wm: { ...DEFAULT_XFER.wm, ...(rec.xfer.wm || {}) }
+                    head: {
+                        scale: clampNum(rh.scale, 40, 250, DEFAULT_XFER.head.scale),
+                        x: clampNum(rh.x, -160, 160, DEFAULT_XFER.head.x),
+                        y: clampNum(rh.y, -100, 100, DEFAULT_XFER.head.y)
+                    },
+                    wm: {
+                        scale: clampNum(rw.scale, 30, 250, DEFAULT_XFER.wm.scale),
+                        opacity: clampNum(rw.opacity, 0, 100, DEFAULT_XFER.wm.opacity),
+                        x: clampNum(rw.x, -200, 200, DEFAULT_XFER.wm.x),
+                        y: clampNum(rw.y, -200, 200, DEFAULT_XFER.wm.y)
+                    }
                 };
                 applyTransforms();
             }
             if (Array.isArray(rec.sigs)) {
-                SIGS = rec.sigs.map((s) => ({
+                SIGS = rec.sigs.slice(0, 6).map((s) => ({
                     name: String(s?.name || ''),
                     role: String(s?.role || ''),
                     script: String(s?.script || ''),
-                    img: (typeof s?.img === 'string' && /^data:image\//.test(s.img)) ? s.img : '',
-                    scale: Number.isFinite(Number(s?.scale)) ? Number(s.scale) : 100,
-                    x: Number.isFinite(Number(s?.x)) ? Number(s.x) : 0,
-                    y: Number.isFinite(Number(s?.y)) ? Number(s.y) : 0
+                    img: isSafeRasterDataUrl(s?.img) ? s.img : '',
+                    scale: clampNum(s?.scale, 40, 250, 100),
+                    x: clampNum(s?.x, -120, 120, 0),
+                    y: clampNum(s?.y, -80, 80, 0)
                 }));
                 renderSignatories();
             }

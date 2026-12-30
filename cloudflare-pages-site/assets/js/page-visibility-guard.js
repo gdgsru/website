@@ -11,9 +11,9 @@
     const key = window.SUPABASE_ANON_KEY;
     if (!url || !key) return;
     try {
-      const r = await fetch(`${url}/rest/v1/public_site_settings?select=value&key=eq.page_visibility&limit=1`, {
-        headers: { apikey: key, Authorization: `Bearer ${key}` }
-      });
+      const headers = { apikey: key };
+      if (/^eyJ/.test(key)) headers.Authorization = `Bearer ${key}`;
+      const r = await fetch(`${url}/rest/v1/public_site_settings?select=value&key=eq.page_visibility&limit=1`, { headers });
       if (!r.ok) return;
       const rows = await r.json();
       let raw = rows && rows[0] ? rows[0].value : null;

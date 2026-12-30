@@ -187,15 +187,9 @@ const esc = (e) =>
     let a = null;
     try {
       if (window.supabaseClient) a = window.supabaseClient;
-      else {
-        const e = localStorage.getItem("gdg_supabase_url"),
-          t = localStorage.getItem("gdg_supabase_anon_key");
-        e &&
-          t &&
-          window.supabase &&
-          "function" == typeof window.supabase.createClient &&
-          ((window.supabaseClient = window.supabase.createClient(e, t)),
-          (a = window.supabaseClient));
+      else if (window.SUPABASE_URL && window.SUPABASE_ANON_KEY && window.supabase && typeof window.supabase.createClient === "function") {
+        window.supabaseClient = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+        a = window.supabaseClient;
       }
     } catch (err) {
       console.warn("[App] Operation notice:", err);

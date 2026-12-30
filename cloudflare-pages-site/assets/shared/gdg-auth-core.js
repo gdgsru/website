@@ -63,14 +63,19 @@
       return { allowed: false, isOwner: false, permissions: {}, email: '', displayName: '', reason: 'UNAUTHENTICATED', can: () => false };
     }
     let chk = null;
+    let rpcMissing = false;
     try {
       const rpcRes = await client.rpc('verify_and_link_admin');
       if (!rpcRes.error && rpcRes.data && typeof rpcRes.data.allowed === 'boolean') {
         chk = rpcRes.data;
+      } else if (rpcRes.error) {
+        const errCode = rpcRes.error.code || '';
+        const errMsg = String(rpcRes.error.message || '');
+        rpcMissing = errCode === 'PGRST202' || errCode === '42883' || /Could not find the function|function .*verify_and_link_admin.* does not exist/i.test(errMsg);
       }
     } catch (_) {}
 
-    if (!chk && fallbackUser?.id) {
+    if (!chk && rpcMissing && fallbackUser?.id) {
       try {
         const { data, error } = await client
           .from('admin_users')
@@ -99,8 +104,10 @@
     const permissions = (chk.permissions && typeof chk.permissions === 'object') ? chk.permissions : {};
     const isOwner = chk.is_owner === true;
     const can = (perm) => {
-      if (!perm) return true;
+      if (perm === null) return true;
+      if (!perm) return false;
       if (isOwner) return true;
+      if (Array.isArray(perm)) return perm.some((k) => permissions[k] === true);
       return permissions[perm] === true;
     };
 
@@ -251,6 +258,7 @@
       .select('attendee_name,checked_in_at,status')
       .eq('event_id', eventId)
       .not('checked_in_at', 'is', null)
+      .neq('status', 'cancelled')
       .order('attendee_name', { ascending: true });
     if (!r.error && Array.isArray(r.data) && r.data.length) {
       return r.data.map((x) => String(x.attendee_name || '').trim()).filter(Boolean);

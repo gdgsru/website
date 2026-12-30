@@ -331,7 +331,8 @@
       wrap.style.aspectRatio = 'auto';
       wrap.appendChild(img);
       frame.remove();
-      return null;
+      // Return lightweight cached canvas handle so PDF / PNG / Clipboard / LinkedIn exports keep working
+      return { _cachedCanvas: canvas };
     } catch (err) {
       console.warn('Canvas render notice, falling back to visible frame:', err);
       wrap.textContent = '';

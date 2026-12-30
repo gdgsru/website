@@ -1260,44 +1260,56 @@
       };
 
       const btn = form.querySelector('button[type="submit"]');
+      const urlFields = [
+        ['Photo URL', payload.photo],
+        ['GitHub URL', payload.github],
+        ['LinkedIn URL', payload.linkedin],
+        ['Portfolio URL', payload.portfolio],
+        ['Resume URL', payload.resume_url]
+      ];
+      for (const [label, rawUrl] of urlFields) {
+        if (rawUrl && !MC.safeUrl(rawUrl)) {
+          toast(`${label} must start with https://, http://, or /.`, false);
+          return;
+        }
+      }
       if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+
+      const isMissingRpc = (err) => {
+        const code = err?.code || '';
+        const text = String(err?.message || err || '');
+        return code === 'PGRST202' || code === '42883' || /Could not find the function|function .* does not exist/i.test(text);
+      };
 
       try {
         // 1. Save to Supabase site_settings under member_profile_overrides
-        let cur = {};
-        try {
-          const { data: stRow } = await getSb().from('site_settings').select('value').eq('key', 'member_profile_overrides').maybeSingle();
-          if (stRow && stRow.value && typeof stRow.value === 'object') {
-            cur = stRow.value;
-          }
-        } catch (_) {}
+        const { data: stRow, error: stErr } = await getSb().from('site_settings').select('value').eq('key', 'member_profile_overrides').maybeSingle();
+        if (stErr) throw stErr;
+        const cur = (stRow && stRow.value && typeof stRow.value === 'object') ? { ...stRow.value } : {};
         cur[handle] = payload;
-        await getSb().from('site_settings').upsert({ key: 'member_profile_overrides', value: cur });
+        const { error: upErr } = await getSb().from('site_settings').upsert({ key: 'member_profile_overrides', value: cur }, { onConflict: 'key' });
+        if (upErr) throw upErr;
         cachedOverrides[handle] = payload;
 
-        // 2. Try Supabase RPC
-        try {
-          await getSb().rpc('admin_update_member_profile', {
-            p_handle: handle,
-            p_name: payload.name,
-            p_dept: payload.dept,
-            p_cohort: payload.cohort,
-            p_avatar: payload.avatar,
-            p_theme: payload.theme,
-            p_bio: payload.bio,
-            p_skills: payload.skills,
-            p_achievement_text: payload.achievement_text,
-            p_achievement_icon: payload.achievement_icon,
-            p_hidden: payload.hidden
-          });
-        } catch (rpcErr) {
-          console.warn('[Admin] admin_update_member_profile RPC skipped or unavailable:', rpcErr);
-        }
+        // 2. Sync to Supabase RPC (ignore only if RPC not installed)
+        const rpc1 = await getSb().rpc('admin_update_member_profile', {
+          p_handle: handle,
+          p_name: payload.name,
+          p_dept: payload.dept,
+          p_cohort: payload.cohort,
+          p_avatar: payload.avatar,
+          p_theme: payload.theme,
+          p_bio: payload.bio,
+          p_skills: payload.skills,
+          p_achievement_text: payload.achievement_text,
+          p_achievement_icon: payload.achievement_icon,
+          p_hidden: payload.hidden
+        });
+        if (rpc1?.error && !isMissingRpc(rpc1.error)) throw rpc1.error;
 
         // 3. Update hidden status in member_passes if RPC exists
-        try {
-          await getSb().rpc('admin_set_member_hidden', { p_handle: handle, p_hidden: payload.hidden });
-        } catch (_) {}
+        const rpc2 = await getSb().rpc('admin_set_member_hidden', { p_handle: handle, p_hidden: payload.hidden });
+        if (rpc2?.error && !isMissingRpc(rpc2.error)) throw rpc2.error;
 
         await audit(isNew ? 'create' : 'update', 'member_profiles', `@${handle} (${name})`);
         toast(`Profile and toggles saved for @${handle}!`, true);
@@ -1321,19 +1333,24 @@
           danger: true
         }))) return;
 
+        const isMissingRpc = (err) => {
+          const code = err?.code || '';
+          const text = String(err?.message || err || '');
+          return code === 'PGRST202' || code === '42883' || /Could not find the function|function .* does not exist/i.test(text);
+        };
         try {
-          try {
-            const { data: stRow } = await getSb().from('site_settings').select('value').eq('key', 'member_profile_overrides').maybeSingle();
-            if (stRow && stRow.value && typeof stRow.value === 'object' && stRow.value[r.handle]) {
-              delete stRow.value[r.handle];
-              await getSb().from('site_settings').upsert({ key: 'member_profile_overrides', value: stRow.value });
-              delete cachedOverrides[r.handle];
-            }
-          } catch (_) {}
+          const { data: stRow, error: stErr } = await getSb().from('site_settings').select('value').eq('key', 'member_profile_overrides').maybeSingle();
+          if (stErr) throw stErr;
+          if (stRow && stRow.value && typeof stRow.value === 'object' && stRow.value[r.handle]) {
+            const next = { ...stRow.value };
+            delete next[r.handle];
+            const { error: upErr } = await getSb().from('site_settings').upsert({ key: 'member_profile_overrides', value: next }, { onConflict: 'key' });
+            if (upErr) throw upErr;
+            delete cachedOverrides[r.handle];
+          }
 
-          try {
-            await getSb().rpc('admin_delete_member_profile', { p_handle: r.handle });
-          } catch (_) {}
+          const rpcDel = await getSb().rpc('admin_delete_member_profile', { p_handle: r.handle });
+          if (rpcDel?.error && !isMissingRpc(rpcDel.error)) throw rpcDel.error;
 
           await audit('delete', 'member_profiles', `@${r.handle}`);
           toast(`Removed @${r.handle}.`, true);

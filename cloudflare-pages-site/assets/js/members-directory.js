@@ -98,7 +98,7 @@
             <span class="g16-mcard-handle">@${esc(m.u)}</span>
 
             <div class="g16-mcard-achieve" title="${esc(ach.text)}">
-              <span class="g16-achieve-icon">${ach.icon}</span>
+              <span class="g16-achieve-icon">${esc(ach.icon)}</span>
               <span class="g16-achieve-text">${esc(ach.text)}</span>
             </div>
 

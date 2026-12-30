@@ -12,10 +12,11 @@
   window.$ = $;
   window.$$ = $$;
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const safeUrl = (v) => {
+  const safeUrl = (v, opts = {}) => {
     if (!v) return '';
     const str = String(v).trim();
-    if (str.startsWith('/') || str.startsWith('data:image/')) return str;
+    if (/^\/(?!\/)/.test(str)) return str;
+    if (opts.allowData === true && /^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(str)) return str;
     try {
       const u = new URL(str);
       return ['http:', 'https:'].includes(u.protocol) ? u.href : '';
@@ -239,10 +240,11 @@
   const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
   let adminAccess = { isOwner: false, permissions: {}, displayName: '' };
   const can = (perm) => {
-    if (!perm) return true;
+    if (perm === null) return true;
+    if (!perm) return false;
     if (adminAccess.isOwner) return true;
-    if (Array.isArray(perm)) return perm.some((k) => !!adminAccess.permissions?.[k]);
-    return !!adminAccess.permissions?.[perm];
+    if (Array.isArray(perm)) return perm.some((k) => adminAccess.permissions?.[k] === true);
+    return adminAccess.permissions?.[perm] === true;
   };
   function setAdminAccess(chk, user) {
     const perms = (chk && typeof chk.permissions === 'object' && chk.permissions) ? chk.permissions : {};
@@ -426,15 +428,22 @@
         reason: res.reason
       };
     }
+    let rpcMissing = false;
     try {
       const rpcRes = await sb.rpc('verify_and_link_admin');
       if (!rpcRes.error && rpcRes.data && typeof rpcRes.data.allowed === 'boolean') {
         return rpcRes.data;
       }
-    } catch (_) {}
-    // Fallback if migration 20261221130000 hasn't been run yet
+      const errCode = rpcRes.error?.code || '';
+      const errMsg = String(rpcRes.error?.message || '');
+      rpcMissing = errCode === 'PGRST202' || errCode === '42883' || /Could not find the function|function .*verify_and_link_admin.* does not exist/i.test(errMsg);
+    } catch (_) {
+      return { allowed: false, reason: 'AUTH_ERROR' };
+    }
+    if (!rpcMissing) return { allowed: false, reason: 'NOT_WHITELISTED' };
+    // Fallback only if verify_and_link_admin RPC does not exist yet
     const { data, error } = await sb.from('admin_users').select('user_id,email').eq('user_id', user.id).maybeSingle();
-    if (!error && data) return { allowed: true, email: data.email || user.email };
+    if (!error && data) return { allowed: true, is_owner: false, permissions: {}, email: data.email || user.email };
     return { allowed: false, reason: 'NOT_WHITELISTED' };
   }
 
@@ -449,6 +458,7 @@
           renderLogin(main, 'This account is not whitelisted for Mission Control.');
           return;
         }
+        setAdminAccess(chk, session.user);
         adminUser = session.user; MC.user = adminUser;
         renderPasswordUpdate(main);
         return;
@@ -630,10 +640,19 @@
       if (String(v.password).length < 12) return void (out.innerHTML = msg('Use at least 12 characters.'));
       if (v.password !== v.confirm) return void (out.innerHTML = msg('The passwords do not match.'));
       const b = $('button[type="submit"]', e.target); b.disabled = true;
-      const { error } = await sb.auth.updateUser({ password: v.password }); b.disabled = false;
+      const { error } = await sbBase.auth.updateUser({ password: v.password }); b.disabled = false;
       if (error) { out.innerHTML = msg('The password could not be updated. The reset link may have expired.'); return; }
       history.replaceState({}, '', location.pathname);
-      adminUser = (await sb.auth.getUser()).data.user; MC.user = adminUser; await startApp(main); toast('Password updated.', true);
+      const { data: userData } = await sbBase.auth.getUser();
+      adminUser = userData?.user || null; MC.user = adminUser;
+      const chk = await verifyAdminAccess(adminUser);
+      if (!chk.allowed) {
+        await sbBase.auth.signOut();
+        renderLogin(main, 'Access denied. This account is not whitelisted for Mission Control.');
+        return;
+      }
+      setAdminAccess(chk, adminUser);
+      await startApp(main); toast('Password updated.', true);
     });
   }
 
@@ -1070,7 +1089,7 @@
       if (page) await page(route);
       else if (route.tab === 'attendance' || route.tab === 'certificates') {
         await loadScriptOnce('/assets/js/cert-engine.js'); await loadScriptOnce('/assets/admin/certificates-admin.js');
-        const ctx = { sb, $, $$, setWorkspace, adminMessage: toast, authErrorText, audit, msg, adminUser, keepEvent: route.params.event || '', preselect: route.params.event || '' };
+        const ctx = { get sb() { return sb; }, $, $$, setWorkspace, adminMessage: toast, authErrorText, audit, msg, adminUser, keepEvent: route.params.event || '', preselect: route.params.event || '' };
         if (route.tab === 'attendance') await window.GDGCertAdmin.renderAttendance(ctx); else await window.GDGCertAdmin.renderCertificates(ctx);
       }
       if (token === renderToken && (route.tab === 'attendance' || route.tab === 'certificates')) eventBar(route);

@@ -1150,6 +1150,11 @@
       getSb().from('site_settings').select('key,value').eq('key', 'page_visibility').maybeSingle(),
       getSb().from('site_settings').select('key,value').eq('key', 'leaderboard_enabled').maybeSingle()
     ]);
+    if (pvRes?.error || lbRes?.error) {
+      const err = pvRes?.error || lbRes?.error;
+      setWorkspace('Page Visibility', `<div class="msg err" role="alert">Could not load page visibility settings: ${esc(authErrorText(err))}</div><p class="muted" style="margin-top:12px">Toggles are disabled to prevent overwriting live settings with defaults. Reload to try again.</p>`);
+      return;
+    }
 
     let raw = pvRes?.data?.value || {};
     if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch { raw = {}; } }
