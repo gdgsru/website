@@ -4,33 +4,17 @@
 (() => {
   'use strict';
 
-  // 1. Service Worker Registration with Auto-Update Detection
+  // 1. Service Worker Registration (silent updates on next navigation — never force-reload mid-session)
   if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/sw.js').then((reg) => {
-        // Proactively check for service worker updates
         if (reg) {
+          // Check once on load; skip polling on every visibilitychange to avoid interrupting tabs
           reg.update().catch(() => {});
-          // Check for updates when user returns to tab
-          document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') {
-              reg.update().catch(() => {});
-            }
-          });
         }
       }).catch((err) => {
         console.warn('[PWA] Service worker registration failed:', err);
       });
-    });
-
-    // Only reload when replacing an existing controller (never interrupt a first-time visitor's startup intro)
-    const hadController = !!navigator.serviceWorker.controller;
-    let isReloading = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (hadController && !isReloading) {
-        isReloading = true;
-        window.location.reload();
-      }
     });
   }
 

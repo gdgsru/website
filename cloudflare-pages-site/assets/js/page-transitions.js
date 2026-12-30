@@ -21,6 +21,13 @@ function initCurtain() {
     });
   };
 
+  // Detect explicit browser reload so a stale curtain never replays on F5
+  let isReloadNav = false;
+  try {
+    const navEntry = performance.getEntriesByType?.("navigation")?.[0];
+    isReloadNav = navEntry ? navEntry.type === "reload" : (performance.navigation?.type === 1);
+  } catch(e) {}
+
   // 1. Reveal on arrival at destination page
   if (root.classList.contains("curtain-in")) {
     let savedTitle = "";
@@ -28,17 +35,22 @@ function initCurtain() {
       savedTitle = sessionStorage.getItem(KEY) || "";
       sessionStorage.removeItem(KEY);
     } catch(e) {}
-    setTitle(savedTitle);
-
-    // Reliable comfortable hold (320ms) then sweep uncover to the right
-    const hold = 320;
-    setTimeout(() => {
+    if (isReloadNav) {
       root.classList.remove("curtain-in");
-      curtain.classList.add("is-active", "is-uncovering");
-      setTimeout(() => {
-        curtain.classList.remove("is-active", "is-uncovering");
-      }, 1050);
-    }, hold);
+      curtain.classList.remove("is-active", "is-covering", "is-uncovering");
+    } else {
+      setTitle(savedTitle);
+      // Brief hold so destination paints smoothly, then sweep uncover matching CSS (420ms + 3×30ms + buffer)
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          root.classList.remove("curtain-in");
+          curtain.classList.add("is-active", "is-uncovering");
+          setTimeout(() => {
+            curtain.classList.remove("is-active", "is-uncovering");
+          }, 580);
+        }, 60);
+      });
+    }
   }
 
   // 2. Multi-page link navigation interceptor
@@ -74,6 +86,26 @@ function initCurtain() {
     return true;
   }
 
+  // Prefetch internal HTML pages on hover/focus so destination loads instantly behind the curtain
+  const prefetched = new Set();
+  function prefetchUrl(href) {
+    if (!href || prefetched.has(href)) return;
+    prefetched.add(href);
+    try {
+      const link = document.createElement("link");
+      link.rel = "prefetch";
+      link.as = "document";
+      link.href = href;
+      document.head.appendChild(link);
+    } catch(_) {}
+  }
+  const onHoverPrefetch = e => {
+    const a = e.target?.closest?.("a");
+    if (internal(a)) prefetchUrl(a.href);
+  };
+  document.addEventListener("pointerenter", onHoverPrefetch, { capture: true, passive: true });
+  document.addEventListener("focusin", onHoverPrefetch, { passive: true });
+
   let navigating = false;
   document.addEventListener("click", e => {
     if (still || navigating || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -86,30 +118,29 @@ function initCurtain() {
     const u = new URL(href);
     const title = titleFor(u, a);
 
+    prefetchUrl(href);
     setTitle(title);
     try { sessionStorage.setItem(KEY, title); } catch(_) {}
 
     curtain.classList.remove("is-uncovering");
     curtain.classList.add("is-active", "is-covering");
 
-    // Wait for bands to sweep across in 3D (0.82s + 0.18s = 1.0s); leave at 880ms for buttery seamless transition
+    // Snappy 3D sweep (0.42s + 3×30ms stagger = 510ms); navigate as band covers screen
     setTimeout(() => {
       location.href = href;
-    }, 880);
+    }, 460);
 
     setTimeout(() => {
       navigating = false;
       curtain.classList.remove("is-active", "is-covering");
-    }, 2500);
+    }, 2000);
   });
 
-  window.addEventListener("pageshow", e => {
+  window.addEventListener("pageshow", () => {
     navigating = false;
-    if (e.persisted) {
-      root.classList.remove("curtain-in");
-      curtain.classList.remove("is-active", "is-covering", "is-uncovering");
-      try { sessionStorage.removeItem(KEY); } catch(_) {}
-    }
+    root.classList.remove("curtain-in");
+    curtain.classList.remove("is-active", "is-covering", "is-uncovering");
+    try { sessionStorage.removeItem(KEY); } catch(_) {}
   });
 }
 
@@ -137,15 +168,15 @@ if(!still&&"IntersectionObserver"in window){
     if(!app||document.body.dataset.route==="team")return;     // team page has its own 3D card motion
     const seen=new Map();
     app.querySelectorAll(SEL).forEach(el=>{
-      if(el.dataset.rv||el.closest(".hero-reference")||el.parentElement.closest(SEL))return; // outermost only
+      if(el.dataset.rv||el.closest(".hero-reference")||el.parentElement?.closest(SEL))return; // outermost only
       el.dataset.rv="1";
       const p=el.parentElement,i=seen.get(p)||0;seen.set(p,i+1);
-      el.style.setProperty("--d",Math.min(i,6)*70+"ms");
+      el.style.setProperty("--d",Math.min(i,6)*60+"ms");
       el.classList.add("rv");io.observe(el);
     });
   };
   let t;
-  const later=()=>{clearTimeout(t);t=setTimeout(scan,120)};
+  const later=()=>{clearTimeout(t);t=setTimeout(scan,180)};
   const start=()=>{
     scan();
     const app=document.getElementById("app");

@@ -1,7 +1,7 @@
 /* GDG SRU · Campus Service Worker (Offline Resilience & PWA)
    Caches core shells and assets for seamless offline browsing on campus Wi-Fi.
 */
-const CACHE_NAME = 'gdg-sru-v137';
+const CACHE_NAME = 'gdg-sru-v138';
 const CORE_SHELLS = [
   '/',
   '/index.html',
@@ -120,16 +120,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 1. Network-First for HTML navigations, config files, and JS/CSS assets
-  // Guarantees all code deployments and CMS updates appear immediately without requiring hard refresh
-  const isNetworkFirst = req.mode === 'navigate' 
-    || req.headers.get('accept')?.includes('text/html') 
-    || url.pathname.endsWith('/config.js')
-    || (url.pathname.startsWith('/assets/js/') && url.pathname.endsWith('.js'))
-    || (url.pathname.startsWith('/assets/css/') && url.pathname.endsWith('.css'))
-    || (url.pathname.startsWith('/assets/fonts/') && url.pathname.endsWith('.css'))
-    ;
-  if (isNetworkFirst) {
+  // 1. Network-First for HTML navigations & runtime config (ensures fresh CMS/deploys immediately)
+  const isHtmlOrConfig = req.mode === 'navigate'
+    || req.headers.get('accept')?.includes('text/html')
+    || url.pathname.endsWith('/config.js');
+  if (isHtmlOrConfig) {
     event.respondWith(
       fetch(new Request(req, { cache: 'no-cache' }))
         .then((networkResponse) => {
@@ -140,7 +135,6 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         })
         .catch(async () => {
-          // Seamless offline fallback when Wi-Fi drops (HTML only for navigations!)
           const cached = await caches.match(req);
           if (cached) return cached;
           if (req.mode === 'navigate' || req.headers.get('accept')?.includes('text/html')) {
@@ -148,6 +142,27 @@ self.addEventListener('fetch', (event) => {
           }
           return new Response('', { status: 503, statusText: 'Offline' });
         })
+    );
+    return;
+  }
+
+  // 2. Stale-While-Revalidate for JS/CSS so page switches & reloads are instant (<5ms from cache)
+  // Versioned ?v= URLs naturally cache-bust on deploys without blocking transitions on 30+ 304 round-trips.
+  const isCodeAsset = (url.pathname.startsWith('/assets/js/') && url.pathname.endsWith('.js'))
+    || (url.pathname.startsWith('/assets/css/') && url.pathname.endsWith('.css'))
+    || (url.pathname.startsWith('/assets/fonts/') && url.pathname.endsWith('.css'));
+  if (isCodeAsset) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(req) || await cache.match(url.pathname);
+        const fetchPromise = fetch(req).then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            cache.put(req, networkResponse.clone());
+          }
+          return networkResponse;
+        }).catch(() => cached || new Response('', { status: 503, statusText: 'Offline' }));
+        return cached || fetchPromise;
+      })
     );
     return;
   }

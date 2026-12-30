@@ -82,5 +82,5 @@ function scan(){
   document.querySelectorAll(".track-card").forEach(c=>{const p=c.parentElement;if(p&&!seen.has(p)&&p.children.length>=3){seen.add(p);build(p)}});
 }
 scan();addEventListener("load",()=>setTimeout(scan,600));
-let mo=0;new MutationObserver(()=>{clearTimeout(mo);mo=setTimeout(scan,120)}).observe(document.documentElement,{childList:true,subtree:true});
+let mo=0;const obsRoot=document.getElementById("app")||document.body;if(obsRoot)new MutationObserver(()=>{clearTimeout(mo);mo=setTimeout(scan,180)}).observe(obsRoot,{childList:true,subtree:true});
 })();

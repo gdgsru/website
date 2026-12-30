@@ -1142,14 +1142,14 @@ html.curtain-in .curtain {
   margin-left: 2px;
 }
 
-/* Covering: 3D sweep in from left */
+/* Covering: snappy 3D sweep in from left */
 .curtain.is-covering .curtain__band {
-  animation: curtainCoverBand3D 0.82s cubic-bezier(0.77, 0, 0.175, 1) forwards;
-  animation-delay: calc(var(--i) * 62ms);
+  animation: curtainCoverBand3D 0.42s cubic-bezier(0.77, 0, 0.175, 1) forwards;
+  animation-delay: calc(var(--i) * 30ms);
 }
 .curtain.is-covering .curtain__word {
-  animation: curtainCoverWord3D 0.82s cubic-bezier(0.77, 0, 0.175, 1) forwards;
-  animation-delay: calc(var(--i) * 62ms);
+  animation: curtainCoverWord3D 0.42s cubic-bezier(0.77, 0, 0.175, 1) forwards;
+  animation-delay: calc(var(--i) * 30ms);
 }
 
 /* Held state (at destination page before reveal) */
@@ -1162,11 +1162,11 @@ html.curtain-in .curtain__word,
   transform: translate3d(0, 0, 20px) !important;
 }
 
-/* Uncovering: 3D sweep out to the right */
+/* Uncovering: snappy 3D sweep out to the right */
 .curtain.is-uncovering .curtain__band {
   transform: translate3d(-70vw, 0, 0) rotateY(0deg);
-  animation: curtainUncoverBand3D 0.88s cubic-bezier(0.77, 0, 0.175, 1) forwards;
-  animation-delay: calc(var(--i) * 62ms);
+  animation: curtainUncoverBand3D 0.42s cubic-bezier(0.77, 0, 0.175, 1) forwards;
+  animation-delay: calc(var(--i) * 30ms);
 }
 .curtain.is-uncovering .curtain__word {
   transform: translate3d(0, 0, 20px);
@@ -2220,6 +2220,12 @@ html:root[data-theme] body .pk-bld-floor {
 .curtain__band,
 .curtain__word {
   will-change: auto !important;
+}
+.curtain.is-active .curtain__band,
+.curtain.is-active .curtain__word,
+html.curtain-in .curtain__band,
+html.curtain-in .curtain__word {
+  will-change: transform !important;
 }
 .g16-pk:hover,
 .g16-bp:hover,
