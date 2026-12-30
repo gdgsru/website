@@ -22,12 +22,12 @@ function findHtml(dir) {
 }
 
 const files = findHtml(root);
-const assetPattern = /((?:src|href)="\/(?:assets\/js|assets\/css|assets\/shared|assets\/admin)\/[^"?]+?)(\?[^"]*)?"/g;
+const assetPattern = /((?:src|href)=(["'])\/(?:assets\/js|assets\/css|assets\/shared|assets\/admin|brand-portal|id-portal)\/[^"'?]+?)(\?[^"']*)?\2/g;
 
 let updated = 0;
 for (const file of files) {
   const orig = fs.readFileSync(file, 'utf8');
-  const next = orig.replace(assetPattern, `$1?v=${VER}"`);
+  const next = orig.replace(assetPattern, `$1?v=${VER}$2`);
   if (next !== orig) {
     fs.writeFileSync(file, next, 'utf8');
     console.log(`Updated: ${path.relative(root, file)}`);

@@ -21,11 +21,13 @@ def load_public_config():
     return m_url.group(1).rstrip('/'), m_key.group(1)
 
 
-with open('supabase/full-setup.sql', 'r', encoding='utf-8') as f:
+schema_path = 'supabase/live-schema-reference.sql' if os.path.exists('supabase/live-schema-reference.sql') else 'supabase/full-setup.sql'
+with open(schema_path, 'r', encoding='utf-8') as f:
     text = f.read()
 
-tables = re.findall(r'CREATE TABLE (?:IF NOT EXISTS )?public\.([a-zA-Z0-9_]+)', text, re.IGNORECASE)
-print('Tables found in SQL:', tables)
+tables = re.findall(r'(?:-- public\.([a-zA-Z0-9_]+)\s*\(|CREATE TABLE (?:IF NOT EXISTS )?public\.([a-zA-Z0-9_]+))', text, re.IGNORECASE)
+tables = [a or b for a, b in tables]
+print(f'Tables found in {schema_path}:', sorted(set(tables)))
 
 base_url, anon = load_public_config()
 url = f'{base_url}/rest/v1/'
@@ -34,9 +36,12 @@ headers = {'apikey': anon, 'Authorization': f'Bearer {anon}'}
 for tbl in sorted(set(tables)):
     try:
         req = urllib.request.Request(f'{url}{tbl}?select=*&limit=1', headers=headers)
-        with urllib.request.urlopen(req) as resp:
+        with urllib.request.urlopen(req, timeout=10) as resp:
             data = json.loads(resp.read().decode())
-            print(f'  [OK] Table {tbl}: accessible ({len(data)} rows)')
+            if len(data) > 0:
+                print(f'  [PUBLIC] Table {tbl}: readable ({len(data)} row sample)')
+            else:
+                print(f'  [EMPTY/RLS] Table {tbl}: HTTP 200 with 0 rows (empty or filtered by RLS)')
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             print(f'  [SECURED] Table {tbl}: RLS restricted (HTTP {e.code})')

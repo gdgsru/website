@@ -512,7 +512,6 @@
         catch (e) { alert('That image could not be read. Please use a PNG or JPG.'); }
     }
     function handleImg(input, imgId, fbId) { return pickImg(input, imgId, fbId); }
-    function handlePartnerLogo(input, imgId) { return pickImg(input, imgId, null); }
 
     const DocStore = (function () {
         let p;
@@ -794,7 +793,6 @@
     $id('docReset').addEventListener('click', async () => { if (confirm('Clear your saved changes and go back to the defaults?')) { try { await DocStore.del(); } catch (e) { /* ignore */ } location.reload(); } });
     const safeName = (s) => String(s || 'document').trim().replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '').slice(0, 60) || 'document';
     const fontsDone = () => (document.fonts && document.fonts.ready) || Promise.resolve();
-    function download(blob, name) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000); }
 
     /* ---- Direct PDF download (A4, exact positioning via clean clone) ---- */
     async function exportLetterPDF() {

@@ -376,24 +376,6 @@ const esc = (e) =>
         "The link may be outdated or the page may have moved.",
       ) +
       '<section class="card pp" style="margin-top:24px"><p>Head back to the homepage or browse the chapter\'s current pages.</p><a class="btn" href="#home">Back to home →</a> <a class="btn o" href="#events">Explore events</a></section>',
-    about: () =>
-      ph(
-        1,
-        "Inside the community",
-        "A campus full of",
-        "possibility.",
-        "GDG on Campus at SR University is a student-led space to explore technology, learn by doing, and find people who make ambitious ideas feel possible.",
-      ) +
-      `<section class="card pp about-feature-grid"><div class="about-feature about-blue"><span class="feature-symbol">${sh("b", 54)}</span><span class="cap">01 / LEARN</span><h2>Curiosity comes first.</h2><p>Workshops, study jams, talks and hands-on sessions that make new technology easier to explore.</p></div><div class="about-feature about-green"><span class="feature-symbol">${sh("g", 54)}</span><span class="cap">02 / BUILD</span><h2>Make ideas real.</h2><p>Collaborate on projects, experiment with tools, and learn from the things you ship.</p></div><div class="about-feature about-yellow"><span class="feature-symbol">${sh("y", 54)}</span><span class="cap">03 / CONNECT</span><h2>Grow together.</h2><p>Meet peers, find collaborators, and make your campus experience more connected.</p></div></section><section class="card pp about-manifesto"><span class="cap">OUR POINT OF VIEW</span><h2>Not just learning about technology.<br><em>Learning by making things.</em></h2><a class="btn" href="#events">Find your next session ↗</a></section>`,
-    gallery: () =>
-      ph(
-        1,
-        "Community in moments",
-        "A little of what",
-        "we make together.",
-        "Workshops, project nights, talks, demos and the small moments that turn a campus into a community.",
-      ) +
-      '<section class="gallery-toolbar"><span class="cap">FIELD NOTES / SRU</span><span class="gallery-hint">Hover a frame · tap to expand</span></section><section class="gallery-mosaic"><button class="gallery-tile gallery-tall gallery-blue" data-gallery="Workshop days"><span class="gallery-tile-top">01 / LEARN</span><span class="gallery-visual"><span class="gallery-orbit"></span><b>Workshop<br>days.</b><i>✳</i></span><span class="gallery-tile-bottom">Learn something new <b>↗</b></span></button><button class="gallery-tile gallery-green" data-gallery="Build nights"><span class="gallery-tile-top">02 / BUILD</span><span class="gallery-visual"><b>Build<br>nights.</b><i>&lt;/&gt;</i></span><span class="gallery-tile-bottom">Ideas take shape <b>↗</b></span></button><button class="gallery-tile gallery-yellow" data-gallery="People and ideas"><span class="gallery-tile-top">03 / CONNECT</span><span class="gallery-visual"><b>People &<br>ideas.</b><i>◉</i></span><span class="gallery-tile-bottom">Better together <b>↗</b></span></button><button class="gallery-tile gallery-red" data-gallery="Demo day"><span class="gallery-tile-top">04 / SHARE</span><span class="gallery-visual"><b>Demo<br>day.</b><i>↗</i></span><span class="gallery-tile-bottom">Show what you made <b>↗</b></span></button><button class="gallery-tile gallery-wide" data-gallery="The community"><span class="gallery-tile-top">05 / COMMUNITY ARCHIVE</span><span class="gallery-visual"><i>✦</i><b>Made by curious people,<br>one moment at a time.</b></span><span class="gallery-tile-bottom">More memories coming soon <b>↗</b></span></button></section><div class="gallery-modal" id="gallery-modal" aria-hidden="true"><button class="gallery-modal-close" aria-label="Close gallery preview">×</button><div class="gallery-modal-art"></div><h2></h2><p>Community moments from GDG on Campus · SR University.</p></div>',
     join: () =>
       ph(
         1,

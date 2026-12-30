@@ -9,6 +9,8 @@ on:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
@@ -70,18 +72,50 @@ jobs:
             if (vers.size > 1) errors.push(`Version mismatch for ${asset}: ${[...vers].join(' | ')}`);
           }
 
-          // Check sw.js CORE_SHELLS paths exist
+          // Check sw.js CORE_SHELLS paths exist and private portals stay excluded
           const swTxt = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
           const swMatch = swTxt.match(/CORE_SHELLS\s*=\s*\[([\s\S]*?)\]/);
           const swItems = swMatch ? [...swMatch[1].matchAll(/["']([^"']+)["']/g)].map((m) => m[1]) : [];
           for (const u of swItems) {
+            if (/^\/(admin|studio|brand-portal|id-portal)(\/|$)/.test(u)) {
+              errors.push(`Private portal must not be precached in sw.js: ${u}`);
+            }
             const t = u === '/' ? path.join(root, 'index.html') : u.endsWith('/') ? path.join(root, u.slice(1), 'index.html') : path.join(root, u.slice(1));
             if (!fs.existsSync(t)) errors.push(`Missing sw.js CORE_SHELL: ${u}`);
+          }
+
+          // Check inline <script> syntax in studio/badge HTML files
+          const vm = require('vm');
+          for (const relHtml of ['brand-portal/letterhead.html', 'brand-portal/poster.html', 'brand-portal/signature.html', 'member-badge/index.html', 'studio/index.html', 'admin/index.html', 'id-portal/index.html']) {
+            const pHtml = path.join(root, relHtml);
+            if (!fs.existsSync(pHtml)) continue;
+            const hTxt = fs.readFileSync(pHtml, 'utf8');
+            let idx = 0;
+            for (const m of hTxt.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)) {
+              if (!/src=/i.test(m[0]) && !/ld\+json/i.test(m[0]) && m[1].trim()) {
+                try { new vm.Script(m[1], { filename: `${relHtml}#${idx++}` }); }
+                catch (err) { errors.push(`Inline JS syntax error in ${relHtml}#${idx - 1}: ${err.message}`); }
+              }
+            }
+          }
+
+          // Validate manifest.webmanifest JSON and _headers cleanliness
+          const manifestPath = path.join(root, 'manifest.webmanifest');
+          if (fs.existsSync(manifestPath)) {
+            try { JSON.parse(fs.readFileSync(manifestPath, 'utf8')); }
+            catch (err) { errors.push(`Invalid manifest.webmanifest JSON: ${err.message}`); }
+          }
+          const headersPath = path.join(root, '_headers');
+          if (fs.existsSync(headersPath)) {
+            const hdrTxt = fs.readFileSync(headersPath, 'utf8');
+            if (/cdnjs\.cloudflare\.com/i.test(hdrTxt)) {
+              errors.push('_headers still references unused cdnjs.cloudflare.com');
+            }
           }
 
           if (errors.length) {
             console.error(errors.join('\n'));
             process.exit(1);
           }
-          console.log(`Checked ${htmlFiles.length} HTML files and ${swItems.length} SW shells: all checks passed.`);
+          console.log(`Checked ${htmlFiles.length} HTML files, ${swItems.length} SW shells, inline scripts, manifest, and _headers: all checks passed.`);
           EOF

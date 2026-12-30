@@ -2289,7 +2289,7 @@
       link.id = 'gdg-cert-fonts';
       link.rel = 'stylesheet';
       // Self-hosted cert fonts — also loaded inside iframe by cert-engine via base64 data URIs
-      link.href = '/assets/fonts/cert-fonts.css?v=20261025';
+      link.href = '/assets/fonts/cert-fonts.css?v=20261230-fonts1';
       document.head.appendChild(link);
     }
     if (window.GDGCert) return Promise.resolve();
