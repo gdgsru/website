@@ -1,7 +1,7 @@
 /* GDG SRU · Campus Service Worker (Offline Resilience & PWA)
    Caches core shells and assets for seamless offline browsing on campus Wi-Fi.
 */
-const CACHE_NAME = 'gdg-sru-v133';
+const CACHE_NAME = 'gdg-sru-v134';
 const CORE_SHELLS = [
   '/',
   '/index.html',
@@ -104,10 +104,10 @@ self.addEventListener('fetch', (event) => {
 
   // Network-First & NO caching for Admin / Private Studio portals & API routes
   if (
-    url.pathname.startsWith('/admin') ||
-    url.pathname.startsWith('/studio') ||
-    url.pathname.startsWith('/brand-portal') ||
-    url.pathname.startsWith('/id-portal') ||
+    url.pathname === '/admin' || url.pathname.startsWith('/admin/') ||
+    url.pathname === '/studio' || url.pathname.startsWith('/studio/') ||
+    url.pathname === '/brand-portal' || url.pathname.startsWith('/brand-portal/') ||
+    url.pathname === '/id-portal' || url.pathname.startsWith('/id-portal/') ||
     url.pathname.startsWith('/api/') ||
     url.pathname.includes('mission-control') ||
     url.pathname.startsWith('/assets/admin/') ||
@@ -130,7 +130,7 @@ self.addEventListener('fetch', (event) => {
     ;
   if (isNetworkFirst) {
     event.respondWith(
-      fetch(req)
+      fetch(new Request(req, { cache: 'no-cache' }))
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();

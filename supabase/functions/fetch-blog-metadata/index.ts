@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
     let redirectsCount = 0;
     const maxRedirects = 3;
 
-    while (redirectsCount <= maxRedirects) {
+    while (redirectsCount < maxRedirects) {
       response = await fetch(currentUrl.href, {
         headers: { "User-Agent": "GDG-SRU-MetadataFetcher/1.0 (+https://gdg.community.dev/)" },
         redirect: "manual",
@@ -166,6 +166,9 @@ Deno.serve(async (req) => {
 
       if (response.status >= 300 && response.status < 400) {
         redirectsCount++;
+        if (redirectsCount >= maxRedirects) {
+          return json(req, { error: "The article redirected too many times. Enter details manually." }, 422);
+        }
         const location = response.headers.get("location");
         if (!location) {
           return json(req, { error: "The article redirected without a valid target location." }, 422);

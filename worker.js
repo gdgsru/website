@@ -15,9 +15,11 @@ const GDG_LOGO_SVG = `<g>
 </g>`;
 
 function esc(str) {
-  return String(str || '').replace(/[&<>"']/g, (c) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[c]));
+  return String(str || '')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
 }
 
 function generateProfileOgSvg({ name, handle, role, department, university = 'SR University', status = 'Active Member' }) {
@@ -66,11 +68,11 @@ function generateProfileOgSvg({ name, handle, role, department, university = 'SR
     <text x="96" y="46" class="font-sans" font-size="15" font-weight="500" fill="#9aa0a6">On Campus · SR University</text>
   </g>
 
-  <!-- Verified Badge -->
-  <g transform="translate(900, 82)">
-    <rect width="180" height="38" rx="19" fill="#1e3a2f" stroke="#34a853" stroke-width="1.5"/>
-    <circle cx="24" cy="19" r="5" fill="#34a853"/>
-    <text x="38" y="24" class="font-sans" font-size="13" font-weight="700" fill="#81c995" letter-spacing="0.05em">VERIFIED PASS</text>
+  <!-- Pass Badge (query-param preview only; do not claim verified without DB lookup) -->
+  <g transform="translate(886, 82)">
+    <rect width="194" height="38" rx="19" fill="#1a273e" stroke="#4285f4" stroke-width="1.5"/>
+    <circle cx="24" cy="19" r="5" fill="#4285f4"/>
+    <text x="38" y="24" class="font-sans" font-size="13" font-weight="700" fill="#8ab4f8" letter-spacing="0.05em">COMMUNITY PASS</text>
   </g>
 
   <!-- Member Name & Details -->
@@ -90,7 +92,7 @@ function generateProfileOgSvg({ name, handle, role, department, university = 'SR
   </g>
 
   <!-- Verification Link Text -->
-  <text x="80" y="546" class="font-mono" font-size="14" fill="#5f6368">gdgsru.pages.dev · Verified Campus Tech Community</text>
+  <text x="80" y="546" class="font-mono" font-size="14" fill="#5f6368">gdgsru.pages.dev · Campus Tech Community</text>
 </svg>`;
 }
 
@@ -129,11 +131,11 @@ function generateCertOgSvg({ code = 'GDG-SRU-CERT', event = 'Workshop', recipien
     <text x="96" y="46" class="font-sans" font-size="15" font-weight="500" fill="#9aa0a6">On Campus · SR University</text>
   </g>
 
-  <!-- Official Badge -->
-  <g transform="translate(870, 82)">
-    <rect width="210" height="38" rx="19" fill="#1a273e" stroke="#4285f4" stroke-width="1.5"/>
+  <!-- Preview Badge (query-param preview only; authenticity checked on /verify/) -->
+  <g transform="translate(866, 82)">
+    <rect width="214" height="38" rx="19" fill="#1a273e" stroke="#4285f4" stroke-width="1.5"/>
     <circle cx="24" cy="19" r="5" fill="#4285f4"/>
-    <text x="38" y="24" class="font-sans" font-size="13" font-weight="700" fill="#8ab4f8" letter-spacing="0.05em">OFFICIAL CREDENTIAL</text>
+    <text x="38" y="24" class="font-sans" font-size="13" font-weight="700" fill="#8ab4f8" letter-spacing="0.05em">CREDENTIAL PREVIEW</text>
   </g>
 
   <!-- Certificate Info -->
@@ -152,7 +154,7 @@ function generateCertOgSvg({ code = 'GDG-SRU-CERT', event = 'Workshop', recipien
     <rect x="846" y="0" width="282" height="10" fill="#34a853"/>
   </g>
 
-  <text x="80" y="546" class="font-mono" font-size="14" fill="#5f6368">Verify credential authenticity at gdgsru.pages.dev/verify/?code=${safeCode}</text>
+  <text x="80" y="546" class="font-mono" font-size="14" fill="#5f6368">Verify this credential at gdgsru.pages.dev/verify/?code=${safeCode}</text>
 </svg>`;
 }
 
@@ -183,6 +185,9 @@ export default {
         headers: {
           'Content-Type': 'image/svg+xml; charset=utf-8',
           'X-Content-Type-Options': 'nosniff',
+          'Strict-Transport-Security': 'max-age=31536000',
+          'Referrer-Policy': 'strict-origin-when-cross-origin',
+          'Cross-Origin-Resource-Policy': 'cross-origin',
           'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
           'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800'
         }
@@ -200,6 +205,9 @@ export default {
         headers: {
           'Content-Type': 'image/svg+xml; charset=utf-8',
           'X-Content-Type-Options': 'nosniff',
+          'Strict-Transport-Security': 'max-age=31536000',
+          'Referrer-Policy': 'strict-origin-when-cross-origin',
+          'Cross-Origin-Resource-Policy': 'cross-origin',
           'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
           'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800'
         }
@@ -213,7 +221,7 @@ export default {
 
     const profilePathMatch = url.pathname.match(/^\/u\/([a-zA-Z0-9_-]{1,40})\/?$/);
     const isProfileRoute = Boolean(profilePathMatch) || (url.pathname === '/profile.html' && url.searchParams.has('u'));
-    const isVerifyRoute = url.pathname.startsWith('/verify') && url.searchParams.has('code');
+    const isVerifyRoute = /^\/verify\/?$/.test(url.pathname) && url.searchParams.has('code');
 
     if (isRead && isBot && (isProfileRoute || isVerifyRoute)) {
       const response = await env.ASSETS.fetch(request);
@@ -225,7 +233,7 @@ export default {
           const handle = clampParam(rawHandle, 40).toLowerCase().replace(/[^a-z0-9_-]/g, '');
           const displayName = handle ? (handle.charAt(0).toUpperCase() + handle.slice(1)) : 'Member';
           const title = `${displayName} · GDG SRU Member Pass`;
-          const desc = `View ${displayName}'s verified Google Developer Group on Campus SR University digital member credential.`;
+          const desc = `View ${displayName}'s Google Developer Group on Campus SR University digital member pass.`;
           const ogImageUrl = `${url.origin}/api/og/profile?u=${encodeURIComponent(handle)}&name=${encodeURIComponent(displayName)}`;
 
           html = html
@@ -239,7 +247,7 @@ export default {
         } else if (isVerifyRoute) {
           const code = clampParam(url.searchParams.get('code') || 'GDG-SRU-CERT', 48).replace(/[^a-zA-Z0-9_-]/g, '');
           const title = `Verify Credential: ${code} · GDG SRU`;
-          const desc = `Official credential verification portal for Google Developer Groups on Campus SR University. Certificate ID: ${code}.`;
+          const desc = `Credential verification portal for Google Developer Groups on Campus SR University. Certificate ID: ${code}.`;
           const ogImageUrl = `${url.origin}/api/og/cert?code=${encodeURIComponent(code)}`;
 
           html = html
@@ -256,6 +264,7 @@ export default {
         outHeaders.delete('content-length');
         outHeaders.delete('content-encoding');
         outHeaders.delete('etag');
+        outHeaders.append('Vary', 'User-Agent');
         return new Response(method === 'HEAD' ? null : html, {
           status: response.status,
           headers: outHeaders

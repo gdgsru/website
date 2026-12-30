@@ -95,7 +95,7 @@ Deno.serve(async (req: Request) => {
     // claiming certificates across different events do not exhaust each other's quota.
     const ipHash = await sha256(`${serviceKey}:${rawIp}:${eventId}`);
     const configuredLimit = Number(Deno.env.get("CERTIFICATE_CLAIM_LIMIT") || "200");
-    const maxAttempts = Number.isInteger(configuredLimit) && configuredLimit >= 10 && configuredLimit <= 2000
+    const maxAttempts = Number.isInteger(configuredLimit) && configuredLimit >= 10 && configuredLimit <= 1000
       ? configuredLimit : 200;
     const limited = await db.rpc("consume_certificate_claim_attempt", {
       p_ip_hash: ipHash,
@@ -118,7 +118,31 @@ Deno.serve(async (req: Request) => {
     if (payload.reason) return json(req, { found: false, reason: String(payload.reason) });
 
     // Resolve private certificate-logos signatory references into short-lived signed URLs (H-18).
-    // Legacy https:// and data:image/ values pass through unchanged.
+    // Legacy https:// and raster data:image/ values pass through after allowlist validation.
+    const RASTER_DATA_IMG_RE = /^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+    const isSafeSigUrl = (val: string): boolean => {
+      if (!val) return false;
+      if (RASTER_DATA_IMG_RE.test(val)) return true;
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === "https:";
+      } catch {
+        return false;
+      }
+    };
+    const isSafeObjPath = (rawPath: string): boolean => {
+      if (!rawPath) return false;
+      let decoded = rawPath;
+      try { decoded = decodeURIComponent(rawPath); } catch { return false; }
+      return (
+        !rawPath.includes("..") &&
+        !decoded.includes("..") &&
+        !rawPath.includes("\\") &&
+        !decoded.includes("\\") &&
+        !rawPath.includes("\0") &&
+        !decoded.includes("\0")
+      );
+    };
     const fields = payload.fields && typeof payload.fields === "object"
       ? { ...(payload.fields as Record<string, unknown>) }
       : null;
@@ -131,7 +155,7 @@ Deno.serve(async (req: Request) => {
           const prefix = "certificate-logos:";
           if (ref.startsWith(prefix)) {
             const objPath = ref.slice(prefix.length).replace(/^\/+/, "");
-            if (objPath && !objPath.includes("..")) {
+            if (isSafeObjPath(objPath)) {
               const signed = await db.storage.from("certificate-logos").createSignedUrl(objPath, 3600);
               if (signed.data?.signedUrl) {
                 sig.img = signed.data.signedUrl;
@@ -142,6 +166,8 @@ Deno.serve(async (req: Request) => {
               sig.img = "";
             }
             delete sig.path;
+          } else if (sig.img !== undefined && !isSafeSigUrl(String(sig.img).trim())) {
+            sig.img = "";
           }
           return sig;
         }),
