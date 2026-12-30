@@ -100,12 +100,18 @@
     `;
 
     let toggles = {};
+    let togglesLoadErr = null;
     try {
-      const { data } = await sb().from('site_settings').select('value').eq('key', 'studio_tools').maybeSingle();
-      if (data && data.value && typeof data.value === 'object') toggles = data.value;
-    } catch (_) {}
+      const { data, error } = await sb().from('site_settings').select('value').eq('key', 'studio_tools').maybeSingle();
+      if (error) togglesLoadErr = error;
+      else if (data && data.value && typeof data.value === 'object') toggles = data.value;
+    } catch (err) { togglesLoadErr = err; }
 
-    const togglesHtml = (MC.isOwner || MC.can?.('settings')) ? `
+    const togglesHtml = (MC.isOwner || MC.can?.('settings') || canManage()) ? (togglesLoadErr ? `
+      <div class="admin-panel" style="margin-top:16px">
+        <h2 style="margin:0 0 6px;font-size:15.5px">Studio Tool Visibility</h2>
+        <div class="msg err" role="alert">Could not load studio tool settings. Toggles are disabled to prevent overwriting live settings.</div>
+      </div>` : `
       <div class="admin-panel" style="margin-top:16px">
         <h2 style="margin:0 0 6px;font-size:15.5px">Studio Tool Visibility</h2>
         <p class="muted small" style="margin:0 0 12px">Turn individual tools on or off globally inside <code>/studio/</code>. Official Certificates remain exclusively in Mission Control's <a href="#/certificates">Certificates</a> tab.</p>
@@ -113,7 +119,7 @@
           ${TOOL_TOGGLES.map(([k, lbl]) => `<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line,#e2e8f0);border-radius:10px;font-size:13px;cursor:pointer"><input type="checkbox" name="${k}"${toggles[k] !== false ? ' checked' : ''}><span>${esc(lbl)}</span></label>`).join('')}
           <div style="grid-column:1 / -1;margin-top:6px"><button type="submit">Save Studio Toggles</button></div>
         </form>
-      </div>` : '';
+      </div>`) : '';
 
     const uploadHtml = canManage() ? `
       <div class="admin-panel" style="margin-top:16px">
@@ -207,12 +213,15 @@
         const JSZip = await loadJSZip();
         const zip = new JSZip();
         zip.file('gdg-sru-colors.css', SRU_COLORS_CSS);
-        const { data: signed } = await sb().storage.from(BUCKET).createSignedUrls(items.map((i) => i.storagePath), 300);
+        const { data: signed, error: signErr } = await sb().storage.from(BUCKET).createSignedUrls(items.map((i) => i.storagePath), 300);
+        if (signErr) throw signErr;
         const map = Object.fromEntries((signed || []).map((r) => [r.path, r.signedUrl]));
+        let added = 0;
         await Promise.all(items.map(async (it) => {
           const u = map[it.storagePath]; if (!u) return;
-          const resp = await fetch(u); if (resp.ok) zip.file(`logos/${it.fileName}`, await resp.blob());
+          const resp = await fetch(u); if (resp.ok) { zip.file(`logos/${it.fileName}`, await resp.blob()); added++; }
         }));
+        if (!added) throw new Error('Could not download any logo files from private storage.');
         const url = URL.createObjectURL(await zip.generateAsync({ type: 'blob' }));
         const a = document.createElement('a'); a.href = url; a.download = 'gdg-sru-brand-kit.zip';
         document.body.appendChild(a); a.click(); a.remove();
@@ -236,7 +245,8 @@
         b.onclick = async () => {
           const it = (currentManifest.items || []).find((x) => x.id === b.dataset.stDel); if (!it) return;
           if (!await confirmDialog({ title: `Delete "${it.label || it.fileName}"?`, body: 'Removes it from private storage.', confirm: 'Delete', danger: true })) return;
-          await sb().storage.from(BUCKET).remove([it.storagePath]);
+          const { error: rmErr } = await sb().storage.from(BUCKET).remove([it.storagePath]);
+          if (rmErr) return toast('Could not delete file from storage: ' + (rmErr.message || 'error'));
           currentManifest = await saveManifest((currentManifest.items || []).filter((x) => x.id !== it.id));
           await audit('delete', 'brand_portal_assets', it.storagePath);
           toast('Deleted asset.', true);
@@ -259,11 +269,16 @@
           const { error } = await sb().storage.from(BUCKET).upload(storagePath, file, { upsert: false, contentType: file.type || 'application/octet-stream' });
           if (error) throw error;
           const ext = (file.name.split('.').pop() || '').toLowerCase();
-          currentManifest = await saveManifest([...(currentManifest.items || []), {
-            id: `mc-${Date.now()}`, category: cat, storagePath, path: rel, fileName: fname, ext, bytes: file.size,
-            kind: ['jpg', 'jpeg', 'png', 'svg', 'gif', 'webp'].includes(ext) ? 'image' : 'document',
-            label, tags, uploaded_at: new Date().toISOString()
-          }]);
+          try {
+            currentManifest = await saveManifest([...(currentManifest.items || []), {
+              id: `mc-${Date.now()}`, category: cat, storagePath, path: rel, fileName: fname, ext, bytes: file.size,
+              kind: ['jpg', 'jpeg', 'png', 'svg', 'gif', 'webp'].includes(ext) ? 'image' : 'document',
+              label, tags, uploaded_at: new Date().toISOString()
+            }]);
+          } catch (manifestErr) {
+            await sb().storage.from(BUCKET).remove([storagePath]).catch(() => {});
+            throw manifestErr;
+          }
           await audit('upload', 'brand_portal_assets', storagePath);
           f.reset(); msg.textContent = 'Uploaded!'; toast('Uploaded to private storage.', true); renderMgr();
         } catch (err) { msg.textContent = ''; toast(err?.message || 'Upload failed.'); }

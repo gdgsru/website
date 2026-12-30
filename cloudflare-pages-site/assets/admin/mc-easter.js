@@ -293,9 +293,15 @@
     $('#ee-wheel-start')?.addEventListener('click', async (e) => {
       e.currentTarget.disabled = true;
       const now = new Date().toISOString();
-      await wheelCall('Start spin', () => getSb().from('easter_egg_wheel_state').update({
-        status: 'rolling', started_at: now, winner_number: null, winner_prize_id: null, winner_prize_title: null, updated_at: now
-      }).eq('id', 1).eq('status', 'idle'), 'Spin started. Press Stop when you are ready.');
+      await wheelCall('Start spin', async () => {
+        const res = await getSb().from('easter_egg_wheel_state').update({
+          status: 'rolling', started_at: now, winner_number: null, winner_prize_id: null, winner_prize_title: null, updated_at: now
+        }).eq('id', 1).eq('status', 'idle').select('id');
+        if (!res.error && (!res.data || !res.data.length)) {
+          return { error: { message: 'The wheel is not idle (another organizer may have already started or stopped it).' } };
+        }
+        return res;
+      }, 'Spin started. Press Stop when you are ready.');
     });
     $('#ee-wheel-stop')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;

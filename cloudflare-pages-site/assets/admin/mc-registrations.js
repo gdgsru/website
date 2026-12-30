@@ -47,21 +47,29 @@
 
     const loadRegs = async (eventId) => {
       if (!eventId) { registrations = []; return; }
-      const r = await sb()
-        .from('event_registrations')
-        .select('id,event_id,attendee_name,attendee_email,roll_no,custom_answers,ticket_code,status,checked_in,checked_in_at,registered_at')
-        .eq('event_id', eventId)
-        .order('registered_at', { ascending: false });
+      const pageSize = 1000;
+      const all = [];
+      for (let from = 0; from < 20000; from += pageSize) {
+        const r = await sb()
+          .from('event_registrations')
+          .select('id,event_id,attendee_name,attendee_email,roll_no,custom_answers,ticket_code,status,checked_in,checked_in_at,registered_at')
+          .eq('event_id', eventId)
+          .order('registered_at', { ascending: false })
+          .range(from, from + pageSize - 1);
 
-      if (r.error) {
-        if (r.error.code === '42P01' || r.error.code === 'PGRST205' || /relation .* does not exist|could not find the table/i.test(r.error.message || '')) {
-          tableMissing = true;
-          registrations = [];
-          return;
+        if (r.error) {
+          if (r.error.code === '42P01' || r.error.code === 'PGRST205' || /relation .* does not exist|could not find the table/i.test(r.error.message || '')) {
+            tableMissing = true;
+            registrations = [];
+            return;
+          }
+          throw r.error;
         }
-        throw r.error;
+        const chunk = r.data || [];
+        all.push(...chunk);
+        if (chunk.length < pageSize) break;
       }
-      registrations = r.data || [];
+      registrations = all;
     };
 
     await loadRegs(selectedEventId);

@@ -330,10 +330,11 @@ ${empty ? '' : `<details class="mc-card mc-tools"><summary>Roster tools</summary
         m.sort_order = newOrd1;
         other.sort_order = newOrd2;
         try {
-          await Promise.all([
+          const [r1, r2] = await Promise.all([
             sb().from('team_members').update({ sort_order: newOrd1 }).eq('id', m.id),
             sb().from('team_members').update({ sort_order: newOrd2 }).eq('id', other.id)
           ]);
+          if (r1?.error || r2?.error) throw (r1?.error || r2?.error);
           await audit('reorder', 'team_members', m.name);
           toast(`Updated order for ${m.name}.`, true);
           MC.dropCache();
