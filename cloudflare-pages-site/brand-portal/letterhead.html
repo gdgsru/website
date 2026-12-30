@@ -276,6 +276,7 @@
 
         <div class="section-title" style="margin-top: 10px;">4. Authorized Signatories</div>
         <div id="sigSidebarList"></div>
+        <button type="button" class="sig-add-btn" id="btnLoadDefaultSigs" style="border-color:rgba(52,168,83,0.55);background:rgba(52,168,83,0.1);color:#86efac;">Load default signatures (private)</button>
         <button type="button" class="sig-add-btn" id="btnAddSig">+ Add signatory</button>
 
     </div>
@@ -317,22 +318,16 @@
             </g>
         </svg>
 
-        <!-- Center Watermark - Increased Opacity to 8% -->
+        <!-- Center Watermark - Default GDG Bracket Logo -->
         <div class="center-logo-watermark">
-            <svg id="wmSvg" viewBox="0 0 100 60">
-                <path d="M40,10 L10,30 L40,50" fill="none" stroke="#202124" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M60,10 L90,30 L60,50" fill="none" stroke="#34A853" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+            <img id="wmSvg" src="/brand-portal/img/gdg-bracket-logo.png" alt="" style="width:100%;height:auto;display:block;">
             <img id="wmImg" src="" alt="">
         </div>
 
         <!-- Header -->
         <div class="letter-header">
             <div class="logo-area">
-                <svg id="defLogo" viewBox="0 0 100 60" style="width: 50px;">
-                    <path d="M40,10 L10,30 L40,50" fill="none" stroke="#4285F4" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M60,10 L90,30 L60,50" fill="none" stroke="#34A853" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
+                <img id="defLogo" src="/brand-portal/img/gdg-bracket-logo.png" alt="GDG logo" style="width:68px;height:auto;display:block;flex:none;">
                 <img id="headLogo" class="custom-logo" src="" alt="Organization logo">
                 <div class="logo-text">
                     <h1 data-edit-key="org" contenteditable="true" spellcheck="false">Google Developer Groups</h1>
@@ -633,6 +628,50 @@
         renderSignatories();
         queueSave();
     }
+    const DEFAULT_SIG_PATHS = [
+        { match: /narayan/i, path: 'signatures/defaults/narayan-bora.png' },
+        { match: /bhattacharyya/i, path: 'signatures/defaults/dr-bhattacharyya.png' }
+    ];
+    async function loadPrivateDefaultSignatures(silent = false) {
+        const sbClient = window.GDGBrandPortal?.getClient?.();
+        if (!sbClient?.storage) {
+            if (!silent) alert('Sign in first to load private signatures from Supabase.');
+            return;
+        }
+        let loaded = 0;
+        for (const sig of SIGS) {
+            if (sig.img) continue;
+            const rule = DEFAULT_SIG_PATHS.find((r) => r.match.test(sig.name || ''));
+            if (!rule) continue;
+            try {
+                const { data, error } = await sbClient.storage.from('certificate-logos').createSignedUrl(rule.path, 3600);
+                if (!error && data?.signedUrl) {
+                    const resp = await fetch(data.signedUrl);
+                    if (resp.ok) {
+                        const blob = await resp.blob();
+                        const dataUrl = await new Promise((res, rej) => {
+                            const fr = new FileReader();
+                            fr.onload = () => res(String(fr.result || ''));
+                            fr.onerror = rej;
+                            fr.readAsDataURL(blob);
+                        });
+                        if (/^data:image\/png/.test(dataUrl)) {
+                            sig.img = dataUrl;
+                            loaded++;
+                        }
+                    }
+                }
+            } catch (e) { /* missing or unauthorized — leave text fallback */ }
+        }
+        if (loaded > 0) {
+            renderSignatories();
+            queueSave();
+            if (!silent) setDocStatus(`Loaded ${loaded} default signature(s)`);
+        } else if (!silent) {
+            alert('No default signatures found yet. Upload narayan-bora.png and dr-bhattacharyya.png to private bucket certificate-logos/signatures/defaults/ (needs certificates permission).');
+        }
+    }
+    document.getElementById('btnLoadDefaultSigs')?.addEventListener('click', () => loadPrivateDefaultSignatures(false));
     document.getElementById('btnAddSig')?.addEventListener('click', () => {
         if (SIGS.length >= 6) { alert('Maximum 6 signatories fit cleanly on A4.'); return; }
         SIGS.push({ name: 'Signatory Name', role: 'Role / Title', script: 'Sign', img: '', scale: 100, x: 0, y: 0 });
