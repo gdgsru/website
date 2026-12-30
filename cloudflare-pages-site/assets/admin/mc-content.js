@@ -206,11 +206,11 @@
 
   function ensureStudioPreviewCss(cfgKey) {
     const map = {
-      events: '/assets/css/page-events.css?v=20261221-p2',
-      projects: '/assets/css/page-events.css?v=20261221-p2',
-      blog: '/assets/css/page-blogs.css?v=20261221-p2',
-      'blog-series': '/assets/css/page-blogs.css?v=20261221-p2',
-      resources: '/assets/css/page-resources.css?v=20261221-p2'
+      events: '/assets/css/page-events.css?v=20261230-css1',
+      projects: '/assets/css/page-events.css?v=20261230-css1',
+      blog: '/assets/css/page-blogs.css?v=20261230-css1',
+      'blog-series': '/assets/css/page-blogs.css?v=20261230-css1',
+      resources: '/assets/css/page-resources.css?v=20261230-css1'
     };
     const href = map[cfgKey];
     if (!href) return;
@@ -226,6 +226,7 @@
       else document.head.appendChild(link);
     };
     inject('/assets/css/site-base.css?v=20261222-base1');
+    inject('/assets/css/site-shared-pages.css?v=20261230-css1');
     inject(href);
   }
 
