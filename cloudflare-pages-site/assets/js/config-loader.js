@@ -2296,7 +2296,7 @@
     if (_certEnginePromise) return _certEnginePromise;
     _certEnginePromise = new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = '/assets/js/cert-engine.js?v=20261025-selfhost';
+      s.src = '/assets/js/cert-engine.js?v=20261230-opt1';
       s.onload = resolve;
       s.onerror = () => {
         _certEnginePromise = null;

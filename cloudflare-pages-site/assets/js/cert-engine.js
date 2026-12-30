@@ -243,7 +243,7 @@
   // can capture fonts without any cross-origin restrictions.
   let _fontCssCache = null;
   let _fontCssPromise = null;
-  const FONT_CSS_URL = '/assets/fonts/cert-fonts-inline.css?v=20261025';
+  const FONT_CSS_URL = '/assets/fonts/cert-fonts-inline.css?v=20261230-opt1';
 
   function loadFontCss() {
     if (_fontCssCache) return Promise.resolve(_fontCssCache);
