@@ -426,13 +426,13 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
 .page-home #about-the-chapter .hac-head > p {
   margin: 0;
   max-width: 46ch;
-  font-size: 14.5px;
-  line-height: 1.48;
+  font-size: 16px;
+  line-height: 1.5;
   color: var(--mut, #5f6368);
 }
 .page-home #about-the-chapter .hac-join-btn {
-  padding: 10px 16px !important;
-  font-size: 13.5px !important;
+  padding: 11px 18px !important;
+  font-size: 14.5px !important;
   white-space: nowrap;
 }
 .page-home #about-the-chapter .hac-cards {
@@ -448,7 +448,7 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
   width: 100% !important;
 }
 .page-home #about-the-chapter .hac-cards .g16-tl-card {
-  min-height: 212px !important;
+  min-height: 232px !important;
   border-radius: 24px !important;
   cursor: pointer;
 }
@@ -459,36 +459,36 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
   transform-origin: top right;
 }
 .page-home #about-the-chapter .hac-cards .g16-tl-content {
-  left: 22px;
-  right: 22px;
+  left: 24px;
+  right: 24px;
   top: 22px;
-  bottom: 62px;
+  bottom: 68px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   padding-right: 0;
 }
 .page-home #about-the-chapter .hac-cards .g16-tl-title {
-  font-size: clamp(24px, 2.2vw, 30px) !important;
+  font-size: clamp(28px, 2.5vw, 34px) !important;
   line-height: 1.05;
 }
 .page-home #about-the-chapter .hac-cards .g16-tl-text {
-  margin-top: 6px;
-  font-size: 13.5px;
-  line-height: 1.42;
-  max-width: 28ch;
+  margin-top: 8px;
+  font-size: 15.5px;
+  line-height: 1.45;
+  max-width: 32ch;
 }
 .page-home #about-the-chapter .hac-cards .g16-tl-bottom {
   inset: 0;
-  padding: 16px 22px;
+  padding: 18px 24px;
   align-items: flex-end;
   justify-content: flex-start;
   pointer-events: none;
 }
 .page-home #about-the-chapter .hac-cards .g16-tl-more {
   margin-left: 0 !important;
-  padding: 7px 14px;
-  font-size: 12.5px;
+  padding: 8px 16px;
+  font-size: 14px;
   font-weight: 700;
   pointer-events: auto;
   position: static;
@@ -517,7 +517,7 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
     transform: scale(0.54);
   }
   .page-home #about-the-chapter .hac-cards .g16-tl-card {
-    min-height: 224px !important;
+    min-height: 244px !important;
   }
 }
 @media (max-width: 680px) {
@@ -534,7 +534,7 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
     gap: 10px !important;
   }
   .page-home #about-the-chapter .hac-cards .g16-tl-card {
-    min-height: 142px !important;
+    min-height: 158px !important;
     border-radius: 18px !important;
   }
   .page-home #about-the-chapter .hac-cards .g16-tl-logo {
@@ -546,6 +546,13 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
     position: static;
     padding: 0;
   }
+  .page-home #about-the-chapter .hac-cards .g16-tl-title {
+    font-size: 17px !important;
+  }
+  .page-home #about-the-chapter .hac-cards .g16-tl-text {
+    font-size: 12.5px !important;
+    line-height: 1.38 !important;
+  }
   .page-home #about-the-chapter .hac-cards .g16-tl-bottom {
     position: static !important;
     inset: auto !important;
@@ -555,7 +562,7 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
   }
   .page-home #about-the-chapter .hac-cards .g16-tl-more {
     margin-left: 0 !important;
-    padding: 4px 9px;
-    font-size: 10.5px;
+    padding: 5px 10px;
+    font-size: 11.5px;
   }
 }
