@@ -1572,7 +1572,7 @@ html:root body .page-team .tm-sec-leadership .tm-grid {
   }
 }
 @media (min-width: 1081px) {
-  html:root body .page-team .tm-sec-leadership .tm-grid[data-count="3"] > .tm-card.tm-pass:nth-child(2) {
+  html:root body .page-team .tm-sec-leadership .tm-grid[data-count="3"] > .tm-card.tm-pass:not(#_):nth-child(2) {
     transform: translateY(-16px) !important;
   }
 }
@@ -1857,7 +1857,7 @@ html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-name::after {
   border-top: 1px solid rgba(17, 24, 39, 0.08);
   display: flex;
   align-items: flex-end;
-  gap: 16px;
+  gap: 10px;
 }
 :root[data-theme="dark"] .tm-p-foot {
   border-top-color: rgba(255, 255, 255, 0.1);
@@ -1869,27 +1869,29 @@ html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-name::after {
   min-width: 0;
 }
 .tm-p-stat span {
-  font: 500 10.5px/1 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
+  font: 500 10px/1 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
   color: #6b7280;
 }
 :root[data-theme="dark"] .tm-p-stat span {
   color: #9ca3af;
 }
 .tm-p-stat b {
-  font: 700 13px/1.15 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
+  font: 700 11.5px/1.15 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
   font-variant-numeric: tabular-nums;
   color: inherit;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tm-p-cta {
   margin-left: auto;
   flex: none;
-  padding: 8px 16px;
+  padding: 7px 12px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(17, 24, 39, 0.1);
   color: #111827;
-  font: 700 12.5px/1 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
+  font: 700 12px/1 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
   box-shadow: 0 3px 10px -4px rgba(17, 24, 39, 0.18);
   transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
 }
@@ -1995,20 +1997,20 @@ html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-back-id h3 {
 html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-back-id h3::after {
   display: none !important;
 }
-.tm-p-back-role {
+html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-back-role {
   margin: 0 !important;
-  font: 600 13.5px/1.3 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
-  color: rgba(255, 255, 255, 0.94);
+  font: 600 13.5px/1.3 var(--gdg-font, "Google Sans Flex", Arial, sans-serif) !important;
+  color: rgba(255, 255, 255, 0.96) !important;
 }
-.tm-p-back-sub {
+html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-back-sub {
   margin: 0 !important;
-  font: 500 12.5px/1.4 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
-  color: rgba(255, 255, 255, 0.8);
+  font: 500 12.5px/1.4 var(--gdg-font, "Google Sans Flex", Arial, sans-serif) !important;
+  color: rgba(255, 255, 255, 0.86) !important;
 }
-.tm-p-back-bio {
+html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-back-bio {
   margin: 6px 0 0 !important;
-  font: 400 13px/1.48 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
-  color: rgba(255, 255, 255, 0.92);
+  font: 400 13px/1.48 var(--gdg-font, "Google Sans Flex", Arial, sans-serif) !important;
+  color: rgba(255, 255, 255, 0.94) !important;
 }
 .tm-p-back-soc {
   margin-top: auto;
@@ -2018,9 +2020,9 @@ html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-back-id h3::after {
   flex-direction: column;
   gap: 8px;
 }
-.tm-p-soc-lbl {
-  font: 600 11px/1 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
-  color: rgba(255, 255, 255, 0.8);
+html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-soc-lbl {
+  font: 600 11px/1 var(--gdg-font, "Google Sans Flex", Arial, sans-serif) !important;
+  color: rgba(255, 255, 255, 0.86) !important;
 }
 html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-back-soc .tm-links {
   display: flex !important;
