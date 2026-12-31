@@ -1548,3 +1548,155 @@ html.pt-in:not(.pt-reveal):not(.pt-intro) #pt .b { animation: ptOut 0.6s cubic-b
 @keyframes ptTitleOut { from { transform: none; } to { transform: translateY(-115%); } }
 /* Performance: defer layout & paint for offscreen team cards */
 .tm-card { content-visibility: auto; contain-intrinsic-size: 280px 380px; }
+
+/* Fix flipped team card height stretch (white chin) & unreadable white-on-white social pills */
+html:root body .page-team .tm-riso-card:not(#_) .tm-flip-shell {
+  display: block !important;
+  position: relative !important;
+  height: 100% !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-face-front {
+  position: relative !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-riso-front,
+html:root body .page-team .tm-riso-card:not(#_) .tm-riso-paper {
+  height: 100% !important;
+  flex: 1 1 auto !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-face-back {
+  position: absolute !important;
+  inset: 0 !important;
+  height: 100% !important;
+  padding: 20px 20px 18px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-back-top {
+  flex: none !important;
+  padding: 0 0 10px !important;
+  margin: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.24) !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-back-identity {
+  flex: none !important;
+  margin: 0 !important;
+  padding: 4px 0 0 !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-face-back h3 {
+  margin: 6px 0 0 !important;
+  font-size: clamp(20px, 1.9vw, 26px) !important;
+  line-height: 1.04 !important;
+  letter-spacing: -0.025em !important;
+  text-transform: none !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-face-back .tm-role {
+  margin: 6px 0 0 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  opacity: 0.96 !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-face-back .tm-sub {
+  margin: 4px 0 0 !important;
+  font-size: 12.5px !important;
+  line-height: 1.38 !important;
+  opacity: 0.88 !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-face-back .tm-bio {
+  margin: 6px 0 0 !important;
+  font-size: 12.5px !important;
+  line-height: 1.42 !important;
+  opacity: 0.9 !important;
+  -webkit-line-clamp: 3 !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-back-social {
+  flex: none !important;
+  margin-top: auto !important;
+  padding-top: 12px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.24) !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-back-social-label {
+  display: block !important;
+  margin: 0 0 8px !important;
+  font-size: 10px !important;
+  letter-spacing: 0.14em !important;
+  opacity: 0.82 !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-back-social .tm-links {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 7px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-back-social .tm-links a {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 30px !important;
+  padding: 5px 11px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  color: #ffffff !important;
+  font: 600 12px/1.2 var(--gdg-font, "Google Sans Flex", Arial, sans-serif) !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-back-social .tm-links a span:not(.tm-social-glyph) {
+  display: inline !important;
+  color: inherit !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-back-social .tm-links a .tm-social-glyph {
+  font-size: 12px !important;
+  line-height: 1 !important;
+  color: inherit !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-back-social .tm-links a:hover,
+html:root body .page-team .tm-riso-card:not(#_) .tm-back-social .tm-links a:focus-visible {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: var(--tcd, #171c26) !important;
+  padding-inline: 11px !important;
+  transform: translateY(-1px) !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-return {
+  flex: none !important;
+  margin-top: 8px !important;
+  padding: 9px 12px !important;
+  width: 100% !important;
+  min-height: 36px !important;
+  border-radius: 10px !important;
+  background: rgba(0, 0, 0, 0.18) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  color: #ffffff !important;
+  font: 600 12px/1.2 var(--gdg-font, "Google Sans Flex", Arial, sans-serif) !important;
+  letter-spacing: 0 !important;
+  cursor: pointer !important;
+  transition: background 0.16s ease !important;
+}
+html:root body .page-team .tm-riso-card:not(#_) .tm-return:hover {
+  background: rgba(0, 0, 0, 0.32) !important;
+  letter-spacing: 0 !important;
+}
+/* Ensure yellow card back text & pills have crisp dark contrast */
+html:root body .page-team .tm-riso-card[data-c=y]:not(#_) .tm-face-back,
+html:root body .page-team .tm-riso-card[data-c=y]:not(#_) .tm-face-back :is(h3,.tm-role,.tm-sub,.tm-bio,.tm-back-dept,.tm-back-index,.tm-back-social-label) {
+  color: #ffffff !important;
+}
