@@ -1230,189 +1230,12 @@
       renderEmpty();
     }
   }
-  let _gdkTick = 0;
-  let _gdkTargetMs = 0;
-  function initGdkDeck(deck) {
-    if (!deck || deck.dataset.gdkReady === '1') return;
-    deck.dataset.gdkReady = '1';
-    const tabs = $$('.gdk-tab', deck);
-    const panels = $$('.gdk-panel', deck);
-    const activate = (key) => {
-      tabs.forEach((t) => {
-        const on = t.dataset.gdkTab === key;
-        t.classList.toggle('is-active', on);
-        t.setAttribute('aria-selected', on ? 'true' : 'false');
-      });
-      panels.forEach((p) => {
-        const on = p.dataset.gdkPanel === key;
-        p.classList.toggle('is-active', on);
-        p.hidden = !on;
-      });
-    };
-    tabs.forEach((t, idx) => {
-      t.addEventListener('click', () => activate(t.dataset.gdkTab));
-      t.addEventListener('keydown', (e) => {
-        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-        e.preventDefault();
-        const next = tabs[(idx + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
-        next.focus();
-        activate(next.dataset.gdkTab);
-      });
-    });
-
-    const pad = (n) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
-    const tick = () => {
-      const clockEl = $('#gdk-clock');
-      if (!clockEl) { if (_gdkTick) { clearInterval(_gdkTick); _gdkTick = 0; } return; }
-      try {
-        clockEl.textContent = 'IST ' + new Intl.DateTimeFormat('en-GB', {
-          hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'Asia/Kolkata'
-        }).format(new Date());
-      } catch (_) {}
-      if (_gdkTargetMs > 0) {
-        const diff = Math.max(0, _gdkTargetMs - Date.now());
-        const d = diff / 86400000;
-        const h = (diff % 86400000) / 3600000;
-        const m = (diff % 3600000) / 60000;
-        const s = (diff % 60000) / 1000;
-        const set = (id, v) => { const el = $(id); if (el) el.textContent = pad(v); };
-        set('#gdk-cd-d', d); set('#gdk-cd-h', h); set('#gdk-cd-m', m); set('#gdk-cd-s', s);
-      }
-    };
-    tick();
-    if (_gdkTick) clearInterval(_gdkTick);
-    _gdkTick = window.setInterval(tick, 1000);
-  }
-
-  async function updateHomeBento(client) {
-    const deck = $('#playground.gdk-deck');
-    if (!deck) return;
-    initGdkDeck(deck);
-    if (!client) return;
-    const safeImg = (v) => {
-      const s = String(v || '').trim();
-      if (!s) return '';
-      if (/^\/(?!\/)/.test(s)) return s;
-      return safeUrl(s);
-    };
-    const [evRes, tmRes, rsRes, blRes] = await Promise.allSettled([
-      fetchEvents(client),
-      fetchCached('bento-team', () => client.from('public_team_list').select('name,role,photo_url,sort_order').order('sort_order').limit(24)),
-      fetchResources(client),
-      fetchCached('bento-blogs', () => client.from('public_blog_list').select('title,author,slug,external_url,reading_time_min,published_at').order('published_at', { ascending: false }).limit(4))
-    ]);
-
-    // 01 NEXT UP / LATEST RECAP
-    const evRows = (evRes.status === 'fulfilled' && Array.isArray(evRes.value?.data)) ? evRes.value.data : [];
-    if (evRows.length) {
-      const now = Date.now();
-      const upcoming = evRows.filter((e) => e.start_at && new Date(e.start_at).getTime() >= now - 3600000)
-        .sort((a, b) => new Date(a.start_at) - new Date(b.start_at));
-      const past = [...evRows].sort((a, b) => new Date(b.start_at || 0) - new Date(a.start_at || 0));
-      const ev = upcoming[0] || past[0];
-      if (ev) {
-        const isNext = !!upcoming[0];
-        const badgeEl = $('#gdk-ev-badge');
-        if (badgeEl) {
-          badgeEl.textContent = isNext ? 'UPCOMING SESSION' : 'LATEST RECAP';
-          badgeEl.classList.toggle('is-b', isNext);
-          badgeEl.classList.toggle('is-g', !isNext);
-        }
-        const dateStr = ev.start_at ? (() => {
-          const d = new Date(ev.start_at);
-          return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(d);
-        })() : '';
-        const modeStr = ev.event_mode === 'virtual' ? 'Online' : ev.event_mode === 'hybrid' ? 'Hybrid' : 'In person';
-        const metaEl = $('#gdk-ev-meta');
-        if (metaEl) metaEl.textContent = [dateStr, modeStr, ev.venue || 'SR University'].filter(Boolean).join(' · ');
-        const titleEl = $('#gdk-ev-title');
-        if (titleEl) titleEl.textContent = ev.title || 'Chapter Session';
-        const descEl = $('#gdk-ev-desc');
-        if (descEl) {
-          const rawDesc = ev.recap_summary || ev.description || (isNext ? 'Reserve your seat, scan your QR pass at the door, and earn verified chapter credentials.' : 'Read the recap, slides, and takeaways from this session.');
-          descEl.textContent = String(rawDesc).replace(/\s+/g, ' ').trim().slice(0, 150);
-        }
-        const ctaEl = $('#gdk-ev-cta');
-        if (ctaEl) {
-          ctaEl.href = ev.slug ? `/event.html?slug=${encodeURIComponent(ev.slug)}` : '/events/';
-          ctaEl.innerHTML = isNext ? 'Reserve Seat <span>&rarr;</span>' : 'View Recap <span>&rarr;</span>';
-        }
-        const cdWrap = $('#gdk-cd');
-        if (isNext && ev.start_at) {
-          _gdkTargetMs = new Date(ev.start_at).getTime();
-          if (cdWrap) cdWrap.hidden = false;
-        } else {
-          _gdkTargetMs = 0;
-          if (cdWrap) cdWrap.hidden = true;
-        }
-      }
-    }
-
-    // 02 TEAM [N] + interactive inspector
-    const teamRows = (tmRes.status === 'fulfilled' && Array.isArray(tmRes.value?.data)) ? tmRes.value.data : [];
-    const teamCount = $('#gdk-c-team');
-    if (teamCount && teamRows.length) teamCount.textContent = String(teamRows.length);
-    const rosterEl = $('#gdk-roster');
-    const inspTxt = $('#gdk-inspector-txt');
-    if (rosterEl && teamRows.length) {
-      const shown = teamRows.slice(0, 8);
-      rosterEl.innerHTML = shown.map((m, i) => {
-        const src = safeImg(m.photo_url);
-        const first = String(m.name || 'Member').trim().split(/\s+/)[0];
-        const ini = String(m.name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
-        return `<button type="button" class="gdk-person${i === 0 ? ' is-selected' : ''}" data-gdk-name="${esc(m.name || '')}" data-gdk-role="${esc(m.role || 'Organizer')}">${src ? `<img src="${esc(src)}" alt="${esc(m.name || '')}" loading="lazy" decoding="async">` : `<span class="gdk-person-ini" aria-hidden="true">${esc(ini)}</span>`}<span>${esc(first)}</span></button>`;
-      }).join('');
-      const inspect = (btn) => {
-        $$('.gdk-person', rosterEl).forEach((b) => b.classList.toggle('is-selected', b === btn));
-        if (inspTxt) inspTxt.textContent = `${btn.dataset.gdkName} — ${btn.dataset.gdkRole}`;
-      };
-      $$('.gdk-person', rosterEl).forEach((btn) => {
-        btn.addEventListener('pointerenter', () => inspect(btn));
-        btn.addEventListener('focus', () => inspect(btn));
-        btn.addEventListener('click', () => inspect(btn));
-      });
-      const firstBtn = rosterEl.querySelector('.gdk-person');
-      if (firstBtn && inspTxt) inspTxt.textContent = `${firstBtn.dataset.gdkName} — ${firstBtn.dataset.gdkRole}`;
-    }
-
-    // 03 PERKS [N]
-    const rsRows = (rsRes.status === 'fulfilled' && Array.isArray(rsRes.value?.data)) ? rsRes.value.data : [];
-    const perksCount = $('#gdk-c-perks');
-    if (perksCount && rsRows.length) perksCount.textContent = String(rsRows.length);
-    const perksList = $('#gdk-perks-list');
-    if (perksList) {
-      perksList.innerHTML = rsRows.length
-        ? rsRows.slice(0, 4).map((r) => {
-            const href = safeUrl(r.destination_url) || '/resources/';
-            const ext = /^https?:/i.test(href);
-            return `<li><a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener noreferrer"' : ''}><div><strong>${esc(r.title || 'Developer Resource')}</strong><small>${esc(String(r.description || '').slice(0, 82))}</small></div><span class="gdk-list-go">${ext ? 'open ↗' : 'view →'}</span></a></li>`;
-          }).join('')
-        : '<li class="gdk-muted">No resources published yet.</li>';
-    }
-
-    // 04 STORIES [N]
-    const blRows = (blRes.status === 'fulfilled' && Array.isArray(blRes.value?.data)) ? blRes.value.data : [];
-    const storiesCount = $('#gdk-c-stories');
-    if (storiesCount && blRows.length) storiesCount.textContent = String(blRows.length);
-    const storiesList = $('#gdk-stories-list');
-    if (storiesList) {
-      storiesList.innerHTML = blRows.length
-        ? blRows.slice(0, 4).map((b) => {
-            const href = b.slug ? `/post.html?slug=${encodeURIComponent(b.slug)}` : (safeUrl(b.external_url) || '/blog/');
-            const ext = /^https?:/i.test(href);
-            const meta = [b.author || 'GDG SRU', b.reading_time_min ? `${b.reading_time_min} min read` : ''].filter(Boolean).join(' · ');
-            return `<li><a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener noreferrer"' : ''}><div><strong>${esc(b.title || 'Story')}</strong><small>${esc(meta)}</small></div><span class="gdk-list-go">read →</span></a></li>`;
-          }).join('')
-        : '<li class="gdk-muted">No stories published yet.</li>';
-    }
-  }
   function updateHome(client) {
     rewriteNavigation();
     if ((isMultiPage() ? currentRouteKey() === 'leaderboard' : location.hash === '#leaderboard')) { renderLeaderboard(client); return; }
     if (isHomeRoute()) {
       updateNextSession(client);
       updateHomeBlogs(client);
-      updateHomeBento(client);
     }
   }
   function installHomepageRefresh(client) {
@@ -1422,7 +1245,6 @@
       if (!document.hidden && isHomeRoute()) {
         updateNextSession(client);
         updateHomeBlogs(client);
-        updateHomeBento(client);
       }
     };
     // The homepage may already be open when an admin publishes an event in another tab.
