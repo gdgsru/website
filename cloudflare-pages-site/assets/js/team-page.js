@@ -92,26 +92,60 @@
     return html ? `<nav class="tm-links" aria-label="${esc(name)} social links">${html}</nav>` : '';
   }
 
-  /** One card. `opts.kind` is the department kind; `opts.index` seeds the fallback accent colour. */
+  /** One card — 3D opening studio dossier (direct sibling to homepage 3D blog books). */
   function cardHTML(raw, opts = {}) {
     const m = normalise(raw), index = opts.index || 0;
-    const color = m.accent || ACCENTS[index % 4], ink = ACCENTS.indexOf(color);
+    const color = m.accent || ACCENTS[index % 4];
     const code = m.code || `GDG SRU · ${String(index + 1).padStart(2, '0')}`;
     const ini = initials(m.name);
-    const isFaculty = /faculty advisor/i.test(m.role), isStudentAdvisor = /student advisor/i.test(m.role);
-    const special = opts.kind === 'leadership' && m.level === 'lead' ? ' tm-riso-featured is-wide is-lead-organizer' : isFaculty ? ' tm-faculty-advisor' : isStudentAdvisor ? ' tm-student-advisor' : '';
-    const portrait = m.photo
-      ? `<span class="tm-riso-portrait has-photo"><span class="tm-riso-ini tm-riso-photo-fallback" aria-hidden="true"><b>${esc(ini)}</b><b>${esc(ini)}</b></span><img class="tm-riso-photo-image" src="${esc(m.photo)}" alt="" loading="lazy" decoding="async" style="object-position:${esc(m.pos)}"></span>`
-      : `<span class="tm-riso-portrait no-photo"><span class="tm-riso-ini" aria-hidden="true"><b>${esc(ini)}</b><b>${esc(ini)}</b></span></span>`;
     const idTail = code.replace(/^\d\d-/, '').replace(/^GDG SRU · /, '') || 'GDG';
-    const social = links(m.socials, m.name);
+    const isLead = opts.kind === 'leadership' && m.level === 'lead';
+    const isAdvisor = /advisor/i.test(m.role);
+    const badge = isLead ? 'Lead' : isAdvisor ? 'Advisor' : LEVELS[m.level];
     const showSub = m.subtitle && m.subtitle.toLowerCase() !== m.role.toLowerCase();
-    return `<article class="tm-card tm-riso-card${special}" data-c="${color}" data-level="${m.level}" data-role="${esc(m.role)}" data-department="${esc(m.department || 'Community')}" tabindex="0" aria-label="${esc(m.name + ', ' + m.role)}. Press Enter or Space to flip the card." aria-expanded="false">
-<div class="tm-flip-shell"><div class="tm-face tm-face-front"><div class="tm-riso-front"><div class="tm-riso-paper"><div class="tm-riso-art">${riso(m.name, ink)}<i class="tm-riso-reg tm-riso-reg-a" aria-hidden="true"></i><i class="tm-riso-reg tm-riso-reg-b" aria-hidden="true"></i>${portrait}</div>
-<div class="tm-riso-info"><span class="tm-riso-number">${esc(code)}</span><div class="tm-id"><h3 class="tm-riso-name">${m.name.split(/\s+/).map((p) => `<span>${esc(p)}</span>`).join('')}</h3><span class="tm-riso-flipmark" aria-hidden="true">↻</span></div>
-<p class="tm-riso-role"><i aria-hidden="true"></i>${esc(m.role)}</p><div class="tm-chips"><span class="tm-chip tm-chip-main"><i aria-hidden="true"></i>${esc(m.department || 'Community')}</span><span class="tm-chip">${LEVELS[m.level]}</span></div>
-<div class="tm-stats"><div><b>${esc(idTail)}</b><span>member id</span></div><div><b>SRU</b><span>chapter</span></div></div><span class="tm-riso-hint">Get in touch <i aria-hidden="true">↗</i></span></div><i class="tm-riso-bar" aria-hidden="true"><b></b><b></b><b></b><b></b></i></div></div></div>
-<div class="tm-face tm-face-back" aria-hidden="true" inert><div class="tm-back-top"><span class="tm-back-index">${esc(code)}</span><span class="tm-back-mark" aria-hidden="true">✳</span></div><div class="tm-back-identity"><span class="tm-back-dept">${esc(m.department || 'Community')}</span><h3>${esc(m.name)}</h3><p class="tm-role">${esc(m.role)}</p>${showSub ? `<p class="tm-sub">${esc(m.subtitle)}</p>` : ''}${m.bio ? `<p class="tm-bio">${esc(m.bio)}</p>` : ''}</div>${social ? `<div class="tm-back-social"><span class="tm-back-social-label">CONNECT</span>${social}</div>` : ''}<button class="tm-return" type="button" data-card-return aria-label="Return to ${esc(m.name)}'s profile">Back to profile <span aria-hidden="true">↗</span></button></div></div></article>`;
+    const portrait = m.photo
+      ? `<span class="tm-d-portrait has-photo"><span class="tm-d-ini" aria-hidden="true">${esc(ini)}</span><img class="tm-d-photo tm-riso-photo-image" src="${esc(m.photo)}" alt="${esc(m.name)}" loading="lazy" decoding="async" style="object-position:${esc(m.pos)}"></span>`
+      : `<span class="tm-d-portrait no-photo"><span class="tm-d-ini" aria-hidden="true">${esc(ini)}</span></span>`;
+    const social = links(m.socials, m.name);
+    const featuredCls = isLead ? ' tm-d-featured' : '';
+    return `<article class="tm-card tm-dossier tm-d-${color}${featuredCls}" data-c="${color}" data-level="${m.level}" data-role="${esc(m.role)}" data-department="${esc(m.department || 'Community')}" tabindex="0" aria-label="${esc(m.name + ', ' + m.role)}. Press Enter or Space to open profile." aria-expanded="false">
+  <div class="tm-d-book">
+    <span class="tm-d-edges" aria-hidden="true"></span>
+    <span class="tm-d-ribbon" aria-hidden="true"></span>
+    <div class="tm-face tm-face-back tm-d-inside" aria-hidden="true" inert>
+      <div class="tm-d-in-head">
+        <span class="tm-d-dept-pill">${esc(m.department || 'Community')}</span>
+        <button class="tm-return tm-d-close" type="button" data-card-return aria-label="Close ${esc(m.name)}'s profile">Close</button>
+      </div>
+      <div class="tm-d-in-id">
+        <h3>${esc(m.name)}</h3>
+        <p class="tm-d-in-role">${esc(m.role)}</p>
+        ${showSub ? `<p class="tm-d-in-sub">${esc(m.subtitle)}</p>` : ''}
+        ${m.bio ? `<p class="tm-d-in-bio">${esc(m.bio)}</p>` : ''}
+      </div>
+      ${social ? `<div class="tm-d-in-social"><span class="tm-d-soc-lbl">Connect</span>${social}</div>` : ''}
+      <div class="tm-d-in-foot"><span>${esc(code)}</span><span>GDG SRU</span></div>
+    </div>
+    <div class="tm-face tm-face-front tm-d-cover">
+      <span class="tm-d-spine" aria-hidden="true"></span>
+      <div class="tm-d-cover-face">
+        <div class="tm-d-top">
+          <span class="tm-d-id">${esc(idTail)}</span>
+          <span class="tm-d-badge">${esc(badge)}</span>
+        </div>
+        <div class="tm-d-art">${portrait}</div>
+        <div class="tm-d-meta">
+          <h3 class="tm-d-name">${esc(m.name)}</h3>
+          <p class="tm-d-role">${esc(m.role)}</p>
+        </div>
+        <div class="tm-d-bot">
+          <span class="tm-d-dept">${esc(m.department || 'Community')}</span>
+          <span class="tm-d-hint">Open <i>→</i></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>`;
   }
 
   const sectionId = (d) => d.kind === 'leadership' ? 'leadership' : d.kind === 'advisory' ? 'advisory' : 'dept-' + slug(d.slug || d.name);
@@ -730,7 +764,7 @@
   document.addEventListener('error', (e) => {
     const img = e.target;
     if (!(img instanceof HTMLImageElement) || !img.classList.contains('tm-riso-photo-image')) return;
-    const p = img.closest('.tm-riso-portrait');
+    const p = img.closest('.tm-d-portrait, .tm-riso-portrait');
     if (p) { p.classList.remove('has-photo'); p.classList.add('no-photo'); }
     img.remove();
   }, true);
