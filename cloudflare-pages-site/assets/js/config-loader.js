@@ -1212,9 +1212,28 @@
         if (!picked.length) picked = seriesList.slice(0, 3);
 
         const paletteOrder = ['b', 'g', 'y', 'r'];
+        const zineMeta = {
+          b: { bg: '#1e5fd6', deep: '#123e94', accent: '#fbbc04', ink: '#ffffff', rule: 'rgba(255,255,255,0.28)', mark: '<circle cx="48" cy="48" r="24" fill="#fbbc04"/><path d="M12 84a36 36 0 0 1 36-36v36z" fill="#ea4335"/><rect x="52" y="16" width="28" height="28" rx="8" fill="#34a853" transform="rotate(14 66 30)"/>' },
+          g: { bg: '#1d8a46', deep: '#125a2e', accent: '#fbbc04', ink: '#ffffff', rule: 'rgba(255,255,255,0.28)', mark: '<rect x="44" y="18" width="32" height="32" rx="10" fill="#fbbc04" transform="rotate(16 60 34)"/><path d="M14 84a38 38 0 0 1 38-38v38z" fill="#4285f4"/><circle cx="28" cy="28" r="11" fill="#ea4335"/>' },
+          y: { bg: '#f2b200', deep: '#b88200', accent: '#111b2e', ink: '#111b2e', rule: 'rgba(17,27,46,0.2)', mark: '<circle cx="32" cy="48" r="24" fill="#34a853"/><path d="M46 84a28 28 0 0 1 42-24v24z" fill="#4285f4"/><rect x="50" y="16" width="36" height="14" rx="7" fill="#ea4335"/>' },
+          r: { bg: '#d9382c', deep: '#9c231a', accent: '#fbbc04', ink: '#ffffff', rule: 'rgba(255,255,255,0.28)', mark: '<rect x="46" y="16" width="36" height="36" rx="11" fill="#4285f4"/><path d="M12 84L34 38L56 84Z" fill="#fbbc04"/><circle cx="26" cy="26" r="9" fill="none" stroke="#fff" stroke-width="5"/>' }
+        };
+        const seriesPostsMap = new Map();
+        seriesList.forEach(s => seriesPostsMap.set(s.id, []));
+        allBlogs.forEach(b => {
+          if (b.series_id && seriesPostsMap.has(b.series_id)) {
+            seriesPostsMap.get(b.series_id).push(b);
+            return;
+          }
+          const matched = seriesList.find(s =>
+            s.slug === b.series_id ||
+            (s.title && b.category && s.title.toLowerCase() === b.category.toLowerCase())
+          );
+          if (matched) seriesPostsMap.get(matched.id).push(b);
+        });
         const usedKeys = new Set();
-        homeGrid.classList.remove('bs-spot-grid');
-        homeGrid.classList.add('g16-row', 'home-blog-posters');
+        homeGrid.classList.remove('bs-spot-grid', 'home-blog-posters', 'g16-row');
+        homeGrid.classList.add('zine-shelf');
         homeGrid.innerHTML = picked
           .map((s, i) => {
             let key = paletteOrder.includes(s.color) ? s.color : paletteOrder[i % paletteOrder.length];
@@ -1222,22 +1241,109 @@
               key = paletteOrder.find(k => !usedKeys.has(k)) || paletteOrder[i % paletteOrder.length];
             }
             usedKeys.add(key);
-            const postsCount = countBySeries.get(s.id) || 0;
-            const countLabel = postsCount ? `${postsCount} ${postsCount === 1 ? 'story' : 'stories'}` : 'Series';
-            return GDG16.blog({
-              key,
-              tag: `Series ${String(i + 1).padStart(2, '0')} · ${countLabel}`,
-              title: s.title,
-              text: s.description || 'Explore all stories, guides, and tutorials in this series.',
-              author: 'GDG SRU',
-              meta: 'Explore series →',
-              href: `/blog/?series=${encodeURIComponent(s.slug || s.id)}`,
-              image: '',
-              external: false
-            }, i);
+            const t = zineMeta[key];
+            const issueNo = String(i + 1).padStart(2, '0');
+            const posts = seriesPostsMap.get(s.id) || [];
+            const postsCount = posts.length;
+            const countLabel = postsCount ? `${postsCount} ${postsCount === 1 ? 'story' : 'stories'}` : 'Coming soon';
+            const desc = s.description || 'Explore all stories, guides, and tutorials in this series.';
+            const href = `/blog/?series=${encodeURIComponent(s.slug || s.id)}`;
+            const tocRows = posts.length
+              ? posts.map((p, idx) => {
+                  const meta = blogReadMeta(p).replace(/\s*→$/, '');
+                  return `<li><a href="${esc(blogPostHref(p))}"><span class="zn-no">${String(idx + 1).padStart(2, '0')}</span><span class="zn-ti">${esc(p.title)}</span><span class="zn-dots" aria-hidden="true"></span><span class="zn-rt">${esc(meta)}</span></a></li>`;
+                }).join('')
+              : `<li class="zn-empty">New stories are being drafted for this issue.</li>`;
+            return `<article class="zine-card zine-${key}" style="--zb:${t.bg};--zd:${t.deep};--za:${t.accent};--zi:${t.ink};--zr:${t.rule}">
+              <span class="zine-ribbon" aria-hidden="true"></span>
+              <div class="zine-book">
+                <div class="zine-edges" aria-hidden="true"><i></i><i></i><i></i></div>
+                <div class="zine-page">
+                  <div class="zine-page-head">
+                    <div>
+                      <span class="zine-page-kicker">ISSUE ${issueNo} · CONTENTS</span>
+                      <h4>${esc(s.title)}</h4>
+                    </div>
+                    <button type="button" class="zine-close" aria-label="Close issue cover">Close ×</button>
+                  </div>
+                  <ol class="zine-toc">${tocRows}</ol>
+                  <div class="zine-page-foot">
+                    <span>GDG on Campus · SR University</span>
+                    <a href="${esc(href)}">View full series →</a>
+                  </div>
+                </div>
+                <button type="button" class="zine-cover" aria-expanded="false" aria-label="Open issue ${issueNo}: ${esc(s.title)}">
+                  <span class="zine-spine" aria-hidden="true"><span>NO. ${issueNo}</span></span>
+                  <span class="zine-cover-face">
+                    <span class="zine-frame">
+                      <span class="zine-top">
+                        <span>ISSUE ${issueNo}</span>
+                        <span>${esc(countLabel)}</span>
+                      </span>
+                      <span class="zine-mid">
+                        <svg class="zine-emblem" viewBox="0 0 96 96" aria-hidden="true">${t.mark}</svg>
+                        <span class="zine-copy">
+                          <h3>${esc(s.title)}</h3>
+                          <p>${esc(desc)}</p>
+                        </span>
+                      </span>
+                      <span class="zine-bot">
+                        <span>GDG SRU PRESS</span>
+                        <span class="zine-open-hint">Open issue →</span>
+                      </span>
+                    </span>
+                    <span class="zine-sheen" aria-hidden="true"></span>
+                  </span>
+                </button>
+              </div>
+            </article>`;
           })
           .join('');
-        $$('.g16-bp', homeGrid).forEach(card => card.classList.add('in'));
+        if (!window.__GDG_ZINE_BOUND__) {
+          window.__GDG_ZINE_BOUND__ = true;
+          const setOpen = (card, open) => {
+            card.classList.toggle('is-open', open);
+            const cov = card.querySelector('.zine-cover');
+            if (cov) cov.setAttribute('aria-expanded', open ? 'true' : 'false');
+          };
+          document.addEventListener('click', (ev) => {
+            const cov = ev.target.closest && ev.target.closest('.zine-cover');
+            if (cov) {
+              const card = cov.closest('.zine-card');
+              if (card) setOpen(card, true);
+              return;
+            }
+            const cl = ev.target.closest && ev.target.closest('.zine-close');
+            if (cl) {
+              const card = cl.closest('.zine-card');
+              if (card) {
+                setOpen(card, false);
+                const c = card.querySelector('.zine-cover');
+                if (c) c.focus();
+              }
+            }
+          });
+          document.addEventListener('keydown', (ev) => {
+            if (ev.key !== 'Escape') return;
+            document.querySelectorAll('.zine-card.is-open').forEach(c => setOpen(c, false));
+          });
+          if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+            let active = null;
+            document.addEventListener('pointermove', (ev) => {
+              const card = ev.target.closest && ev.target.closest('.zine-card');
+              if (active && active !== card) {
+                active.style.removeProperty('--mx');
+                active.style.removeProperty('--my');
+                active = null;
+              }
+              if (!card) return;
+              const r = card.getBoundingClientRect();
+              card.style.setProperty('--mx', (((ev.clientX - r.left) / r.width) * 100).toFixed(1) + '%');
+              card.style.setProperty('--my', (((ev.clientY - r.top) / r.height) * 100).toFixed(1) + '%');
+              active = card;
+            }, { passive: true });
+          }
+        }
         return;
       }
 
