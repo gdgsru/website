@@ -567,97 +567,117 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
   }
 }
 
-/* Minimal Swiss 3D Opening Monograph (.zine-shelf) on #home-blogs */
+/* True 3D Clothbound Hardcover Books (.zine-shelf) on #home-blogs */
 .page-home #home-blogs .blog-home-grid.zine-shelf {
   display: grid !important;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)) !important;
-  gap: clamp(24px, 3vw, 40px) !important;
-  padding: 6px 12px 24px 2px;
+  gap: clamp(32px, 4vw, 54px) !important;
+  padding: 18px 20px 36px 18px;
   align-items: stretch !important;
 }
 .zine-card {
   position: relative;
-  min-height: 360px;
-  perspective: 1600px;
+  min-height: 368px;
+  perspective: 1500px;
+}
+.zine-floor-shadow {
+  position: absolute;
+  left: 6%;
+  right: 2%;
+  bottom: -14px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(17, 24, 39, 0.28) 0%, rgba(17, 24, 39, 0.08) 54%, transparent 76%);
+  pointer-events: none;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s ease;
+}
+:root[data-theme="dark"] .zine-floor-shadow {
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.22) 56%, transparent 78%);
 }
 .zine-book {
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 360px;
-  border-radius: 3px 16px 16px 3px;
+  min-height: 368px;
   transform-style: preserve-3d;
-  box-shadow: 0 18px 36px -20px rgba(17, 24, 39, 0.22), 0 3px 10px -3px rgba(17, 24, 39, 0.08);
-  transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.42s ease;
-}
-:root[data-theme="dark"] .zine-book {
-  box-shadow: 0 22px 42px -18px rgba(0, 0, 0, 0.62);
+  transform: rotateY(-12deg) rotateX(3deg);
+  transition: transform 0.52s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .zine-card:hover:not(.is-open) .zine-book {
-  transform: translateY(-4px);
-  box-shadow: 0 26px 46px -22px rgba(17, 24, 39, 0.28), 0 6px 16px -4px rgba(17, 24, 39, 0.1);
+  transform: rotateY(-3deg) rotateX(1deg) translateY(-6px);
+}
+.zine-card.is-open .zine-book {
+  transform: rotateY(0deg) rotateX(0deg);
+}
+.zine-card:hover:not(.is-open) .zine-floor-shadow {
+  transform: scaleX(1.04) translateY(3px);
+  opacity: 0.72;
 }
 
-/* Subtle stacked paper pages along the right edge */
-.zine-edges {
+/* Real 3D extruded hardcover faces: left spine, right paper block, bottom paper edge */
+.zine-side-right {
   position: absolute;
-  top: 6px;
-  bottom: 6px;
-  right: -9px;
-  width: 12px;
-  border-radius: 0 8px 8px 0;
-  background: repeating-linear-gradient(180deg, #fafaf8 0px, #fafaf8 2px, #e6e4de 2px, #e6e4de 3px);
-  border: 1px solid #dbd8d0;
-  border-left: 0;
-  z-index: 0;
+  top: 5px;
+  bottom: 5px;
+  right: 0;
+  width: 24px;
+  transform-origin: right center;
+  transform: rotateY(90deg);
+  background:
+    repeating-linear-gradient(180deg, #faf7f0 0px, #faf7f0 2px, #dfd7c6 2px, #dfd7c6 3px);
+  border-top: 1px solid #d4cab4;
+  border-bottom: 1px solid #d4cab4;
+  box-shadow: inset 6px 0 10px rgba(0, 0, 0, 0.14);
   pointer-events: none;
 }
-:root[data-theme="dark"] .zine-edges {
-  background: repeating-linear-gradient(180deg, #2a2f38 0px, #2a2f38 2px, #1e2229 2px, #1e2229 3px);
-  border-color: #363c47;
-}
-
-/* Quiet bookmark ribbon matching spine accent */
-.zine-ribbon {
+.zine-side-left {
   position: absolute;
-  right: 40px;
-  bottom: -12px;
-  width: 10px;
-  height: 22px;
-  background: var(--za);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
-  z-index: 0;
-  transform-origin: top center;
-  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.22s ease;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 24px;
+  transform-origin: left center;
+  transform: rotateY(-90deg);
+  background: linear-gradient(90deg, var(--z-deep) 0%, var(--z-cloth) 62%, var(--z-deep) 100%);
+  border-radius: 3px 0 0 3px;
+  box-shadow: inset -2px 0 6px rgba(0, 0, 0, 0.25);
   pointer-events: none;
 }
-.zine-card:hover .zine-ribbon {
-  transform: rotate(-8deg) translateY(3px);
-}
-.zine-card.is-open .zine-ribbon {
-  transform: translateY(-8px) scaleY(0.5);
-  opacity: 0;
+.zine-side-bottom {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 0;
+  height: 24px;
+  transform-origin: bottom center;
+  transform: rotateX(-90deg);
+  background: repeating-linear-gradient(90deg, #f6f1e6 0px, #f6f1e6 2px, #ded6c4 2px, #ded6c4 3px);
+  box-shadow: inset 0 6px 10px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
 }
 
 /* Crisp inside Table of Contents page */
 .zine-page {
   position: absolute;
-  inset: 0 0 0 4px;
+  inset: 0;
   z-index: 1;
-  border-radius: 3px 16px 16px 3px;
-  padding: 22px 24px 18px;
+  border-radius: 4px 12px 12px 4px;
+  padding: 24px 24px 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   background: #ffffff;
   color: #111827;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e2dfd7;
+  box-shadow: inset 12px 0 24px -18px rgba(17, 24, 39, 0.28);
   overflow: hidden;
+  transform: translateZ(-1px);
 }
 :root[data-theme="dark"] .zine-page {
   background: #171b22;
   color: #f3f4f6;
   border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 12px 0 24px -18px rgba(0, 0, 0, 0.7);
 }
 .zine-page-head {
   display: flex;
@@ -673,15 +693,15 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
 .zine-page-head h4 {
   margin: 0;
   font-family: var(--gdg-font, "Google Sans Flex", sans-serif);
-  font-size: 18px;
+  font-size: 19px;
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   font-weight: 700;
   color: inherit;
 }
 .zine-close {
   flex: none;
-  padding: 5px 11px;
+  padding: 6px 12px;
   border-radius: 99px;
   border: 1px solid #d1d5db;
   background: transparent;
@@ -733,7 +753,7 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
   min-width: 0;
   width: 100%;
   box-sizing: border-box;
-  padding: 7px 4px;
+  padding: 8px 4px;
   border-radius: 6px;
   text-decoration: none;
   color: inherit;
@@ -796,170 +816,116 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
   text-decoration: underline;
 }
 
-/* Swiss monograph front cover hinging on left accent cloth spine */
+/* Bespoke Clothbound Front Cover hinging open in real 3D */
 .zine-cover {
   position: absolute;
   inset: 0;
   z-index: 3;
   padding: 0;
   border: 0;
-  background: none;
+  background: var(--z-cloth);
   cursor: pointer;
-  display: flex;
-  align-items: stretch;
+  overflow: hidden;
   text-align: left;
   font: inherit;
-  border-radius: 3px 16px 16px 3px;
+  color: #ffffff;
+  border-radius: 4px 12px 12px 4px;
   transform-origin: left center;
-  transform: rotateY(0deg);
+  transform: translateZ(0px) rotateY(0deg);
   transform-style: preserve-3d;
   backface-visibility: hidden;
-  transition: transform 0.56s cubic-bezier(0.24, 0.82, 0.24, 1), opacity 0.26s ease 0.2s;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+  transition: transform 0.58s cubic-bezier(0.24, 0.82, 0.24, 1), opacity 0.26s ease 0.2s;
 }
 .zine-cover:focus-visible {
   outline: 2px solid var(--za);
   outline-offset: 4px;
 }
 .zine-card:hover:not(.is-open) .zine-cover {
-  transform: rotateY(-22deg);
+  transform: translateZ(0px) rotateY(-24deg);
 }
 .zine-card.is-open .zine-cover {
-  transform: rotateY(-102deg);
+  transform: translateZ(0px) rotateY(-104deg);
   opacity: 0;
   pointer-events: none;
 }
-.zine-spine {
-  flex: none;
-  width: 14px;
-  border-radius: 3px 0 0 3px;
-  background: var(--za);
+.zine-cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+  transition: transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.zine-cover-face {
+.zine-card:hover:not(.is-open) .zine-cover-img {
+  transform: scale(1.035);
+}
+.zine-cover-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(10, 18, 30, 0.24) 0%, rgba(10, 18, 30, 0) 28%, rgba(10, 18, 30, 0.08) 54%, rgba(10, 18, 30, 0.72) 100%);
+}
+/* Real vertical clothbound hinge groove */
+.zine-crease {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 18px;
+  width: 3px;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.34), rgba(255, 255, 255, 0.16), transparent);
+}
+.zine-cover-content {
   position: relative;
-  flex: 1 1 auto;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
-  padding: 22px 24px 20px;
-  border-radius: 0 16px 16px 0;
-  background:
-    radial-gradient(rgba(17, 24, 39, 0.045) 0.75px, transparent 0.75px) 0 0 / 12px 12px,
-    #fdfcfa;
-  color: #111827;
-  border: 1px solid #e5e3dc;
-  border-left: 1px solid rgba(17, 24, 39, 0.14);
-}
-:root[data-theme="dark"] .zine-cover-face {
-  background:
-    radial-gradient(rgba(255, 255, 255, 0.045) 0.75px, transparent 0.75px) 0 0 / 12px 12px,
-    #1b1f27;
-  color: #f3f4f6;
-  border-color: rgba(255, 255, 255, 0.12);
-  border-left-color: rgba(0, 0, 0, 0.35);
-}
-.zine-art {
-  display: block;
-  width: 100%;
-  height: 112px;
-  margin: 2px 0;
-  color: #111827;
-  overflow: hidden;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--za) 5%, transparent);
-  border: 1px solid color-mix(in srgb, var(--za) 16%, transparent);
-}
-:root[data-theme="dark"] .zine-art {
-  color: #f3f4f6;
-  background: color-mix(in srgb, var(--za) 8%, transparent);
-  border-color: rgba(255, 255, 255, 0.08);
-}
-.zine-art svg {
-  display: block;
   width: 100%;
   height: 100%;
-  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.zine-card:hover .zine-art svg {
-  transform: scale(1.04) translateX(2px);
-}
-.zine-rule {
-  display: block;
-  width: 28px;
-  height: 3px;
-  border-radius: 99px;
-  background: var(--za);
-  margin-bottom: 2px;
+  padding: 20px 24px 22px 34px;
+  box-sizing: border-box;
 }
 .zine-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  font: 600 13px/1 var(--gdg-font, "Google Sans Flex", sans-serif);
+  font: 600 12.5px/1 var(--gdg-font, "Google Sans Flex", sans-serif);
   font-variant-numeric: tabular-nums;
-  color: #6b7280;
-}
-:root[data-theme="dark"] .zine-top {
-  color: #9ca3af;
-}
-.zine-top span:first-child {
-  color: var(--zi-acc);
-  font-weight: 700;
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
 }
 .zine-copy {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: auto;
+  gap: 8px;
   min-width: 0;
 }
 .zine-copy h3 {
   margin: 0 !important;
   font-family: var(--gdg-font, "Google Sans Flex", sans-serif) !important;
-  font-size: clamp(26px, 2.5vw, 33px) !important;
-  line-height: 1.08 !important;
+  font-size: clamp(25px, 2.5vw, 31px) !important;
+  line-height: 1.06 !important;
   letter-spacing: -0.03em !important;
   font-weight: 700 !important;
-  color: inherit !important;
-}
-.zine-copy p {
-  margin: 0;
-  font-family: var(--gdg-font, "Google Sans Flex", sans-serif);
-  font-size: 14.5px;
-  line-height: 1.5;
-  color: #5f6368 !important;
-  max-width: 42ch;
-}
-:root[data-theme="dark"] .zine-copy p {
-  color: #9ca3af !important;
-}
-.zine-bot {
-  display: flex;
-  align-items: center;
-  padding-top: 14px;
-  border-top: 1px solid #eceae4;
-}
-:root[data-theme="dark"] .zine-bot {
-  border-top-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff !important;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.36);
 }
 .zine-open-hint {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  align-self: flex-start;
   font: 600 13.5px/1 var(--gdg-font, "Google Sans Flex", sans-serif);
-  color: #111827;
-  transition: color 0.18s ease;
-}
-:root[data-theme="dark"] .zine-open-hint {
-  color: #f3f4f6;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
 }
 .zine-open-hint i {
   font-style: normal;
   transition: transform 0.2s ease;
-}
-.zine-card:hover .zine-open-hint {
-  color: var(--zi-acc);
 }
 .zine-card:hover .zine-open-hint i {
   transform: translateX(4px);
@@ -968,21 +934,18 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
 @media (max-width: 720px) {
   .page-home #home-blogs .blog-home-grid.zine-shelf {
     grid-template-columns: 1fr !important;
-    gap: 24px !important;
-    padding: 4px 10px 20px 2px;
+    gap: 36px !important;
+    padding: 12px 16px 28px 12px;
   }
   .zine-card,
   .zine-book {
-    min-height: 320px;
+    min-height: 310px;
   }
-  .zine-art {
-    height: 94px;
+  .zine-book {
+    transform: rotateY(-6deg) rotateX(2deg);
   }
-  .zine-cover-face {
-    padding: 20px;
-  }
-  .zine-spine {
-    width: 11px;
+  .zine-cover-content {
+    padding: 18px 20px 20px 30px;
   }
   .zine-toc li a {
     padding: 8px 2px;
@@ -1001,7 +964,8 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
 @media (prefers-reduced-motion: reduce) {
   .zine-book,
   .zine-cover,
-  .zine-ribbon,
+  .zine-cover-img,
+  .zine-floor-shadow,
   .zine-open-hint i {
     transition-duration: 0.01ms !important;
   }

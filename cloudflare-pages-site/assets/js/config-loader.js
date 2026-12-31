@@ -1213,22 +1213,23 @@
 
         const paletteOrder = ['b', 'g', 'y', 'r'];
         const spineAccents = {
-          b: {
-            accent: '#4285f4', ink: '#1a73e8',
-            art: '<g fill="none" stroke="currentColor" stroke-opacity=".14" stroke-width="1.25"><circle cx="148" cy="72" r="56"/><circle cx="104" cy="72" r="56"/><circle cx="126" cy="72" r="34"/><line x1="20" y1="72" x2="216" y2="72" stroke-dasharray="3 4"/><line x1="126" y1="8" x2="126" y2="136" stroke-dasharray="3 4"/></g><circle cx="104" cy="72" r="14" fill="#4285f4"/><circle cx="148" cy="72" r="14" fill="#1a73e8" fill-opacity=".22"/><circle cx="126" cy="40" r="5" fill="#fbbc04"/>'
-          },
-          g: {
-            accent: '#34a853', ink: '#1e8e3e',
-            art: '<g fill="none" stroke="currentColor" stroke-opacity=".13" stroke-width="1.25"><rect x="34" y="20" width="58" height="40" rx="6"/><rect x="102" y="20" width="84" height="40" rx="6"/><rect x="34" y="70" width="110" height="46" rx="6"/><rect x="154" y="70" width="32" height="46" rx="6"/></g><rect x="34" y="70" width="54" height="46" rx="6" fill="#34a853"/><rect x="102" y="20" width="34" height="40" rx="6" fill="#34a853" fill-opacity=".2"/><circle cx="170" cy="40" r="7" fill="#4285f4"/>'
-          },
-          y: {
-            accent: '#fbbc04', ink: '#b06000',
-            art: '<g fill="none" stroke="currentColor" stroke-opacity=".14" stroke-width="1.25"><path d="M24 114a96 96 0 0 1 192 0"/><path d="M56 114a64 64 0 0 1 128 0"/><path d="M88 114a32 32 0 0 1 64 0"/><line x1="20" y1="114" x2="220" y2="114"/></g><circle cx="120" cy="82" r="13" fill="#fbbc04"/><circle cx="164" cy="64" r="5" fill="#ea4335"/>'
-          },
-          r: {
-            accent: '#ea4335', ink: '#c5221f',
-            art: '<g fill="none" stroke="currentColor" stroke-opacity=".14" stroke-width="1.25"><line x1="24" y1="108" x2="212" y2="108"/><rect x="38" y="66" width="28" height="42" rx="4"/><rect x="78" y="42" width="28" height="66" rx="4"/><rect x="118" y="22" width="28" height="86" rx="4"/><rect x="158" y="54" width="28" height="54" rx="4"/></g><rect x="118" y="22" width="28" height="86" rx="4" fill="#ea4335"/><circle cx="52" cy="52" r="5" fill="#4285f4"/>'
+          b: { accent: '#4285f4', ink: '#1a73e8', cloth: '#153e80', deep: '#0e2d61' },
+          g: { accent: '#34a853', ink: '#1e8e3e', cloth: '#135a30', deep: '#0b3c1f' },
+          y: { accent: '#fbbc04', ink: '#b06000', cloth: '#c88d00', deep: '#8a6000' },
+          r: { accent: '#ea4335', ink: '#c5221f', cloth: '#a52219', deep: '#6e140e' }
+        };
+        const coverForSeries = (s, key) => {
+          const slug = String(s.slug || '').toLowerCase();
+          const title = String(s.title || '').toLowerCase();
+          if (slug.includes('build-logs') || title.includes('communit')) {
+            return '/assets/img/blog/cover-learn-with-communities.webp';
           }
+          if (slug.includes('build-in-public') || title.includes('build in public')) {
+            return '/assets/img/blog/cover-build-in-public.webp';
+          }
+          return key === 'g'
+            ? '/assets/img/blog/cover-build-in-public.webp'
+            : '/assets/img/blog/cover-learn-with-communities.webp';
         };
         const seriesPostsMap = new Map();
         seriesList.forEach(s => seriesPostsMap.set(s.id, []));
@@ -1266,10 +1267,11 @@
                   return `<li><a href="${esc(blogPostHref(p))}"><span class="zn-no">${idx + 1}</span><span class="zn-ti">${esc(p.title)}</span><span class="zn-rt">${esc(meta)}</span></a></li>`;
                 }).join('')
               : `<li class="zn-empty">New articles are on the way.</li>`;
-            return `<article class="zine-card zine-${key}" style="--za:${t.accent};--zi-acc:${t.ink}">
-              <span class="zine-ribbon" aria-hidden="true"></span>
+            return `<article class="zine-card zine-${key}" style="--za:${t.accent};--zi-acc:${t.ink};--z-cloth:${t.cloth};--z-deep:${t.deep}">
               <div class="zine-book">
-                <div class="zine-edges" aria-hidden="true"></div>
+                <div class="zine-side-right" aria-hidden="true"></div>
+                <div class="zine-side-left" aria-hidden="true"></div>
+                <div class="zine-side-bottom" aria-hidden="true"></div>
                 <div class="zine-page">
                   <div class="zine-page-head">
                     <h4>${esc(s.title)}</h4>
@@ -1282,26 +1284,22 @@
                   </div>
                 </div>
                 <button type="button" class="zine-cover" aria-expanded="false" aria-label="Open ${esc(s.title)}">
-                  <span class="zine-spine" aria-hidden="true"></span>
-                  <span class="zine-cover-face">
+                  <img class="zine-cover-img" src="${esc(coverForSeries(s, key))}" alt="" loading="lazy" decoding="async">
+                  <span class="zine-cover-scrim" aria-hidden="true"></span>
+                  <span class="zine-crease" aria-hidden="true"></span>
+                  <span class="zine-cover-content">
                     <span class="zine-top">
                       <span>${issueNo}</span>
                       <span>${esc(countLabel)}</span>
                     </span>
-                    <span class="zine-art" aria-hidden="true">
-                      <svg viewBox="0 0 220 132">${t.art}</svg>
-                    </span>
                     <span class="zine-copy">
-                      <span class="zine-rule" aria-hidden="true"></span>
                       <h3>${esc(s.title)}</h3>
-                      <p>${esc(desc)}</p>
-                    </span>
-                    <span class="zine-bot">
                       <span class="zine-open-hint">Read contents <i>→</i></span>
                     </span>
                   </span>
                 </button>
               </div>
+              <span class="zine-floor-shadow" aria-hidden="true"></span>
             </article>`;
           })
           .join('');
