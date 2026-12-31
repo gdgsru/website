@@ -92,7 +92,7 @@
     return html ? `<nav class="tm-links" aria-label="${esc(name)} social links">${html}</nav>` : '';
   }
 
-  /** One card — 3D opening studio dossier (direct sibling to homepage 3D blog books). */
+  /** One card — editorial portrait pass inspired by clean cutout badge cards. */
   function cardHTML(raw, opts = {}) {
     const m = normalise(raw), index = opts.index || 0;
     const color = m.accent || ACCENTS[index % 4];
@@ -101,48 +101,51 @@
     const idTail = code.replace(/^\d\d-/, '').replace(/^GDG SRU · /, '') || 'GDG';
     const isLead = opts.kind === 'leadership' && m.level === 'lead';
     const isAdvisor = /advisor/i.test(m.role);
-    const badge = isLead ? 'Lead' : isAdvisor ? 'Advisor' : LEVELS[m.level];
+    const ribbonText = isLead ? 'LEAD' : isAdvisor ? 'ADV' : m.level === 'organizer' ? 'ORG' : 'CORE';
+    const ribbonIcon = isLead ? '★' : isAdvisor ? '◆' : m.level === 'organizer' ? '✦' : '●';
+    const deptShort = (m.department || 'Community')
+      .replace(/^Chapter\s+/i, '')
+      .replace(/\s*&\s*.*$/, '')
+      .replace(/\s+(Team|Wing|Dept|Department)$/i, '')
+      .trim() || 'Core';
     const showSub = m.subtitle && m.subtitle.toLowerCase() !== m.role.toLowerCase();
+    const frontBlurb = m.bio || (showSub ? `${m.role} · ${m.subtitle}` : m.role);
     const portrait = m.photo
-      ? `<span class="tm-d-portrait has-photo"><span class="tm-d-ini" aria-hidden="true">${esc(ini)}</span><img class="tm-d-photo tm-riso-photo-image" src="${esc(m.photo)}" alt="${esc(m.name)}" loading="lazy" decoding="async" style="object-position:${esc(m.pos)}"></span>`
-      : `<span class="tm-d-portrait no-photo"><span class="tm-d-ini" aria-hidden="true">${esc(ini)}</span></span>`;
+      ? `<span class="tm-p-portrait has-photo"><span class="tm-p-ini" aria-hidden="true">${esc(ini)}</span><img class="tm-p-photo tm-riso-photo-image" src="${esc(m.photo)}" alt="${esc(m.name)}" loading="lazy" decoding="async" style="object-position:${esc(m.pos)}"></span>`
+      : `<span class="tm-p-portrait no-photo"><span class="tm-p-ini" aria-hidden="true">${esc(ini)}</span></span>`;
     const social = links(m.socials, m.name);
-    const featuredCls = isLead ? ' tm-d-featured' : '';
-    return `<article class="tm-card tm-dossier tm-d-${color}${featuredCls}" data-c="${color}" data-level="${m.level}" data-role="${esc(m.role)}" data-department="${esc(m.department || 'Community')}" tabindex="0" aria-label="${esc(m.name + ', ' + m.role)}. Press Enter or Space to open profile." aria-expanded="false">
-  <div class="tm-d-book">
-    <span class="tm-d-edges" aria-hidden="true"></span>
-    <span class="tm-d-ribbon" aria-hidden="true"></span>
-    <div class="tm-face tm-face-back tm-d-inside" aria-hidden="true" inert>
-      <div class="tm-d-in-head">
-        <span class="tm-d-dept-pill">${esc(m.department || 'Community')}</span>
-        <button class="tm-return tm-d-close" type="button" data-card-return aria-label="Close ${esc(m.name)}'s profile">Close</button>
+    const elevated = isLead ? ' tm-p-featured' : '';
+    return `<article class="tm-card tm-pass tm-p-${color}${elevated}" data-c="${color}" data-level="${m.level}" data-role="${esc(m.role)}" data-department="${esc(m.department || 'Community')}" tabindex="0" aria-label="${esc(m.name + ', ' + m.role)}. Press Enter or Space to see profile and socials." aria-expanded="false">
+  <div class="tm-p-shell">
+    <div class="tm-face tm-face-front tm-p-front">
+      <div class="tm-p-bg" aria-hidden="true"></div>
+      <div class="tm-p-art" aria-hidden="true">${portrait}</div>
+      <div class="tm-p-mist" aria-hidden="true"></div>
+      <span class="tm-p-ribbon" aria-hidden="true"><small>${ribbonText}</small><b>${ribbonIcon}</b></span>
+      <span class="tm-p-pill">${esc(m.level === 'lead' ? 'Lead' : isAdvisor ? 'Mentor' : '2026')} ★</span>
+      <div class="tm-p-body">
+        <h3 class="tm-p-name">${esc(m.name)}</h3>
+        <p class="tm-p-desc">${esc(frontBlurb)}</p>
+        <div class="tm-p-foot">
+          <div class="tm-p-stat"><span>ID</span><b>${esc(idTail)}</b></div>
+          <div class="tm-p-stat"><span>Team</span><b>${esc(deptShort)}</b></div>
+          <span class="tm-p-cta">Connect</span>
+        </div>
       </div>
-      <div class="tm-d-in-id">
-        <h3>${esc(m.name)}</h3>
-        <p class="tm-d-in-role">${esc(m.role)}</p>
-        ${showSub ? `<p class="tm-d-in-sub">${esc(m.subtitle)}</p>` : ''}
-        ${m.bio ? `<p class="tm-d-in-bio">${esc(m.bio)}</p>` : ''}
-      </div>
-      ${social ? `<div class="tm-d-in-social"><span class="tm-d-soc-lbl">Connect</span>${social}</div>` : ''}
-      <div class="tm-d-in-foot"><span>${esc(code)}</span><span>GDG SRU</span></div>
     </div>
-    <div class="tm-face tm-face-front tm-d-cover">
-      <span class="tm-d-spine" aria-hidden="true"></span>
-      <div class="tm-d-cover-face">
-        <div class="tm-d-top">
-          <span class="tm-d-id">${esc(idTail)}</span>
-          <span class="tm-d-badge">${esc(badge)}</span>
-        </div>
-        <div class="tm-d-art">${portrait}</div>
-        <div class="tm-d-meta">
-          <h3 class="tm-d-name">${esc(m.name)}</h3>
-          <p class="tm-d-role">${esc(m.role)}</p>
-        </div>
-        <div class="tm-d-bot">
-          <span class="tm-d-dept">${esc(m.department || 'Community')}</span>
-          <span class="tm-d-hint">Open <i>→</i></span>
-        </div>
+    <div class="tm-face tm-face-back tm-p-back" aria-hidden="true" inert>
+      <div class="tm-p-back-head">
+        <span class="tm-p-back-tag">${esc(m.department || 'Community')}</span>
+        <button class="tm-return tm-p-close" type="button" data-card-return aria-label="Back to ${esc(m.name)}'s card">Back</button>
       </div>
+      <div class="tm-p-back-id">
+        <h3>${esc(m.name)}</h3>
+        <p class="tm-p-back-role">${esc(m.role)}</p>
+        ${showSub ? `<p class="tm-p-back-sub">${esc(m.subtitle)}</p>` : ''}
+        ${m.bio ? `<p class="tm-p-back-bio">${esc(m.bio)}</p>` : ''}
+      </div>
+      ${social ? `<div class="tm-p-back-soc"><span class="tm-p-soc-lbl">Connect</span>${social}</div>` : ''}
+      <div class="tm-p-back-foot"><span>${esc(code)}</span><span>GDG SRU</span></div>
     </div>
   </div>
 </article>`;
@@ -764,7 +767,7 @@
   document.addEventListener('error', (e) => {
     const img = e.target;
     if (!(img instanceof HTMLImageElement) || !img.classList.contains('tm-riso-photo-image')) return;
-    const p = img.closest('.tm-d-portrait, .tm-riso-portrait');
+    const p = img.closest('.tm-p-portrait, .tm-d-portrait, .tm-riso-portrait');
     if (p) { p.classList.remove('has-photo'); p.classList.add('no-photo'); }
     img.remove();
   }, true);
