@@ -566,3 +566,57 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
     font-size: 11.5px;
   }
 }
+
+/* Signature stacked poster blog cards (.g16-bp) on homepage #home-blogs */
+.page-home #home-blogs .blog-home-grid.home-blog-posters {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)) !important;
+  gap: clamp(24px, 3vw, 38px) !important;
+  padding: 12px 10px 20px;
+  align-items: stretch !important;
+}
+.page-home #home-blogs .home-blog-posters .g16-bp {
+  max-width: none !important;
+  width: 100% !important;
+  aspect-ratio: 16 / 10 !important;
+  min-height: 270px !important;
+}
+.page-home #home-blogs .home-blog-posters .g16-bp-b {
+  padding: 26px 26px 22px;
+}
+.page-home #home-blogs .home-blog-posters .g16-bp-b h3 {
+  font-size: clamp(26px, 2.5vw, 34px) !important;
+  line-height: 1.06;
+}
+.page-home #home-blogs .home-blog-posters .g16-bp-x p {
+  font-size: 15px !important;
+  line-height: 1.45;
+  max-width: 44ch;
+}
+.page-home #home-blogs .home-blog-posters .g16-bp-tag {
+  font-size: 12.5px;
+  padding: 6px 14px;
+}
+.page-home #home-blogs .home-blog-posters .g16-bp-m {
+  font-size: 13.5px;
+}
+@media (max-width: 680px) {
+  .page-home #home-blogs .blog-home-grid.home-blog-posters {
+    grid-template-columns: 1fr !important;
+    gap: 24px !important;
+    padding: 8px 6px 16px;
+  }
+  .page-home #home-blogs .home-blog-posters .g16-bp {
+    aspect-ratio: 4 / 3 !important;
+    min-height: 230px !important;
+  }
+  .page-home #home-blogs .home-blog-posters .g16-bp-b {
+    padding: 20px 18px 18px;
+  }
+  .page-home #home-blogs .home-blog-posters .g16-bp-b h3 {
+    font-size: 24px !important;
+  }
+  .page-home #home-blogs .home-blog-posters .g16-bp-x p {
+    font-size: 13.5px !important;
+  }
+}

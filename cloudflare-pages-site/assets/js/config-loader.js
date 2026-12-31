@@ -1211,11 +1211,33 @@
         }
         if (!picked.length) picked = seriesList.slice(0, 3);
 
-        homeGrid.classList.add('g16-row', 'bs-spot-grid');
+        const paletteOrder = ['b', 'g', 'y', 'r'];
+        const usedKeys = new Set();
+        homeGrid.classList.remove('bs-spot-grid');
+        homeGrid.classList.add('g16-row', 'home-blog-posters');
         homeGrid.innerHTML = picked
-          .map((s, i) => renderSeriesCard(s, i, countBySeries.get(s.id) || 0))
+          .map((s, i) => {
+            let key = paletteOrder.includes(s.color) ? s.color : paletteOrder[i % paletteOrder.length];
+            if (usedKeys.has(key)) {
+              key = paletteOrder.find(k => !usedKeys.has(k)) || paletteOrder[i % paletteOrder.length];
+            }
+            usedKeys.add(key);
+            const postsCount = countBySeries.get(s.id) || 0;
+            const countLabel = postsCount ? `${postsCount} ${postsCount === 1 ? 'story' : 'stories'}` : 'Series';
+            return GDG16.blog({
+              key,
+              tag: `Series ${String(i + 1).padStart(2, '0')} · ${countLabel}`,
+              title: s.title,
+              text: s.description || 'Explore all stories, guides, and tutorials in this series.',
+              author: 'GDG SRU',
+              meta: 'Explore series →',
+              href: `/blog/?series=${encodeURIComponent(s.slug || s.id)}`,
+              image: '',
+              external: false
+            }, i);
+          })
           .join('');
-        $$('.g16-bp, .bs-spot', homeGrid).forEach(card => card.classList.add('in'));
+        $$('.g16-bp', homeGrid).forEach(card => card.classList.add('in'));
         return;
       }
 
