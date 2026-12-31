@@ -615,6 +615,16 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
 }
 
 /* Real 3D extruded hardcover faces folded backward into -Z (0 to -24px) */
+.zine-side-right,
+.zine-side-left,
+.zine-side-bottom {
+  transition: opacity 0.32s ease;
+}
+.zine-card.is-open .zine-side-right,
+.zine-card.is-open .zine-side-left,
+.zine-card.is-open .zine-side-bottom {
+  opacity: 0;
+}
 .zine-side-right {
   position: absolute;
   top: 4px;
@@ -659,7 +669,7 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
 .zine-page {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 2;
   border-radius: 4px 12px 12px 4px;
   padding: 24px 24px 20px;
   display: flex;
@@ -670,7 +680,14 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
   border: 1px solid #e2dfd7;
   box-shadow: inset 12px 0 24px -18px rgba(17, 24, 39, 0.28);
   overflow: hidden;
-  transform: translateZ(-1px);
+  transform: translateZ(0px);
+  pointer-events: none;
+}
+.zine-card.is-open .zine-page {
+  z-index: 6;
+  transform: translateZ(6px);
+  pointer-events: auto;
+  box-shadow: 0 18px 36px -22px rgba(17, 24, 39, 0.24), 0 3px 10px -3px rgba(17, 24, 39, 0.08);
 }
 :root[data-theme="dark"] .zine-page {
   background: #171b22;
@@ -830,23 +847,26 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
   color: #ffffff;
   border-radius: 4px 12px 12px 4px;
   transform-origin: left center;
-  transform: translateZ(0px) rotateY(0deg);
-  transform-style: preserve-3d;
+  transform: translateZ(2px) rotateY(0deg);
   backface-visibility: hidden;
+  visibility: visible;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.25);
-  transition: transform 0.58s cubic-bezier(0.24, 0.82, 0.24, 1), opacity 0.26s ease 0.2s;
+  transition: transform 0.56s cubic-bezier(0.24, 0.82, 0.24, 1), opacity 0.24s ease 0.18s, visibility 0s linear 0s;
 }
 .zine-cover:focus-visible {
   outline: 2px solid var(--za);
   outline-offset: 4px;
 }
 .zine-card:hover:not(.is-open) .zine-cover {
-  transform: translateZ(0px) rotateY(-24deg);
+  transform: translateZ(2px) rotateY(-24deg);
 }
 .zine-card.is-open .zine-cover {
-  transform: translateZ(0px) rotateY(-104deg);
+  transform: translateZ(2px) rotateY(-104deg);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
+  z-index: 0;
+  transition: transform 0.56s cubic-bezier(0.24, 0.82, 0.24, 1), opacity 0.24s ease 0.18s, visibility 0s linear 0.44s;
 }
 .zine-cover-img {
   position: absolute;
