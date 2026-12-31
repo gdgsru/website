@@ -121,7 +121,8 @@
       : `<span class="tm-p-portrait no-photo"><span class="tm-p-ini" aria-hidden="true">${esc(ini)}</span></span>`;
     const social = links(m.socials, m.name);
     const elevated = isLead ? ' tm-p-featured' : '';
-    return `<article class="tm-card tm-pass tm-p-${color}${elevated}" data-c="${color}" data-level="${m.level}" data-role="${esc(m.role)}" data-department="${esc(m.department || 'Community')}" tabindex="0" aria-label="${esc(m.name + ', ' + m.role)}. Press Enter or Space to see profile and socials." aria-expanded="false">
+    const centered = opts.kind === 'leadership' && opts.total === 3 && index === 1 ? ' tm-p-center' : '';
+    return `<article class="tm-card tm-pass tm-p-${color}${elevated}${centered}" data-c="${color}" data-level="${m.level}" data-role="${esc(m.role)}" data-department="${esc(m.department || 'Community')}" tabindex="0" aria-label="${esc(m.name + ', ' + m.role)}. Press Enter or Space to see profile and socials." aria-expanded="false">
   <div class="tm-p-shell">
     <div class="tm-face tm-face-front tm-p-front">
       <div class="tm-p-bg" aria-hidden="true"></div>
@@ -161,7 +162,7 @@
 
   function sectionHTML(d, members) {
     const id = sectionId(d), n = members.length;
-    return `<section class="tm-sec tm-sec-${id}" id="${id}" data-team-section><div class="tm-head"><div class="tm-head-main"><span class="tm-kicker">${KICKER[d.kind] || KICKER.department}</span><h2>${esc(d.heading || d.name)}</h2>${d.description ? `<p>${esc(d.description)}</p>` : ''}</div><span class="tm-count" data-total="${n}">${n} ${n === 1 ? 'person' : 'people'}</span></div><div class="tm-grid" data-count="${n}">${members.map((m, i) => cardHTML(m, { kind: d.kind, index: i })).join('')}</div><p class="tm-empty" hidden>No team members match your search.</p></section>`;
+    return `<section class="tm-sec tm-sec-${id}" id="${id}" data-team-section><div class="tm-head"><div class="tm-head-main"><span class="tm-kicker">${KICKER[d.kind] || KICKER.department}</span><h2>${esc(d.heading || d.name)}</h2>${d.description ? `<p>${esc(d.description)}</p>` : ''}</div><span class="tm-count" data-total="${n}">${n} ${n === 1 ? 'person' : 'people'}</span></div><div class="tm-grid" data-count="${n}">${members.map((m, i) => cardHTML(m, { kind: d.kind, index: i, total: n })).join('')}</div><p class="tm-empty" hidden>No team members match your search.</p></section>`;
   }
 
   const D_COLORS = {
