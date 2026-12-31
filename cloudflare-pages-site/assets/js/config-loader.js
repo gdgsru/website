@@ -1212,11 +1212,11 @@
         if (!picked.length) picked = seriesList.slice(0, 3);
 
         const paletteOrder = ['b', 'g', 'y', 'r'];
-        const zineMeta = {
-          b: { bg: '#1a73e8', deep: '#1557b0', accent: '#fbbc04', ink: '#ffffff', rule: 'rgba(255,255,255,0.28)', mark: '<circle cx="48" cy="48" r="24" fill="#fbbc04"/><path d="M12 84a36 36 0 0 1 36-36v36z" fill="#ea4335"/><rect x="52" y="16" width="28" height="28" rx="8" fill="#34a853" transform="rotate(14 66 30)"/>' },
-          g: { bg: '#1e8e3e', deep: '#137333', accent: '#fbbc04', ink: '#ffffff', rule: 'rgba(255,255,255,0.28)', mark: '<rect x="44" y="18" width="32" height="32" rx="10" fill="#fbbc04" transform="rotate(16 60 34)"/><path d="M14 84a38 38 0 0 1 38-38v38z" fill="#4285f4"/><circle cx="28" cy="28" r="11" fill="#ea4335"/>' },
-          y: { bg: '#fbbc04', deep: '#d99e00', accent: '#171c26', ink: '#171c26', rule: 'rgba(23,28,38,0.22)', mark: '<circle cx="32" cy="48" r="24" fill="#34a853"/><path d="M46 84a28 28 0 0 1 42-24v24z" fill="#4285f4"/><rect x="50" y="16" width="36" height="14" rx="7" fill="#ea4335"/>' },
-          r: { bg: '#d93025', deep: '#a50e0e', accent: '#fbbc04', ink: '#ffffff', rule: 'rgba(255,255,255,0.28)', mark: '<rect x="46" y="16" width="36" height="36" rx="11" fill="#4285f4"/><path d="M12 84L34 38L56 84Z" fill="#fbbc04"/><circle cx="26" cy="26" r="9" fill="none" stroke="#fff" stroke-width="5"/>' }
+        const spineAccents = {
+          b: { accent: '#4285f4', ink: '#1a73e8' },
+          g: { accent: '#34a853', ink: '#1e8e3e' },
+          y: { accent: '#fbbc04', ink: '#b06000' },
+          r: { accent: '#ea4335', ink: '#c5221f' }
         };
         const seriesPostsMap = new Map();
         seriesList.forEach(s => seriesPostsMap.set(s.id, []));
@@ -1241,58 +1241,48 @@
               key = paletteOrder.find(k => !usedKeys.has(k)) || paletteOrder[i % paletteOrder.length];
             }
             usedKeys.add(key);
-            const t = zineMeta[key];
+            const t = spineAccents[key];
             const issueNo = String(i + 1).padStart(2, '0');
             const posts = seriesPostsMap.get(s.id) || [];
             const postsCount = posts.length;
-            const countLabel = postsCount ? `${postsCount} ${postsCount === 1 ? 'story' : 'stories'}` : 'Coming soon';
-            const desc = s.description || 'Explore all stories, guides, and tutorials in this series.';
+            const countLabel = postsCount ? `${postsCount} ${postsCount === 1 ? 'article' : 'articles'}` : 'Coming soon';
+            const desc = s.description || 'Explore all articles and guides in this collection.';
             const href = `/blog/?series=${encodeURIComponent(s.slug || s.id)}`;
             const tocRows = posts.length
               ? posts.map((p, idx) => {
                   const meta = blogReadMeta(p).replace(/\s*read\s*→?$/i, '').replace(/\s*→$/, '');
-                  return `<li><a href="${esc(blogPostHref(p))}"><span class="zn-no">${idx + 1}.</span><span class="zn-ti">${esc(p.title)}</span><span class="zn-rt">${esc(meta)}</span></a></li>`;
+                  return `<li><a href="${esc(blogPostHref(p))}"><span class="zn-no">${idx + 1}</span><span class="zn-ti">${esc(p.title)}</span><span class="zn-rt">${esc(meta)}</span></a></li>`;
                 }).join('')
-              : `<li class="zn-empty">New stories are on the way.</li>`;
-            return `<article class="zine-card zine-${key}" style="--zb:${t.bg};--zd:${t.deep};--za:${t.accent};--zi:${t.ink};--zr:${t.rule}">
+              : `<li class="zn-empty">New articles are on the way.</li>`;
+            return `<article class="zine-card zine-${key}" style="--za:${t.accent};--zi-acc:${t.ink}">
               <span class="zine-ribbon" aria-hidden="true"></span>
               <div class="zine-book">
-                <div class="zine-edges" aria-hidden="true"><i></i><i></i><i></i></div>
+                <div class="zine-edges" aria-hidden="true"></div>
                 <div class="zine-page">
                   <div class="zine-page-head">
-                    <div>
-                      <span class="zine-page-kicker">Issue ${issueNo}</span>
-                      <h4>${esc(s.title)}</h4>
-                    </div>
+                    <h4>${esc(s.title)}</h4>
                     <button type="button" class="zine-close" aria-label="Close cover">Close</button>
                   </div>
                   <ol class="zine-toc">${tocRows}</ol>
                   <div class="zine-page-foot">
-                    <span>GDG on Campus · SRU</span>
+                    <span>${esc(countLabel)}</span>
                     <a href="${esc(href)}">View all →</a>
                   </div>
                 </div>
-                <button type="button" class="zine-cover" aria-expanded="false" aria-label="Open issue ${issueNo}: ${esc(s.title)}">
-                  <span class="zine-spine" aria-hidden="true"><span>${issueNo}</span></span>
+                <button type="button" class="zine-cover" aria-expanded="false" aria-label="Open ${esc(s.title)}">
+                  <span class="zine-spine" aria-hidden="true"></span>
                   <span class="zine-cover-face">
-                    <span class="zine-frame">
-                      <span class="zine-top">
-                        <span>Issue ${issueNo}</span>
-                        <span>${esc(countLabel)}</span>
-                      </span>
-                      <span class="zine-mid">
-                        <svg class="zine-emblem" viewBox="0 0 96 96" aria-hidden="true">${t.mark}</svg>
-                        <span class="zine-copy">
-                          <h3>${esc(s.title)}</h3>
-                          <p>${esc(desc)}</p>
-                        </span>
-                      </span>
-                      <span class="zine-bot">
-                        <span>GDG on Campus SRU</span>
-                        <span class="zine-open-hint">Open →</span>
-                      </span>
+                    <span class="zine-top">
+                      <span>${issueNo}</span>
+                      <span>${esc(countLabel)}</span>
                     </span>
-                    <span class="zine-sheen" aria-hidden="true"></span>
+                    <span class="zine-copy">
+                      <h3>${esc(s.title)}</h3>
+                      <p>${esc(desc)}</p>
+                    </span>
+                    <span class="zine-bot">
+                      <span class="zine-open-hint">Read contents <i>→</i></span>
+                    </span>
                   </span>
                 </button>
               </div>
