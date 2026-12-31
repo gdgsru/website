@@ -585,17 +585,17 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
   width: 100%;
   height: 100%;
   min-height: 328px;
-  border-radius: 6px 20px 20px 6px;
+  border-radius: 6px 18px 18px 6px;
   transform-style: preserve-3d;
-  box-shadow: 8px 10px 0 rgba(17, 27, 46, 0.9), 0 26px 42px -22px rgba(17, 27, 46, 0.44);
-  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.4s ease;
+  box-shadow: 6px 7px 0 #171c26;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s ease;
 }
 :root[data-theme="dark"] .zine-book {
-  box-shadow: 10px 12px 0 rgba(0, 0, 0, 0.65), 0 28px 48px -20px color-mix(in srgb, var(--zb) 40%, #000);
+  box-shadow: 6px 7px 0 #090c12;
 }
 .zine-card:hover:not(.is-open) .zine-book {
-  transform: translateY(-5px);
-  box-shadow: 13px 16px 0 rgba(17, 27, 46, 0.92), 0 36px 50px -22px color-mix(in srgb, var(--zb) 46%, rgba(17, 27, 46, 0.55));
+  transform: translateY(-4px);
+  box-shadow: 9px 11px 0 #171c26;
 }
 
 /* Stacked cream paper edges on right side of the book */
@@ -635,7 +635,6 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
   z-index: 0;
   transform-origin: top center;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
   transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s ease;
   pointer-events: none;
 }
@@ -810,13 +809,12 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
   text-align: left;
   font: inherit;
   color: var(--zi);
-  border-radius: 6px 20px 20px 6px;
+  border-radius: 6px 18px 18px 6px;
   transform-origin: left center;
   transform: rotateY(0deg);
   transform-style: preserve-3d;
   backface-visibility: hidden;
-  transition: transform 0.62s cubic-bezier(0.24, 0.82, 0.24, 1), opacity 0.28s ease 0.22s;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  transition: transform 0.58s cubic-bezier(0.24, 0.82, 0.24, 1), opacity 0.28s ease 0.22s;
 }
 .zine-cover:focus-visible {
   outline: 3px solid #4285f4;
@@ -834,11 +832,10 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
   flex: none;
   width: 36px;
   border-radius: 6px 0 0 6px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--zd) 82%, #000) 0%, var(--zd) 46%, color-mix(in srgb, var(--zb) 88%, #000) 78%, color-mix(in srgb, var(--zd) 72%, #000) 100%);
-  border-right: 1.5px solid color-mix(in srgb, var(--zd) 55%, #000);
+  background: var(--zd);
+  border-right: 1px solid rgba(0, 0, 0, 0.22);
   display: grid;
   place-items: center;
-  box-shadow: inset -3px 0 7px rgba(0, 0, 0, 0.24);
 }
 .zine-spine span {
   writing-mode: vertical-rl;
@@ -854,11 +851,9 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
   flex: 1 1 auto;
   display: flex;
   padding: 18px 20px;
-  border-radius: 0 20px 20px 0;
+  border-radius: 0 18px 18px 0;
   overflow: hidden;
-  background:
-    radial-gradient(120% 80% at 88% 12%, rgba(255, 255, 255, 0.18), transparent 58%),
-    linear-gradient(160deg, var(--zb) 0%, var(--zd) 100%);
+  background: var(--zb);
 }
 .zine-frame {
   position: relative;
@@ -890,8 +885,7 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
   flex: none;
   width: 78px;
   height: 78px;
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.2));
-  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .zine-card:hover .zine-emblem {
   transform: rotate(-8deg) scale(1.06);
@@ -950,16 +944,7 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
   transform: translateX(3px);
 }
 .zine-sheen {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(280px circle at var(--mx, 60%) var(--my, 35%), rgba(255, 255, 255, 0.26), transparent 68%);
-  transition: opacity 0.25s ease;
-}
-.zine-card:hover .zine-sheen {
-  opacity: 1;
+  display: none;
 }
 
 @media (max-width: 720px) {

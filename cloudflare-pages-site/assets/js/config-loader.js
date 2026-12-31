@@ -1213,10 +1213,10 @@
 
         const paletteOrder = ['b', 'g', 'y', 'r'];
         const zineMeta = {
-          b: { bg: '#1e5fd6', deep: '#123e94', accent: '#fbbc04', ink: '#ffffff', rule: 'rgba(255,255,255,0.28)', mark: '<circle cx="48" cy="48" r="24" fill="#fbbc04"/><path d="M12 84a36 36 0 0 1 36-36v36z" fill="#ea4335"/><rect x="52" y="16" width="28" height="28" rx="8" fill="#34a853" transform="rotate(14 66 30)"/>' },
-          g: { bg: '#1d8a46', deep: '#125a2e', accent: '#fbbc04', ink: '#ffffff', rule: 'rgba(255,255,255,0.28)', mark: '<rect x="44" y="18" width="32" height="32" rx="10" fill="#fbbc04" transform="rotate(16 60 34)"/><path d="M14 84a38 38 0 0 1 38-38v38z" fill="#4285f4"/><circle cx="28" cy="28" r="11" fill="#ea4335"/>' },
-          y: { bg: '#f2b200', deep: '#b88200', accent: '#111b2e', ink: '#111b2e', rule: 'rgba(17,27,46,0.2)', mark: '<circle cx="32" cy="48" r="24" fill="#34a853"/><path d="M46 84a28 28 0 0 1 42-24v24z" fill="#4285f4"/><rect x="50" y="16" width="36" height="14" rx="7" fill="#ea4335"/>' },
-          r: { bg: '#d9382c', deep: '#9c231a', accent: '#fbbc04', ink: '#ffffff', rule: 'rgba(255,255,255,0.28)', mark: '<rect x="46" y="16" width="36" height="36" rx="11" fill="#4285f4"/><path d="M12 84L34 38L56 84Z" fill="#fbbc04"/><circle cx="26" cy="26" r="9" fill="none" stroke="#fff" stroke-width="5"/>' }
+          b: { bg: '#1a73e8', deep: '#1557b0', accent: '#fbbc04', ink: '#ffffff', rule: 'rgba(255,255,255,0.28)', mark: '<circle cx="48" cy="48" r="24" fill="#fbbc04"/><path d="M12 84a36 36 0 0 1 36-36v36z" fill="#ea4335"/><rect x="52" y="16" width="28" height="28" rx="8" fill="#34a853" transform="rotate(14 66 30)"/>' },
+          g: { bg: '#1e8e3e', deep: '#137333', accent: '#fbbc04', ink: '#ffffff', rule: 'rgba(255,255,255,0.28)', mark: '<rect x="44" y="18" width="32" height="32" rx="10" fill="#fbbc04" transform="rotate(16 60 34)"/><path d="M14 84a38 38 0 0 1 38-38v38z" fill="#4285f4"/><circle cx="28" cy="28" r="11" fill="#ea4335"/>' },
+          y: { bg: '#fbbc04', deep: '#d99e00', accent: '#171c26', ink: '#171c26', rule: 'rgba(23,28,38,0.22)', mark: '<circle cx="32" cy="48" r="24" fill="#34a853"/><path d="M46 84a28 28 0 0 1 42-24v24z" fill="#4285f4"/><rect x="50" y="16" width="36" height="14" rx="7" fill="#ea4335"/>' },
+          r: { bg: '#d93025', deep: '#a50e0e', accent: '#fbbc04', ink: '#ffffff', rule: 'rgba(255,255,255,0.28)', mark: '<rect x="46" y="16" width="36" height="36" rx="11" fill="#4285f4"/><path d="M12 84L34 38L56 84Z" fill="#fbbc04"/><circle cx="26" cy="26" r="9" fill="none" stroke="#fff" stroke-width="5"/>' }
         };
         const seriesPostsMap = new Map();
         seriesList.forEach(s => seriesPostsMap.set(s.id, []));
