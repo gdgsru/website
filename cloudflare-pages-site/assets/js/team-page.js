@@ -235,7 +235,7 @@
           <span class="bloom__upright">
             <span class="bloom__pop">
               <span class="bloom__photo">
-                ${photo ? `<img src="${esc(photo)}" alt="${esc(m.name)}" loading="eager" decoding="async" draggable="false">` : `<span class="crew-photo__initials">${esc(ini)}</span>`}
+                ${photo ? `<img src="${esc(photo)}" alt="${esc(m.name)}" loading="eager" decoding="async"${ringIdx === 0 ? ' fetchpriority="high"' : ''} draggable="false">` : `<span class="crew-photo__initials">${esc(ini)}</span>`}
               </span>
             </span>
             <span class="bloom__tag" aria-hidden="true">${esc(m.name)}</span>
@@ -364,23 +364,52 @@
     return DEFS + heroHTML(data.page, members, departments) + groups.map((g) => sectionHTML(g.d, g.members)).join('');
   }
 
-  async function load(client) {
+  const TEAM_CACHE_KEY = 'gdg_team_cache_v1';
+  const TEAM_CACHE_MAX_AGE = 1000 * 60 * 60 * 24; // 24h stale-while-revalidate window
+  function readTeamCache() {
+    try {
+      const raw = localStorage.getItem(TEAM_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.members) || !parsed.members.length) return null;
+      if (parsed.ts && Date.now() - parsed.ts > TEAM_CACHE_MAX_AGE) return null;
+      return { members: parsed.members, departments: Array.isArray(parsed.departments) ? parsed.departments : [], page: parsed.page && typeof parsed.page === 'object' ? parsed.page : {}, source: 'cache' };
+    } catch { return null; }
+  }
+  function writeTeamCache(data) {
+    try {
+      if (!data || !Array.isArray(data.members) || !data.members.length) return;
+      localStorage.setItem(TEAM_CACHE_KEY, JSON.stringify({ ts: Date.now(), members: data.members, departments: data.departments || [], page: data.page || {} }));
+    } catch {}
+  }
+  function teamSig(d) {
+    try { return JSON.stringify([d.members || [], d.departments || [], d.page || {}]); } catch { return ''; }
+  }
+
+  async function load(client, preloadedPage) {
     if (client) {
       try {
-        const [m, d, s] = await Promise.all([
+        const hasPage = preloadedPage && typeof preloadedPage === 'object';
+        const reqs = [
           client.from('public_team_list').select('*').order('sort_order'),
-          client.from('public_team_departments').select('*').order('sort_order'),
-          client.from('public_site_settings').select('key,value').eq('key', 'team_page')
-        ]);
+          client.from('public_team_departments').select('*').order('sort_order')
+        ];
+        if (!hasPage) reqs.push(client.from('public_site_settings').select('key,value').eq('key', 'team_page'));
+        const res = await Promise.all(reqs);
+        const m = res[0], d = res[1], s = hasPage ? null : res[2];
         if (!m.error) {
-          const page = s.data?.[0]?.value && typeof s.data[0].value === 'object' ? s.data[0].value : {};
-          return { members: m.data || [], departments: d.error ? [] : d.data || [], page, source: 'database' };
+          const page = hasPage ? preloadedPage : (s?.data?.[0]?.value && typeof s.data[0].value === 'object' ? s.data[0].value : {});
+          const fresh = { members: m.data || [], departments: d.error ? [] : d.data || [], page, source: 'database' };
+          writeTeamCache(fresh);
+          return fresh;
         }
         console.warn('[GDG SRU] Team data could not be read from the database.', m.error);
       } catch (e) { console.warn('[GDG SRU] Team data request failed.', e); }
     }
+    const cached = readTeamCache();
+    if (cached) return cached;
     try {
-      const seed = await (await fetch('/assets/data/team-seed.json', { cache: 'no-cache' })).json();
+      const seed = await (await fetch('/assets/data/team-seed.json', { cache: 'default' })).json();
       return { members: (seed.members || []).map((x) => ({ ...x, photo_url: x.photo_path ? location.origin + x.photo_path : '' })), departments: seed.departments || [], page: {}, source: 'offline-seed' };
     } catch { return { members: [], departments: [], page: {}, source: 'none' }; }
   }
@@ -669,15 +698,31 @@
   }
 
   let mounted = false;
-  async function mount(client, root) {
-    root = root || document.querySelector('[data-team-root]');
-    if (!root || mounted) return;
-    mounted = true;
-    const data = await load(client);
+  let dbSynced = false;
+  let lastSig = '';
+  function applyData(root, data) {
     root.removeAttribute('aria-busy');
     root.innerHTML = pageHTML(data);
     root.dataset.teamSource = data.source;
+    lastSig = teamSig(data);
     bindRadarEvents(root);
+  }
+  async function mount(client, root, preloadedPage) {
+    root = root || document.querySelector('[data-team-root]');
+    if (!root) return;
+    if (mounted && (!client || dbSynced)) return;
+    mounted = true;
+    // Instant stale-while-revalidate paint from local cache (zero skeleton flash on repeat visits)
+    if (!lastSig) {
+      const cached = readTeamCache();
+      if (cached) applyData(root, cached);
+    }
+    if (!client && lastSig) return;
+    if (client) dbSynced = true;
+    const data = await load(client, preloadedPage);
+    if (!lastSig || (data.source === 'database' && teamSig(data) !== lastSig)) {
+      applyData(root, data);
+    }
   }
 
   // Broken portrait → fall back to the initials art (no inline handlers, CSP-friendly).
@@ -691,7 +736,16 @@
 
   window.GDGTeam = { mount, cardHTML, pageHTML, arrange, normalise, DEFS, PAGE_DEFAULTS, SOCIALS, LEVELS };
 
-  // If the live-data loader never runs (missing config), still show the team after a short wait.
-  const fallback = () => setTimeout(() => { if (!mounted) mount(window.supabaseClient || null); }, 6000);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fallback, { once: true }); else fallback();
+  // Paint cached team immediately (no waiting for settings round-trip) and fall back quickly if needed.
+  const paintEarly = () => {
+    const root = document.querySelector('[data-team-root]');
+    if (!root || mounted) return;
+    const cached = readTeamCache();
+    if (cached) {
+      mounted = true;
+      applyData(root, cached);
+    }
+    setTimeout(() => { if (!dbSynced) mount(window.supabaseClient || null); }, 1800);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintEarly, { once: true }); else paintEarly();
 })();

@@ -2339,7 +2339,7 @@
 
   function decorateTeam(client, root) {
     const host = $('[data-team-root]', root);
-    if (host && window.GDGTeam) window.GDGTeam.mount(client, host);
+    if (host && window.GDGTeam) window.GDGTeam.mount(client, host, currentSettings && currentSettings.team_page);
   }
   function ensureResourceHubStyles() {
     if ($('#gdg-resource-hub-runtime-css')) return;
