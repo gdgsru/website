@@ -1212,6 +1212,26 @@
         if (!picked.length) picked = seriesList.slice(0, 3);
 
         const paletteOrder = ['b', 'g', 'y', 'r'];
+        const posterColors = { b: '#4285f4', g: '#34a853', y: '#fbbc04', r: '#ea4335' };
+        const posterArt = {
+          b: '<rect width="300" height="400" fill="#4285f4"/><circle class="g16-s1" cx="212" cy="124" r="72" fill="#fbbc04"/><path class="g16-s2" d="M0 90A96 96 0 0 1 96 186H0Z" fill="#ea4335"/><rect class="g16-s3" x="64" y="214" width="132" height="40" rx="20" fill="#fff"/><rect class="g16-s2" x="40" y="26" width="54" height="54" rx="14" fill="#34a853" transform="rotate(15 67 53)"/>',
+          g: '<rect width="300" height="400" fill="#34a853"/><g class="g16-s1" fill="#fbbc04"><circle cx="206" cy="76" r="30"/><circle cx="236" cy="106" r="30"/><circle cx="206" cy="136" r="30"/><circle cx="176" cy="106" r="30"/><circle cx="206" cy="106" r="34"/></g><path class="g16-s2" d="M0 260A110 110 0 0 1 110 150V260Z" fill="#4285f4"/><rect class="g16-s3" x="96" y="212" width="124" height="34" rx="17" fill="#fff"/>',
+          y: '<rect width="300" height="400" fill="#fbbc04"/><circle class="g16-s1" cx="100" cy="140" r="72" fill="#34a853"/><path class="g16-s2" d="M160 260a70 70 0 0 1 140 0Z" fill="#4285f4"/><rect class="g16-s3" x="150" y="44" width="122" height="38" rx="19" fill="#ea4335"/><circle class="g16-s3" cx="44" cy="46" r="11" fill="#111b2e"/>',
+          r: '<rect width="300" height="400" fill="#ea4335"/><rect class="g16-s1" x="184" y="40" width="92" height="92" rx="26" fill="#4285f4"/><path class="g16-s2" d="M40 260L100 150L160 260Z" fill="#fbbc04" stroke="#fbbc04" stroke-width="10" stroke-linejoin="round"/><circle class="g16-s3" cx="70" cy="84" r="26" fill="none" stroke="#fff" stroke-width="10"/><circle class="g16-s3" cx="232" cy="228" r="16" fill="#34a853"/>'
+        };
+        const seriesPostsMap = new Map();
+        seriesList.forEach(s => seriesPostsMap.set(s.id, []));
+        allBlogs.forEach(b => {
+          if (b.series_id && seriesPostsMap.has(b.series_id)) {
+            seriesPostsMap.get(b.series_id).push(b);
+            return;
+          }
+          const matched = seriesList.find(s =>
+            s.slug === b.series_id ||
+            (s.title && b.category && s.title.toLowerCase() === b.category.toLowerCase())
+          );
+          if (matched) seriesPostsMap.get(matched.id).push(b);
+        });
         const usedKeys = new Set();
         homeGrid.classList.remove('bs-spot-grid');
         homeGrid.classList.add('g16-row', 'home-blog-posters');
@@ -1222,21 +1242,89 @@
               key = paletteOrder.find(k => !usedKeys.has(k)) || paletteOrder[i % paletteOrder.length];
             }
             usedKeys.add(key);
-            const postsCount = countBySeries.get(s.id) || 0;
+            const posts = seriesPostsMap.get(s.id) || [];
+            const postsCount = posts.length;
             const countLabel = postsCount ? `${postsCount} ${postsCount === 1 ? 'story' : 'stories'}` : 'Series';
-            return GDG16.blog({
-              key,
-              tag: `Series ${String(i + 1).padStart(2, '0')} · ${countLabel}`,
-              title: s.title,
-              text: s.description || 'Explore all stories, guides, and tutorials in this series.',
-              author: 'GDG SRU',
-              meta: 'Explore series →',
-              href: `/blog/?series=${encodeURIComponent(s.slug || s.id)}`,
-              image: '',
-              external: false
-            }, i);
+            const desc = s.description || 'Explore all stories, guides, and tutorials in this series.';
+            const href = `/blog/?series=${encodeURIComponent(s.slug || s.id)}`;
+            const drawerRows = posts.map((p, idx) => {
+              const meta = blogReadMeta(p).replace(/\s*→$/, '');
+              return `<li><b>${idx + 1}</b><a href="${esc(blogPostHref(p))}"><span>${esc(p.title)}</span><small>${esc(meta)}</small></a></li>`;
+            }).join('');
+            return `<div class="g16-bp g16-bp-k-${key} hb-poster-card" style="--a:${posterColors[key]}">
+              <i class="g16-bp-sh" aria-hidden="true"></i>
+              <a class="hb-cover-link" href="${esc(href)}" aria-label="${esc(s.title)}"></a>
+              <div class="g16-bp-art" aria-hidden="true">
+                <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice">${posterArt[key]}</svg>
+                <span class="hb-reading-beam"></span>
+              </div>
+              <span class="g16-bp-tag">Series ${String(i + 1).padStart(2, '0')} · ${esc(countLabel)}</span>
+              ${postsCount ? `<button type="button" class="hb-peek-btn" aria-expanded="false" aria-label="Show ${postsCount} stories in ${esc(s.title)}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1z"/></svg>
+                <span>Stories</span>
+              </button>` : ''}
+              <div class="g16-bp-b hb-bp-body">
+                <h3>${esc(s.title)}</h3>
+                <div class="g16-bp-x"><div><p>${esc(desc)}</p></div></div>
+                <div class="g16-bp-m">
+                  <span class="g16-bp-who"><span class="g16-bp-av">G</span><b>GDG SRU</b></span>
+                  <span>Explore series →</span>
+                </div>
+              </div>
+              ${postsCount ? `<div class="hb-drawer" aria-hidden="true">
+                <div class="hb-drawer-head">
+                  <span>${esc(s.title)}</span>
+                  <button type="button" class="hb-drawer-close" aria-label="Close story list">×</button>
+                </div>
+                <ol class="hb-drawer-list">${drawerRows}</ol>
+                <a class="hb-drawer-all" href="${esc(href)}">Open full series →</a>
+              </div>` : ''}
+            </div>`;
           })
           .join('');
+        if (!window.__GDG_HB_PEEK_BOUND__) {
+          window.__GDG_HB_PEEK_BOUND__ = true;
+          const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const spawnPageSlips = (card) => {
+            if (reduceMotion) return;
+            const colors = ['#4285f4', '#ea4335', '#fbbc04', '#34a853', '#ffffff'];
+            for (let k = 0; k < 14; k++) {
+              const s = document.createElement('i');
+              const ang = (Math.PI * 0.55) + Math.random() * (Math.PI * 0.9);
+              const dist = 56 + Math.random() * 92;
+              const isSlip = k % 3 !== 0;
+              s.className = 'hb-slip';
+              s.style.cssText = `background:${colors[k % colors.length]};width:${isSlip ? 10 : 6}px;height:${isSlip ? 13 : 6}px;border-radius:${isSlip ? 2 : 99}px;--dx:${Math.round(Math.cos(ang) * dist)}px;--dy:${Math.round(Math.sin(ang) * dist * 0.65 - 12)}px;--rot:${Math.round(Math.random() * 520 - 260)}deg`;
+              card.appendChild(s);
+              setTimeout(() => s.remove(), 980);
+            }
+          };
+          const setOpen = (card, open) => {
+            card.classList.toggle('is-peek', open);
+            const btn = card.querySelector('.hb-peek-btn');
+            const dr = card.querySelector('.hb-drawer');
+            if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (dr) dr.setAttribute('aria-hidden', open ? 'false' : 'true');
+            if (open) spawnPageSlips(card);
+          };
+          document.addEventListener('click', (ev) => {
+            const btn = ev.target.closest && ev.target.closest('.hb-peek-btn');
+            if (btn) {
+              const card = btn.closest('.hb-poster-card');
+              if (card) setOpen(card, !card.classList.contains('is-peek'));
+              return;
+            }
+            const closeBtn = ev.target.closest && ev.target.closest('.hb-drawer-close');
+            if (closeBtn) {
+              const card = closeBtn.closest('.hb-poster-card');
+              if (card) setOpen(card, false);
+            }
+          });
+          document.addEventListener('keydown', (ev) => {
+            if (ev.key !== 'Escape') return;
+            document.querySelectorAll('.hb-poster-card.is-peek').forEach(c => setOpen(c, false));
+          });
+        }
         $$('.g16-bp', homeGrid).forEach(card => card.classList.add('in'));
         return;
       }
