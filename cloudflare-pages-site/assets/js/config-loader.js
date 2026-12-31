@@ -1250,10 +1250,10 @@
             const href = `/blog/?series=${encodeURIComponent(s.slug || s.id)}`;
             const tocRows = posts.length
               ? posts.map((p, idx) => {
-                  const meta = blogReadMeta(p).replace(/\s*→$/, '');
-                  return `<li><a href="${esc(blogPostHref(p))}"><span class="zn-no">${String(idx + 1).padStart(2, '0')}</span><span class="zn-ti">${esc(p.title)}</span><span class="zn-dots" aria-hidden="true"></span><span class="zn-rt">${esc(meta)}</span></a></li>`;
+                  const meta = blogReadMeta(p).replace(/\s*read\s*→?$/i, '').replace(/\s*→$/, '');
+                  return `<li><a href="${esc(blogPostHref(p))}"><span class="zn-no">${idx + 1}.</span><span class="zn-ti">${esc(p.title)}</span><span class="zn-rt">${esc(meta)}</span></a></li>`;
                 }).join('')
-              : `<li class="zn-empty">New stories are being drafted for this issue.</li>`;
+              : `<li class="zn-empty">New stories are on the way.</li>`;
             return `<article class="zine-card zine-${key}" style="--zb:${t.bg};--zd:${t.deep};--za:${t.accent};--zi:${t.ink};--zr:${t.rule}">
               <span class="zine-ribbon" aria-hidden="true"></span>
               <div class="zine-book">
@@ -1261,23 +1261,23 @@
                 <div class="zine-page">
                   <div class="zine-page-head">
                     <div>
-                      <span class="zine-page-kicker">ISSUE ${issueNo} · CONTENTS</span>
+                      <span class="zine-page-kicker">Issue ${issueNo}</span>
                       <h4>${esc(s.title)}</h4>
                     </div>
-                    <button type="button" class="zine-close" aria-label="Close issue cover">Close ×</button>
+                    <button type="button" class="zine-close" aria-label="Close cover">Close</button>
                   </div>
                   <ol class="zine-toc">${tocRows}</ol>
                   <div class="zine-page-foot">
-                    <span>GDG on Campus · SR University</span>
-                    <a href="${esc(href)}">View full series →</a>
+                    <span>GDG on Campus · SRU</span>
+                    <a href="${esc(href)}">View all →</a>
                   </div>
                 </div>
                 <button type="button" class="zine-cover" aria-expanded="false" aria-label="Open issue ${issueNo}: ${esc(s.title)}">
-                  <span class="zine-spine" aria-hidden="true"><span>NO. ${issueNo}</span></span>
+                  <span class="zine-spine" aria-hidden="true"><span>${issueNo}</span></span>
                   <span class="zine-cover-face">
                     <span class="zine-frame">
                       <span class="zine-top">
-                        <span>ISSUE ${issueNo}</span>
+                        <span>Issue ${issueNo}</span>
                         <span>${esc(countLabel)}</span>
                       </span>
                       <span class="zine-mid">
@@ -1288,8 +1288,8 @@
                         </span>
                       </span>
                       <span class="zine-bot">
-                        <span>GDG SRU PRESS</span>
-                        <span class="zine-open-hint">Open issue →</span>
+                        <span>GDG on Campus SRU</span>
+                        <span class="zine-open-hint">Open →</span>
                       </span>
                     </span>
                     <span class="zine-sheen" aria-hidden="true"></span>
