@@ -96,9 +96,7 @@
   function cardHTML(raw, opts = {}) {
     const m = normalise(raw), index = opts.index || 0;
     const leadPalette = ['g', 'b', 'y', 'r'];
-    const color = opts.kind === 'leadership'
-      ? leadPalette[index % 4]
-      : (m.accent || ACCENTS[index % 4]);
+    const color = leadPalette[(index + (opts.kind === 'advisory' ? 1 : 0)) % 4];
     const code = m.code || `GDG SRU · ${String(index + 1).padStart(2, '0')}`;
     const ini = initials(m.name);
     const idTail = code.replace(/^\d\d-/, '').replace(/^GDG SRU · /, '') || 'GDG';
@@ -108,10 +106,12 @@
     const ribbonIcon = isLead ? '★' : isAdvisor ? '◆' : m.level === 'organizer' ? '✦' : '●';
     const deptShort = (m.department || 'Core')
       .replace(/^Chapter\s+Leadership$/i, 'Exec')
-      .replace(/^Chapter\s+/i, '')
       .replace(/^Advisory\s+Board$/i, 'Board')
+      .replace(/^Technical\s+Programs$/i, 'Tech')
+      .replace(/^Program\s+Operations$/i, 'Ops')
+      .replace(/^Chapter\s+/i, '')
       .replace(/\s*&\s*.*$/, '')
-      .replace(/\s+(Team|Wing|Dept|Department)$/i, '')
+      .replace(/\s+(Team|Wing|Dept|Department|Programs)$/i, '')
       .trim() || 'Core';
     const showSub = m.subtitle && m.subtitle.toLowerCase() !== m.role.toLowerCase();
     const frontBlurb = m.bio || (showSub ? `${m.role} · ${m.subtitle}` : m.role);
