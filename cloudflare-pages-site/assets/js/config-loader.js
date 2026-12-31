@@ -1230,24 +1230,79 @@
       renderEmpty();
     }
   }
+  let _gdkTick = 0;
+  let _gdkTargetMs = 0;
+  function initGdkDeck(deck) {
+    if (!deck || deck.dataset.gdkReady === '1') return;
+    deck.dataset.gdkReady = '1';
+    const tabs = $$('.gdk-tab', deck);
+    const panels = $$('.gdk-panel', deck);
+    const activate = (key) => {
+      tabs.forEach((t) => {
+        const on = t.dataset.gdkTab === key;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      panels.forEach((p) => {
+        const on = p.dataset.gdkPanel === key;
+        p.classList.toggle('is-active', on);
+        p.hidden = !on;
+      });
+    };
+    tabs.forEach((t, idx) => {
+      t.addEventListener('click', () => activate(t.dataset.gdkTab));
+      t.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        const next = tabs[(idx + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+        next.focus();
+        activate(next.dataset.gdkTab);
+      });
+    });
+
+    const pad = (n) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
+    const tick = () => {
+      const clockEl = $('#gdk-clock');
+      if (!clockEl) { if (_gdkTick) { clearInterval(_gdkTick); _gdkTick = 0; } return; }
+      try {
+        clockEl.textContent = 'IST ' + new Intl.DateTimeFormat('en-GB', {
+          hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'Asia/Kolkata'
+        }).format(new Date());
+      } catch (_) {}
+      if (_gdkTargetMs > 0) {
+        const diff = Math.max(0, _gdkTargetMs - Date.now());
+        const d = diff / 86400000;
+        const h = (diff % 86400000) / 3600000;
+        const m = (diff % 3600000) / 60000;
+        const s = (diff % 60000) / 1000;
+        const set = (id, v) => { const el = $(id); if (el) el.textContent = pad(v); };
+        set('#gdk-cd-d', d); set('#gdk-cd-h', h); set('#gdk-cd-m', m); set('#gdk-cd-s', s);
+      }
+    };
+    tick();
+    if (_gdkTick) clearInterval(_gdkTick);
+    _gdkTick = window.setInterval(tick, 1000);
+  }
+
   async function updateHomeBento(client) {
-    const bento = $('#playground.sru-bento');
-    if (!bento || !client) return;
+    const deck = $('#playground.gdk-deck');
+    if (!deck) return;
+    initGdkDeck(deck);
+    if (!client) return;
     const safeImg = (v) => {
       const s = String(v || '').trim();
       if (!s) return '';
       if (/^\/(?!\/)/.test(s)) return s;
       return safeUrl(s);
     };
-    const [evRes, tmRes, lbRes, prRes, rsRes] = await Promise.allSettled([
+    const [evRes, tmRes, rsRes, blRes] = await Promise.allSettled([
       fetchEvents(client),
       fetchCached('bento-team', () => client.from('public_team_list').select('name,role,photo_url,sort_order').order('sort_order').limit(24)),
-      fetchCached('bento-lb', () => client.from('public_main_leaderboard').select('student_name,points,rank').order('rank').limit(3)),
-      fetchProjects(client),
-      fetchResources(client)
+      fetchResources(client),
+      fetchCached('bento-blogs', () => client.from('public_blog_list').select('title,author,slug,external_url,reading_time_min,published_at').order('published_at', { ascending: false }).limit(4))
     ]);
 
-    // 1. Event tile (soonest upcoming, else latest past recap)
+    // 01 NEXT UP / LATEST RECAP
     const evRows = (evRes.status === 'fulfilled' && Array.isArray(evRes.value?.data)) ? evRes.value.data : [];
     if (evRows.length) {
       const now = Date.now();
@@ -1257,92 +1312,98 @@
       const ev = upcoming[0] || past[0];
       if (ev) {
         const isNext = !!upcoming[0];
-        const badgeEl = $('#bento-event .sru-badge');
+        const badgeEl = $('#gdk-ev-badge');
         if (badgeEl) {
-          badgeEl.textContent = isNext ? 'NEXT UP' : 'LATEST RECAP';
-          badgeEl.classList.toggle('is-next', isNext);
-          badgeEl.classList.toggle('is-recap', !isNext);
+          badgeEl.textContent = isNext ? 'UPCOMING SESSION' : 'LATEST RECAP';
+          badgeEl.classList.toggle('is-b', isNext);
+          badgeEl.classList.toggle('is-g', !isNext);
         }
         const dateStr = ev.start_at ? (() => {
           const d = new Date(ev.start_at);
           return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(d);
         })() : '';
         const modeStr = ev.event_mode === 'virtual' ? 'Online' : ev.event_mode === 'hybrid' ? 'Hybrid' : 'In person';
-        const metaParts = [dateStr, modeStr, ev.venue || 'SR University'].filter(Boolean);
-        const metaEl = $('#bento-event-meta');
-        if (metaEl) metaEl.textContent = metaParts.join(' · ');
-        const titleEl = $('#bento-event-title');
+        const metaEl = $('#gdk-ev-meta');
+        if (metaEl) metaEl.textContent = [dateStr, modeStr, ev.venue || 'SR University'].filter(Boolean).join(' · ');
+        const titleEl = $('#gdk-ev-title');
         if (titleEl) titleEl.textContent = ev.title || 'Chapter Session';
-        const descEl = $('#bento-event-desc');
+        const descEl = $('#gdk-ev-desc');
         if (descEl) {
-          const rawDesc = ev.recap_summary || ev.description || (isNext ? 'Reserve your seat and grab your QR check-in pass.' : 'Read the recap, slides, and takeaways from this session.');
+          const rawDesc = ev.recap_summary || ev.description || (isNext ? 'Reserve your seat, scan your QR pass at the door, and earn verified chapter credentials.' : 'Read the recap, slides, and takeaways from this session.');
           descEl.textContent = String(rawDesc).replace(/\s+/g, ' ').trim().slice(0, 150);
         }
-        const ctaEl = $('#bento-event-cta');
+        const ctaEl = $('#gdk-ev-cta');
         if (ctaEl) {
-          const slugHref = ev.slug ? `/event.html?slug=${encodeURIComponent(ev.slug)}` : '/events/';
-          ctaEl.href = slugHref;
-          ctaEl.textContent = isNext ? 'View & RSVP →' : 'View recap →';
+          ctaEl.href = ev.slug ? `/event.html?slug=${encodeURIComponent(ev.slug)}` : '/events/';
+          ctaEl.innerHTML = isNext ? 'Reserve Seat <span>&rarr;</span>' : 'View Recap <span>&rarr;</span>';
+        }
+        const cdWrap = $('#gdk-cd');
+        if (isNext && ev.start_at) {
+          _gdkTargetMs = new Date(ev.start_at).getTime();
+          if (cdWrap) cdWrap.hidden = false;
+        } else {
+          _gdkTargetMs = 0;
+          if (cdWrap) cdWrap.hidden = true;
         }
       }
     }
 
-    // 2. Campus caption team count pill
+    // 02 TEAM [N] + interactive inspector
     const teamRows = (tmRes.status === 'fulfilled' && Array.isArray(tmRes.value?.data)) ? tmRes.value.data : [];
-    const teamPill = $('#bento-team-pill');
-    if (teamPill && teamRows.length) {
-      teamPill.textContent = `${teamRows.length} organizers →`;
+    const teamCount = $('#gdk-c-team');
+    if (teamCount && teamRows.length) teamCount.textContent = String(teamRows.length);
+    const rosterEl = $('#gdk-roster');
+    const inspTxt = $('#gdk-inspector-txt');
+    if (rosterEl && teamRows.length) {
+      const shown = teamRows.slice(0, 8);
+      rosterEl.innerHTML = shown.map((m, i) => {
+        const src = safeImg(m.photo_url);
+        const first = String(m.name || 'Member').trim().split(/\s+/)[0];
+        const ini = String(m.name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
+        return `<button type="button" class="gdk-person${i === 0 ? ' is-selected' : ''}" data-gdk-name="${esc(m.name || '')}" data-gdk-role="${esc(m.role || 'Organizer')}">${src ? `<img src="${esc(src)}" alt="${esc(m.name || '')}" loading="lazy" decoding="async">` : `<span class="gdk-person-ini" aria-hidden="true">${esc(ini)}</span>`}<span>${esc(first)}</span></button>`;
+      }).join('');
+      const inspect = (btn) => {
+        $$('.gdk-person', rosterEl).forEach((b) => b.classList.toggle('is-selected', b === btn));
+        if (inspTxt) inspTxt.textContent = `${btn.dataset.gdkName} — ${btn.dataset.gdkRole}`;
+      };
+      $$('.gdk-person', rosterEl).forEach((btn) => {
+        btn.addEventListener('pointerenter', () => inspect(btn));
+        btn.addEventListener('focus', () => inspect(btn));
+        btn.addEventListener('click', () => inspect(btn));
+      });
+      const firstBtn = rosterEl.querySelector('.gdk-person');
+      if (firstBtn && inspTxt) inspTxt.textContent = `${firstBtn.dataset.gdkName} — ${firstBtn.dataset.gdkRole}`;
     }
 
-    // 3. People tile: Top 3 Leaderboard if active, else Core Team avatar stack
-    const lbRows = (lbRes.status === 'fulfilled' && Array.isArray(lbRes.value?.data)) ? lbRes.value.data : [];
-    const pTile = $('#bento-people');
-    const pBody = $('#bento-people-body');
-    if (pTile && pBody) {
-      const lbl = pTile.querySelector('.sru-label');
-      const lnk = pTile.querySelector('.sru-mini-link');
-      if (lbRows.length) {
-        if (lbl) lbl.textContent = 'LEADERBOARD';
-        if (lnk) { lnk.href = '/leaderboard/'; lnk.textContent = 'Full board →'; }
-        pBody.innerHTML = `<ol class="sru-lb-list">${lbRows.slice(0, 3).map((r, i) => `<li><span class="sru-lb-rank">0${i + 1}</span><span class="sru-lb-name">${esc(r.student_name || 'Member')}</span><span class="sru-lb-pts">${Number(r.points) || 0} pts</span></li>`).join('')}</ol>`;
-      } else if (teamRows.length) {
-        if (lbl) lbl.textContent = 'CORE TEAM';
-        if (lnk) { lnk.href = '/team/'; lnk.textContent = `All ${teamRows.length} →`; }
-        const shown = teamRows.slice(0, 5);
-        const extra = Math.max(0, teamRows.length - shown.length);
-        const avatars = shown.map((m) => {
-          const src = safeImg(m.photo_url);
-          const ini = String(m.name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
-          return src
-            ? `<img class="sru-av" src="${esc(src)}" alt="${esc(m.name || '')}" loading="lazy" decoding="async">`
-            : `<span class="sru-av" aria-hidden="true">${esc(ini)}</span>`;
-        }).join('') + (extra ? `<span class="sru-av sru-av-more">+${extra}</span>` : '');
-        pBody.innerHTML = `<div class="sru-avatar-stack">${avatars}</div><h3 class="sru-sub-title">${teamRows.length} student organizers</h3><p class="sru-tile-desc">Engineering, design, outreach &amp; research leads at SRU.</p>`;
-      }
-    }
-
-    // 4. Work tile: Featured Project if any, else latest Student Resource/Perk
-    const prRows = (prRes.status === 'fulfilled' && Array.isArray(prRes.value?.data)) ? prRes.value.data : [];
+    // 03 PERKS [N]
     const rsRows = (rsRes.status === 'fulfilled' && Array.isArray(rsRes.value?.data)) ? rsRes.value.data : [];
-    const wTile = $('#bento-work');
-    const wBody = $('#bento-work-body');
-    if (wTile && wBody) {
-      const lbl = wTile.querySelector('.sru-label');
-      const lnk = wTile.querySelector('.sru-mini-link');
-      if (prRows.length) {
-        const pr = prRows[0];
-        if (lbl) lbl.textContent = 'FEATURED BUILD';
-        if (lnk) { lnk.href = '/projects/'; lnk.textContent = 'All projects →'; }
-        const stack = Array.isArray(pr.tech_stack) ? pr.tech_stack.slice(0, 3) : [];
-        const href = safeUrl(pr.demo_url) || safeUrl(pr.repo_url) || '/projects/';
-        wBody.innerHTML = `<h3 class="sru-sub-title">${esc(pr.title || 'Student Project')}</h3><p class="sru-tile-desc">${esc(String(pr.summary || pr.description || '').slice(0, 100))}</p>${stack.length ? `<div class="sru-tags">${stack.map((t) => `<span class="sru-tag">${esc(t)}</span>`).join('')}</div>` : ''}<a class="sru-mini-link" href="${esc(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : ''}>Open project →</a>`;
-      } else if (rsRows.length) {
-        const rs = rsRows[0];
-        if (lbl) lbl.textContent = 'STUDENT PERKS';
-        if (lnk) { lnk.href = '/resources/'; lnk.textContent = `All ${rsRows.length} →`; }
-        const href = safeUrl(rs.destination_url) || '/resources/';
-        wBody.innerHTML = `<h3 class="sru-sub-title">${esc(rs.title || 'Developer Resource')}</h3><p class="sru-tile-desc">${esc(String(rs.description || 'Curated tools and learning guides for SRU students.').slice(0, 105))}</p><a class="sru-mini-link" href="${esc(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : ''}>Open resource →</a>`;
-      }
+    const perksCount = $('#gdk-c-perks');
+    if (perksCount && rsRows.length) perksCount.textContent = String(rsRows.length);
+    const perksList = $('#gdk-perks-list');
+    if (perksList) {
+      perksList.innerHTML = rsRows.length
+        ? rsRows.slice(0, 4).map((r) => {
+            const href = safeUrl(r.destination_url) || '/resources/';
+            const ext = /^https?:/i.test(href);
+            return `<li><a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener noreferrer"' : ''}><div><strong>${esc(r.title || 'Developer Resource')}</strong><small>${esc(String(r.description || '').slice(0, 82))}</small></div><span class="gdk-list-go">${ext ? 'open ↗' : 'view →'}</span></a></li>`;
+          }).join('')
+        : '<li class="gdk-muted">No resources published yet.</li>';
+    }
+
+    // 04 STORIES [N]
+    const blRows = (blRes.status === 'fulfilled' && Array.isArray(blRes.value?.data)) ? blRes.value.data : [];
+    const storiesCount = $('#gdk-c-stories');
+    if (storiesCount && blRows.length) storiesCount.textContent = String(blRows.length);
+    const storiesList = $('#gdk-stories-list');
+    if (storiesList) {
+      storiesList.innerHTML = blRows.length
+        ? blRows.slice(0, 4).map((b) => {
+            const href = b.slug ? `/post.html?slug=${encodeURIComponent(b.slug)}` : (safeUrl(b.external_url) || '/blog/');
+            const ext = /^https?:/i.test(href);
+            const meta = [b.author || 'GDG SRU', b.reading_time_min ? `${b.reading_time_min} min read` : ''].filter(Boolean).join(' · ');
+            return `<li><a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener noreferrer"' : ''}><div><strong>${esc(b.title || 'Story')}</strong><small>${esc(meta)}</small></div><span class="gdk-list-go">read →</span></a></li>`;
+          }).join('')
+        : '<li class="gdk-muted">No stories published yet.</li>';
     }
   }
   function updateHome(client) {

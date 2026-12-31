@@ -310,61 +310,101 @@ const esc = (e) =>
   ],
   PK_START = 0,
   pkSection = () =>
-    `<section class="sru-bento" id="playground" aria-label="What's happening at GDG SRU">
-  <div class="sru-bento-head">
-    <div>
-      <span class="sru-bento-kicker">ON CAMPUS &middot; SR UNIVERSITY</span>
-      <h2>What’s happening <em>right now.</em></h2>
+    `<section class="gdk-deck" id="playground" aria-label="GDG SRU Live Campus Command Deck">
+  <div class="gdk-bar">
+    <div class="gdk-bar-left">
+      <span class="gdk-reg" aria-hidden="true"><i class="is-b"></i><i class="is-r"></i><i class="is-y"></i><i class="is-g"></i></span>
+      <span class="gdk-bar-title">GDG-SRU <em>//</em> CAMPUS DISPATCH</span>
     </div>
-    <a class="sru-bento-head-link" href="/events/">All events &rarr;</a>
+    <div class="gdk-bar-right">
+      <span class="gdk-live-dot" aria-hidden="true"></span>
+      <span class="gdk-clock" id="gdk-clock">IST --:--:--</span>
+    </div>
   </div>
-  <div class="sru-bento-grid">
-    <div class="sru-bento-left">
-      <article class="sru-tile sru-tile-event" id="bento-event">
-        <div class="sru-tile-top">
-          <span class="sru-badge is-next">NEXT UP</span>
-          <span class="sru-meta" id="bento-event-meta">SR University</span>
+  <div class="gdk-body">
+    <div class="gdk-main">
+      <nav class="gdk-tabs" role="tablist" aria-label="Campus live feed">
+        <button type="button" class="gdk-tab is-active" role="tab" aria-selected="true" aria-controls="gdk-p-event" data-gdk-tab="event"><span class="gdk-num">01</span>NEXT UP</button>
+        <button type="button" class="gdk-tab" role="tab" aria-selected="false" aria-controls="gdk-p-team" data-gdk-tab="team"><span class="gdk-num">02</span>TEAM <b id="gdk-c-team">18</b></button>
+        <button type="button" class="gdk-tab" role="tab" aria-selected="false" aria-controls="gdk-p-perks" data-gdk-tab="perks"><span class="gdk-num">03</span>PERKS <b id="gdk-c-perks">5</b></button>
+        <button type="button" class="gdk-tab" role="tab" aria-selected="false" aria-controls="gdk-p-stories" data-gdk-tab="stories"><span class="gdk-num">04</span>STORIES <b id="gdk-c-stories">8</b></button>
+      </nav>
+      <div class="gdk-panels">
+        <div class="gdk-panel is-active" id="gdk-p-event" role="tabpanel" data-gdk-panel="event">
+          <div class="gdk-ev-head">
+            <span class="gdk-chip is-b" id="gdk-ev-badge">UPCOMING SESSION</span>
+            <span class="gdk-ev-meta" id="gdk-ev-meta">SR University &middot; Warangal</span>
+          </div>
+          <h2 class="gdk-ev-title" id="gdk-ev-title">Open Source Initiative</h2>
+          <p class="gdk-ev-desc" id="gdk-ev-desc">Reserve your seat, scan your QR pass at the door, and earn verified chapter credentials.</p>
+          <div class="gdk-cd" id="gdk-cd" aria-label="Event countdown">
+            <div><b id="gdk-cd-d">--</b><span>DAYS</span></div>
+            <div><b id="gdk-cd-h">--</b><span>HRS</span></div>
+            <div><b id="gdk-cd-m">--</b><span>MIN</span></div>
+            <div><b id="gdk-cd-s">--</b><span>SEC</span></div>
+          </div>
+          <div class="gdk-ev-actions">
+            <a class="gdk-btn-primary" id="gdk-ev-cta" href="/events/">Reserve Seat <span>&rarr;</span></a>
+            <a class="gdk-btn-ghost" href="/events/">All Sessions</a>
+          </div>
         </div>
-        <h3 class="sru-event-title" id="bento-event-title">Workshops, study jams &amp; meetups</h3>
-        <p class="sru-tile-desc" id="bento-event-desc">Check the latest upcoming session and reserve your QR pass before seats fill up.</p>
-        <div class="sru-tile-foot">
-          <a class="sru-cta" id="bento-event-cta" href="/events/">Browse events &rarr;</a>
+        <div class="gdk-panel" id="gdk-p-team" role="tabpanel" data-gdk-panel="team" hidden>
+          <div class="gdk-panel-head">
+            <span class="gdk-sub-kicker">ORGANIZERS &amp; LEADS</span>
+            <a class="gdk-inline-link" href="/team/">Full Roster &rarr;</a>
+          </div>
+          <div class="gdk-roster" id="gdk-roster">
+            <p class="gdk-muted">Loading organizers&hellip;</p>
+          </div>
+          <div class="gdk-inspector" id="gdk-inspector" aria-live="polite">
+            <span class="gdk-prompt">$</span> <span id="gdk-inspector-txt">hover an organizer to inspect role</span>
+          </div>
         </div>
-      </article>
-      <div class="sru-bento-sub">
-        <article class="sru-tile sru-tile-people" id="bento-people">
-          <div class="sru-tile-top">
-            <span class="sru-label">CORE TEAM</span>
-            <a class="sru-mini-link" href="/team/">View all &rarr;</a>
+        <div class="gdk-panel" id="gdk-p-perks" role="tabpanel" data-gdk-panel="perks" hidden>
+          <div class="gdk-panel-head">
+            <span class="gdk-sub-kicker">STUDENT PACK &amp; TOOLS</span>
+            <a class="gdk-inline-link" href="/resources/">All Resources &rarr;</a>
           </div>
-          <div class="sru-people-body" id="bento-people-body">
-            <p class="sru-tile-desc">Student organizers building workshops, labs, and campus projects together.</p>
+          <ul class="gdk-list" id="gdk-perks-list">
+            <li class="gdk-muted">Loading resources&hellip;</li>
+          </ul>
+        </div>
+        <div class="gdk-panel" id="gdk-p-stories" role="tabpanel" data-gdk-panel="stories" hidden>
+          <div class="gdk-panel-head">
+            <span class="gdk-sub-kicker">FROM THE BLOG</span>
+            <a class="gdk-inline-link" href="/blog/">All Stories &rarr;</a>
           </div>
-        </article>
-        <article class="sru-tile sru-tile-work" id="bento-work">
-          <div class="sru-tile-top">
-            <span class="sru-label">RESOURCES</span>
-            <a class="sru-mini-link" href="/resources/">Explore &rarr;</a>
-          </div>
-          <div class="sru-work-body" id="bento-work-body">
-            <h3 class="sru-sub-title">Student perks &amp; guides</h3>
-            <p class="sru-tile-desc">Curated developer tools, cloud credits, and learning packs for SRU students.</p>
-          </div>
-        </article>
+          <ul class="gdk-list" id="gdk-stories-list">
+            <li class="gdk-muted">Loading stories&hellip;</li>
+          </ul>
+        </div>
       </div>
     </div>
-    <figure class="sru-tile sru-tile-campus" id="bento-campus">
-      <div class="sru-campus-frame">
-        <img src="/assets/images/hero-building.webp" alt="SR University campus building in Warangal" width="1280" height="640" loading="lazy" decoding="async">
-      </div>
-      <figcaption class="sru-campus-cap">
-        <div>
-          <strong>SR University</strong>
-          <span>Warangal, Telangana &middot; 18.09&deg;N, 79.47&deg;E</span>
+    <aside class="gdk-side">
+      <div class="gdk-blueprint">
+        <span class="gdk-corner tl" aria-hidden="true"></span>
+        <span class="gdk-corner tr" aria-hidden="true"></span>
+        <span class="gdk-corner bl" aria-hidden="true"></span>
+        <span class="gdk-corner br" aria-hidden="true"></span>
+        <div class="gdk-bp-top">
+          <span>FIG.01 &middot; SRU CAMPUS</span>
+          <span>18.09&deg;N 79.47&deg;E</span>
         </div>
-        <a class="sru-campus-pill" id="bento-team-pill" href="/team/">Core Team &rarr;</a>
-      </figcaption>
-    </figure>
+        <div class="gdk-bp-stage">
+          <img src="/assets/images/hero-building.webp" alt="SR University campus building architectural blueprint" width="1280" height="640" loading="lazy" decoding="async">
+        </div>
+        <div class="gdk-bp-bot">
+          <span><strong>SR University</strong> &middot; Warangal, IN</span>
+          <span class="gdk-bp-tag">BLOCK 01</span>
+        </div>
+      </div>
+      <div class="gdk-cmds" aria-label="Quick developer shortcuts">
+        <a href="/verify/"><em>&gt;</em> verify-cert</a>
+        <a href="https://discord.gg/htSJMNcdZs" target="_blank" rel="noopener noreferrer"><em>&gt;</em> join-discord</a>
+        <a href="/leaderboard/"><em>&gt;</em> leaderboard</a>
+        <a href="/member-badge/"><em>&gt;</em> get-badge</a>
+      </div>
+    </aside>
   </div>
 </section>`,
   P = {
