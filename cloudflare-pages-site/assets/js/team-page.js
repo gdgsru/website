@@ -95,7 +95,10 @@
   /** One card — editorial portrait pass inspired by clean cutout badge cards. */
   function cardHTML(raw, opts = {}) {
     const m = normalise(raw), index = opts.index || 0;
-    const color = m.accent || ACCENTS[index % 4];
+    const leadPalette = ['g', 'b', 'y', 'r'];
+    const color = opts.kind === 'leadership'
+      ? leadPalette[index % 4]
+      : (m.accent || ACCENTS[index % 4]);
     const code = m.code || `GDG SRU · ${String(index + 1).padStart(2, '0')}`;
     const ini = initials(m.name);
     const idTail = code.replace(/^\d\d-/, '').replace(/^GDG SRU · /, '') || 'GDG';
@@ -111,7 +114,7 @@
     const showSub = m.subtitle && m.subtitle.toLowerCase() !== m.role.toLowerCase();
     const frontBlurb = m.bio || (showSub ? `${m.role} · ${m.subtitle}` : m.role);
     const portrait = m.photo
-      ? `<span class="tm-p-portrait has-photo"><span class="tm-p-ini" aria-hidden="true">${esc(ini)}</span><img class="tm-p-photo tm-riso-photo-image" src="${esc(m.photo)}" alt="${esc(m.name)}" loading="lazy" decoding="async" style="object-position:${esc(m.pos)}"></span>`
+      ? `<span class="tm-p-portrait has-photo"><img class="tm-p-photo tm-riso-photo-image" src="${esc(m.photo)}" alt="${esc(m.name)}" loading="lazy" decoding="async" style="object-position:${esc(m.pos)}"></span>`
       : `<span class="tm-p-portrait no-photo"><span class="tm-p-ini" aria-hidden="true">${esc(ini)}</span></span>`;
     const social = links(m.socials, m.name);
     const elevated = isLead ? ' tm-p-featured' : '';
@@ -122,7 +125,7 @@
       <div class="tm-p-art" aria-hidden="true">${portrait}</div>
       <div class="tm-p-mist" aria-hidden="true"></div>
       <span class="tm-p-ribbon" aria-hidden="true"><small>${ribbonText}</small><b>${ribbonIcon}</b></span>
-      <span class="tm-p-pill">${esc(m.level === 'lead' ? 'Lead' : isAdvisor ? 'Mentor' : '2026')} ★</span>
+      <span class="tm-p-pill">${esc(isLead ? 'Core' : isAdvisor ? 'Mentor' : '2026')} ★</span>
       <div class="tm-p-body">
         <h3 class="tm-p-name">${esc(m.name)}</h3>
         <p class="tm-p-desc">${esc(frontBlurb)}</p>

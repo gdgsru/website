@@ -1556,22 +1556,38 @@ html.pt-in:not(.pt-reveal):not(.pt-intro) #pt .b { animation: ptOut 0.6s cubic-b
    Click flips smoothly in 3D to a uniform-height bio & socials back face.
    ========================================================================== */
 html:root body .page-team .tm-grid {
-  gap: 30px 22px !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 34px 20px !important;
   align-items: start !important;
-  padding-top: 10px !important;
+  padding-top: 22px !important;
+}
+html:root body .page-team .tm-sec-leadership .tm-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+@media (max-width: 1080px) {
+  html:root body .page-team .tm-grid,
+  html:root body .page-team .tm-sec-leadership .tm-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (min-width: 1081px) {
+  html:root body .page-team .tm-sec-leadership .tm-grid[data-count="3"] > .tm-card.tm-pass:nth-child(2) {
+    transform: translateY(-16px) !important;
+  }
 }
 html:root body .page-team .tm-card.tm-pass:not(#_) {
-  --pa-top: #4b74b8;
-  --pa-mid: #7ea0d1;
-  --pa-bot: #f5f6f9;
+  --pa-top: #456ea8;
+  --pa-mid: #7d9fc9;
+  --pa-bot: #f5f7fa;
   --pa-ribbon: #232a38;
   --pa-rib-gem: #8ab4f8;
   --pa-ink: #1a56b8;
   position: relative !important;
   display: block !important;
-  height: 392px !important;
-  min-height: 392px !important;
-  max-height: 392px !important;
+  height: 396px !important;
+  min-height: 396px !important;
+  max-height: 396px !important;
   padding: 0 !important;
   margin: 0 !important;
   border: 0 !important;
@@ -1586,35 +1602,35 @@ html:root body .page-team .tm-card.tm-pass:not(#_) {
   animation: none !important;
 }
 html:root body .page-team .tm-card.tm-pass.tm-p-b:not(#_) {
-  --pa-top: #4672b8;
-  --pa-mid: #82a3d4;
-  --pa-bot: #f5f7fb;
-  --pa-ribbon: #262344;
-  --pa-rib-gem: #93b4ff;
+  --pa-top: #456ea8;
+  --pa-mid: #7fa0cc;
+  --pa-bot: #f3f6fa;
+  --pa-ribbon: #241d42;
+  --pa-rib-gem: #a699ff;
   --pa-ink: #1a56b8;
 }
 html:root body .page-team .tm-card.tm-pass.tm-p-g:not(#_) {
-  --pa-top: #378764;
-  --pa-mid: #79b297;
-  --pa-bot: #f4f8f6;
-  --pa-ribbon: #22302c;
-  --pa-rib-gem: #7fd4a8;
+  --pa-top: #2f7d5b;
+  --pa-mid: #6ca88d;
+  --pa-bot: #f2f7f4;
+  --pa-ribbon: #1f2d2a;
+  --pa-rib-gem: #c9d6e2;
   --pa-ink: #196b47;
 }
 html:root body .page-team .tm-card.tm-pass.tm-p-r:not(#_) {
-  --pa-top: #b35a50;
-  --pa-mid: #d6968e;
-  --pa-bot: #faf6f5;
-  --pa-ribbon: #3a2323;
+  --pa-top: #a85046;
+  --pa-mid: #cf8c84;
+  --pa-bot: #f9f4f3;
+  --pa-ribbon: #381e1e;
   --pa-rib-gem: #f4a398;
   --pa-ink: #9c382e;
 }
 html:root body .page-team .tm-card.tm-pass.tm-p-y:not(#_) {
-  --pa-top: #967b56;
-  --pa-mid: #c6b294;
-  --pa-bot: #faf8f4;
-  --pa-ribbon: #3a2614;
-  --pa-rib-gem: #f7c56b;
+  --pa-top: #8f734e;
+  --pa-mid: #bfa888;
+  --pa-bot: #f7f4ee;
+  --pa-ribbon: #382311;
+  --pa-rib-gem: #f5aa3d;
   --pa-ink: #7a5822;
 }
 html:root body .page-team .tm-card.tm-pass:not(#_)::before,
@@ -1671,12 +1687,16 @@ html:root body .page-team .tm-card.tm-pass:not(#_) .tm-face.tm-p-front {
   inset: 0;
   border-radius: 26px;
   overflow: hidden;
-  background: linear-gradient(180deg, var(--pa-top) 0%, var(--pa-mid) 48%, var(--pa-bot) 78%, var(--pa-bot) 100%);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.045) 0px, rgba(255, 255, 255, 0.045) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, var(--pa-top) 0%, var(--pa-mid) 52%, var(--pa-bot) 80%, var(--pa-bot) 100%);
   border: 1px solid rgba(255, 255, 255, 0.45);
   box-sizing: border-box;
 }
 :root[data-theme="dark"] .tm-p-bg {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--pa-top) 88%, #000) 0%, color-mix(in srgb, var(--pa-top) 45%, #161b23) 56%, #161b23 84%, #161b23 100%);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0px, rgba(255, 255, 255, 0.03) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, color-mix(in srgb, var(--pa-top) 88%, #000) 0%, color-mix(in srgb, var(--pa-top) 45%, #161b23) 56%, #161b23 84%, #161b23 100%);
   border-color: rgba(255, 255, 255, 0.14);
 }
 /* Cutout portrait standing cleanly out of the backdrop */
@@ -1684,8 +1704,8 @@ html:root body .page-team .tm-card.tm-pass:not(#_) .tm-face.tm-p-front {
   position: absolute;
   left: 0;
   right: 0;
-  top: 22px;
-  bottom: 92px;
+  top: 26px;
+  bottom: 42px;
   overflow: hidden;
   border-radius: 26px 26px 0 0;
   pointer-events: none;
@@ -1699,13 +1719,12 @@ html:root body .page-team .tm-card.tm-pass:not(#_) .tm-face.tm-p-front {
   height: 100%;
 }
 .tm-p-ini {
-  font: 800 58px/1 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
+  font: 800 56px/1 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
   letter-spacing: -0.04em;
   color: rgba(255, 255, 255, 0.55);
 }
 .tm-p-portrait.has-photo .tm-p-ini {
-  position: absolute;
-  opacity: 0.2;
+  display: none !important;
 }
 .tm-p-photo {
   position: relative;
@@ -1715,56 +1734,58 @@ html:root body .page-team .tm-card.tm-pass:not(#_) .tm-face.tm-p-front {
   object-fit: contain;
   object-position: 50% 100%;
   display: block;
+  transform: scale(1.06);
   transform-origin: 50% 100%;
   transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .tm-pass:hover:not(.is-flipped) .tm-p-photo {
-  transform: scale(1.045);
+  transform: scale(1.1);
 }
-/* Soft lower mist fading portrait cleanly into typography area */
+/* Soft lower mist fading portrait cleanly behind typography (opaque before cutoff) */
 .tm-p-mist {
   position: absolute;
   inset: 0;
   z-index: 2;
   border-radius: 26px;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 38%, color-mix(in srgb, var(--pa-bot) 52%, transparent) 58%, color-mix(in srgb, var(--pa-bot) 92%, transparent) 72%, var(--pa-bot) 84%, var(--pa-bot) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 42%, color-mix(in srgb, var(--pa-bot) 58%, transparent) 58%, color-mix(in srgb, var(--pa-bot) 96%, transparent) 70%, var(--pa-bot) 78%, var(--pa-bot) 100%);
 }
 :root[data-theme="dark"] .tm-p-mist {
-  background: linear-gradient(180deg, rgba(22, 27, 35, 0) 40%, rgba(22, 27, 35, 0.62) 60%, rgba(22, 27, 35, 0.94) 74%, #161b23 86%, #161b23 100%);
+  background: linear-gradient(180deg, rgba(22, 27, 35, 0) 42%, rgba(22, 27, 35, 0.65) 58%, rgba(22, 27, 35, 0.96) 70%, #161b23 78%, #161b23 100%);
 }
 
 /* Overhanging notched ribbon badge (top-left) */
 .tm-p-ribbon {
   position: absolute;
-  top: -7px;
+  top: -8px;
   left: 18px;
   z-index: 4;
-  width: 34px;
-  height: 52px;
-  padding: 7px 0 12px;
+  width: 36px;
+  height: 54px;
+  padding: 9px 0 12px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 3px;
+  gap: 4px;
   border-radius: 4px 4px 0 0;
-  background: linear-gradient(180deg, var(--pa-ribbon) 0%, color-mix(in srgb, var(--pa-ribbon) 80%, #000) 100%);
-  color: #ffffff;
+  background: linear-gradient(180deg, var(--pa-ribbon) 0%, color-mix(in srgb, var(--pa-ribbon) 82%, #000) 100%);
+  color: #ffffff !important;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.28);
   pointer-events: none;
 }
-.tm-p-ribbon small {
-  font: 700 7.5px/1 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
-  letter-spacing: 0.08em;
-  opacity: 0.85;
+html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-ribbon small {
+  font: 700 7.5px/1 var(--gdg-font, "Google Sans Flex", Arial, sans-serif) !important;
+  letter-spacing: 0.08em !important;
+  color: #ffffff !important;
+  opacity: 0.95 !important;
 }
-.tm-p-ribbon b {
-  font-size: 15px;
-  line-height: 1;
-  color: var(--pa-rib-gem);
+html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-ribbon b {
+  font-size: 15px !important;
+  line-height: 1 !important;
+  color: var(--pa-rib-gem) !important;
 }
 
 /* Top-right frosted pill */
@@ -1819,7 +1840,7 @@ html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-name::after {
 }
 .tm-p-desc {
   margin: 0;
-  min-height: 33px;
+  min-height: 18px;
   font: 400 12.5px/1.38 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
   color: #374151;
   display: -webkit-box;
