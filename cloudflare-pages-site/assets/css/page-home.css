@@ -616,40 +616,68 @@ header#hd:not(#_):not(#__):not(#___) .lk a:not(#_) {
 }
 .hb-reading-beam {
   position: absolute;
-  top: -18%;
-  left: 50%;
-  width: 145%;
-  height: 155%;
-  z-index: 1;
+  inset: 0;
+  border-radius: 26px;
+  overflow: hidden;
+  z-index: 2;
   pointer-events: none;
   opacity: 0;
-  transform-origin: 50% 0%;
-  transform: translateX(-50%) rotate(calc(var(--px, 0) * -14deg));
-  background: conic-gradient(from 154deg at 50% 0%, transparent 0deg, rgba(255, 250, 224, 0.34) 22deg, rgba(255, 252, 236, 0.5) 26deg, rgba(255, 250, 224, 0.34) 30deg, transparent 52deg);
-  mix-blend-mode: soft-light;
-  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease;
+  transition: opacity 0.28s ease;
+}
+.hb-reading-beam::before {
+  content: "";
+  position: absolute;
+  top: -16%;
+  left: 50%;
+  width: 150%;
+  height: 150%;
+  transform-origin: 50% 6%;
+  transform: translateX(-50%) rotate(calc(var(--px, 0) * -18deg));
+  background: conic-gradient(from 148deg at 50% 6%, transparent 0deg, rgba(255, 249, 214, 0.28) 18deg, rgba(255, 252, 232, 0.52) 32deg, rgba(255, 249, 214, 0.28) 46deg, transparent 64deg);
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.hb-reading-beam::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 44px;
+  height: 10px;
+  transform: translateX(-50%);
+  border-radius: 0 0 12px 12px;
+  background: linear-gradient(180deg, #1f2937, #4b5563);
+  box-shadow: 0 4px 18px 4px rgba(255, 244, 184, 0.85);
 }
 @media (hover: hover) and (pointer: fine) {
   .hb-poster-card .g16-bp-art svg {
-    filter: saturate(0.92) brightness(0.9);
+    filter: saturate(0.9) brightness(0.92);
     transition: transform 0.9s var(--g16-e), filter 0.45s ease;
   }
   .hb-poster-card:hover .g16-bp-art svg,
   .hb-poster-card:focus-within .g16-bp-art svg {
-    animation: hb-read-flick 0.72s linear forwards;
+    animation: hb-read-flick 0.65s linear forwards;
   }
   .hb-poster-card:hover .hb-reading-beam,
   .hb-poster-card:focus-within .hb-reading-beam {
     opacity: 1;
+    animation: hb-beam-flick 0.65s linear forwards;
   }
 }
 @keyframes hb-read-flick {
-  0% { filter: saturate(0.92) brightness(0.9); }
-  16% { filter: saturate(1.18) brightness(1.16); }
-  28% { filter: saturate(0.88) brightness(0.86); }
-  42% { filter: saturate(1.14) brightness(1.12); }
-  58% { filter: saturate(0.96) brightness(0.98); }
+  0% { filter: saturate(0.9) brightness(0.92); }
+  16% { filter: saturate(1.22) brightness(1.16); }
+  28% { filter: saturate(0.86) brightness(0.86); }
+  42% { filter: saturate(1.18) brightness(1.12); }
+  58% { filter: saturate(0.98) brightness(0.98); }
   100% { filter: saturate(1.14) brightness(1.06); }
+}
+@keyframes hb-beam-flick {
+  0% { opacity: 0.15; }
+  16% { opacity: 1; }
+  28% { opacity: 0.25; }
+  44% { opacity: 0.95; }
+  62% { opacity: 0.72; }
+  100% { opacity: 1; }
 }
 .hb-peek-btn {
   position: absolute;

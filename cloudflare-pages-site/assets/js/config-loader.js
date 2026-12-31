@@ -1256,8 +1256,8 @@
               <a class="hb-cover-link" href="${esc(href)}" aria-label="${esc(s.title)}"></a>
               <div class="g16-bp-art" aria-hidden="true">
                 <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice">${posterArt[key]}</svg>
-                <span class="hb-reading-beam"></span>
               </div>
+              <span class="hb-reading-beam" aria-hidden="true"></span>
               <span class="g16-bp-tag">Series ${String(i + 1).padStart(2, '0')} · ${esc(countLabel)}</span>
               ${postsCount ? `<button type="button" class="hb-peek-btn" aria-expanded="false" aria-label="Show ${postsCount} stories in ${esc(s.title)}">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1z"/></svg>
