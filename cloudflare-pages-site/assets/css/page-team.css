@@ -1573,7 +1573,10 @@ html:root body .page-team .tm-sec-leadership .tm-grid {
 }
 @media (min-width: 1081px) {
   html:root body .page-team .tm-sec-leadership .tm-grid[data-count="3"] > .tm-card.tm-pass:not(#_):nth-child(2) {
-    transform: translateY(-16px) !important;
+    transform: translateY(-20px) !important;
+  }
+  html:root body .page-team .tm-sec-leadership .tm-grid[data-count="3"] > .tm-card.tm-pass:not(#_):nth-child(2) .tm-face.tm-p-front {
+    box-shadow: 0 34px 56px -22px rgba(17, 24, 39, 0.38), 0 10px 24px -8px rgba(17, 24, 39, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
   }
 }
 html:root body .page-team .tm-card.tm-pass:not(#_) {
@@ -1602,36 +1605,36 @@ html:root body .page-team .tm-card.tm-pass:not(#_) {
   animation: none !important;
 }
 html:root body .page-team .tm-card.tm-pass.tm-p-b:not(#_) {
-  --pa-top: #456ea8;
-  --pa-mid: #7fa0cc;
-  --pa-bot: #f3f6fa;
-  --pa-ribbon: #241d42;
-  --pa-rib-gem: #a699ff;
-  --pa-ink: #1a56b8;
+  --pa-top: #2c5699;
+  --pa-mid: #5b80bf;
+  --pa-bot: #edf1f7;
+  --pa-ribbon: #1f1747;
+  --pa-rib-gem: #c2abff;
+  --pa-ink: #16489a;
 }
 html:root body .page-team .tm-card.tm-pass.tm-p-g:not(#_) {
-  --pa-top: #2f7d5b;
-  --pa-mid: #6ca88d;
-  --pa-bot: #f2f7f4;
-  --pa-ribbon: #1f2d2a;
-  --pa-rib-gem: #c9d6e2;
-  --pa-ink: #196b47;
+  --pa-top: #1c6d52;
+  --pa-mid: #4a967a;
+  --pa-bot: #ebf2ee;
+  --pa-ribbon: #172a25;
+  --pa-rib-gem: #c7ede0;
+  --pa-ink: #135c3c;
 }
 html:root body .page-team .tm-card.tm-pass.tm-p-r:not(#_) {
-  --pa-top: #a85046;
-  --pa-mid: #cf8c84;
-  --pa-bot: #f9f4f3;
-  --pa-ribbon: #381e1e;
-  --pa-rib-gem: #f4a398;
-  --pa-ink: #9c382e;
+  --pa-top: #8f3b32;
+  --pa-mid: #c47065;
+  --pa-bot: #f6edeb;
+  --pa-ribbon: #331515;
+  --pa-rib-gem: #ffb1a6;
+  --pa-ink: #8a2c22;
 }
 html:root body .page-team .tm-card.tm-pass.tm-p-y:not(#_) {
-  --pa-top: #8f734e;
-  --pa-mid: #bfa888;
-  --pa-bot: #f7f4ee;
-  --pa-ribbon: #382311;
-  --pa-rib-gem: #f5aa3d;
-  --pa-ink: #7a5822;
+  --pa-top: #7a5e3c;
+  --pa-mid: #ab8f69;
+  --pa-bot: #f4efe8;
+  --pa-ribbon: #36200c;
+  --pa-rib-gem: #ffbe55;
+  --pa-ink: #6a4a1c;
 }
 html:root body .page-team .tm-card.tm-pass:not(#_)::before,
 html:root body .page-team .tm-card.tm-pass:not(#_)::after {
@@ -1658,7 +1661,7 @@ html:root body .page-team .tm-card.tm-pass:not(#_):focus-visible .tm-p-shell {
   transition: transform 0.62s cubic-bezier(0.24, 0.82, 0.24, 1);
 }
 .tm-pass:hover:not(.is-flipped) .tm-p-shell {
-  transform: translateY(-6px);
+  transform: translateY(-8px) scale(1.015);
 }
 .tm-pass.is-flipped .tm-p-shell {
   transform: rotateY(180deg);
@@ -1668,46 +1671,56 @@ html:root body .page-team .tm-card.tm-pass:not(#_):focus-visible .tm-p-shell {
 html:root body .page-team .tm-card.tm-pass:not(#_) .tm-face.tm-p-front {
   position: absolute !important;
   inset: 0 !important;
-  border-radius: 26px !important;
+  border-radius: 28px !important;
   overflow: visible !important;
   background: transparent !important;
   border: 0 !important;
-  box-shadow: 0 22px 38px -20px rgba(17, 24, 39, 0.28), 0 4px 12px -4px rgba(17, 24, 39, 0.1) !important;
+  box-shadow: 0 28px 48px -20px color-mix(in srgb, var(--pa-top) 34%, rgba(17, 24, 39, 0.24)), 0 8px 18px -6px rgba(17, 24, 39, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
   backface-visibility: hidden !important;
   -webkit-backface-visibility: hidden !important;
   transform: rotateY(0deg) !important;
   padding: 0 !important;
   display: block !important;
+  transition: box-shadow 0.4s ease !important;
+}
+.tm-pass:hover:not(.is-flipped) .tm-face.tm-p-front {
+  box-shadow: 0 38px 60px -18px color-mix(in srgb, var(--pa-top) 42%, rgba(17, 24, 39, 0.28)), 0 12px 24px -8px rgba(17, 24, 39, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
 }
 :root[data-theme="dark"] .page-team .tm-card.tm-pass:not(#_) .tm-face.tm-p-front {
-  box-shadow: 0 24px 44px -18px rgba(0, 0, 0, 0.65) !important;
+  box-shadow: 0 28px 50px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
 }
+/* Rich fluted-glass lenticular backdrop with cylindrical studio lighting */
 .tm-p-bg {
   position: absolute;
   inset: 0;
-  border-radius: 26px;
+  border-radius: 28px;
   overflow: hidden;
   background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.045) 0px, rgba(255, 255, 255, 0.045) 1px, transparent 1px, transparent 3px),
-    linear-gradient(180deg, var(--pa-top) 0%, var(--pa-mid) 52%, var(--pa-bot) 80%, var(--pa-bot) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.45);
+    radial-gradient(88% 58% at 50% 14%, rgba(255, 255, 255, 0.32) 0%, transparent 64%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.14) 0%, transparent 18%, transparent 82%, rgba(0, 0, 0, 0.14) 100%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.13) 0px, rgba(255, 255, 255, 0.025) 1.5px, rgba(0, 0, 0, 0.08) 3px, rgba(0, 0, 0, 0.12) 4px),
+    linear-gradient(180deg, var(--pa-top) 0%, var(--pa-mid) 56%, var(--pa-bot) 86%, var(--pa-bot) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 rgba(0, 0, 0, 0.06);
   box-sizing: border-box;
 }
 :root[data-theme="dark"] .tm-p-bg {
   background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0px, rgba(255, 255, 255, 0.03) 1px, transparent 1px, transparent 3px),
-    linear-gradient(180deg, color-mix(in srgb, var(--pa-top) 88%, #000) 0%, color-mix(in srgb, var(--pa-top) 45%, #161b23) 56%, #161b23 84%, #161b23 100%);
-  border-color: rgba(255, 255, 255, 0.14);
+    radial-gradient(88% 58% at 50% 14%, rgba(255, 255, 255, 0.16) 0%, transparent 64%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.24) 0%, transparent 18%, transparent 82%, rgba(0, 0, 0, 0.24) 100%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.075) 0px, rgba(255, 255, 255, 0.015) 1.5px, rgba(0, 0, 0, 0.16) 3px, rgba(0, 0, 0, 0.22) 4px),
+    linear-gradient(180deg, color-mix(in srgb, var(--pa-top) 92%, #000) 0%, color-mix(in srgb, var(--pa-top) 48%, #161b23) 58%, #161b23 86%, #161b23 100%);
+  border-color: rgba(255, 255, 255, 0.18);
 }
-/* Cutout portrait standing cleanly out of the backdrop */
+/* Cutout portrait clipped cleanly inside the squircle badge */
 .tm-p-art {
   position: absolute;
   left: 0;
   right: 0;
-  top: 26px;
-  bottom: 42px;
+  top: 0;
+  bottom: 64px;
   overflow: hidden;
-  border-radius: 26px 26px 0 0;
+  border-radius: 28px 28px 0 0;
   pointer-events: none;
   z-index: 1;
 }
@@ -1731,89 +1744,115 @@ html:root body .page-team .tm-card.tm-pass:not(#_) .tm-face.tm-p-front {
   z-index: 1;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  object-position: 50% 100%;
+  object-fit: cover;
+  object-position: 50% 6%;
   display: block;
-  transform: scale(1.06);
-  transform-origin: 50% 100%;
-  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+  filter: contrast(1.07) saturate(1.12) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.22));
+  transform: scale(1.02);
+  transform-origin: 50% 18%;
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.4s ease;
+}
+/* Auto-zoom padded 512x512 square cutouts so shoulders fill card width like 4:5 portraits */
+.tm-p-portrait[data-fit="sq"] .tm-p-photo {
+  transform: translateY(-2%) scale(1.22);
+  transform-origin: 50% 16%;
 }
 .tm-pass:hover:not(.is-flipped) .tm-p-photo {
-  transform: scale(1.1);
+  transform: scale(1.07);
+  filter: contrast(1.1) saturate(1.18) drop-shadow(0 14px 22px rgba(0, 0, 0, 0.26));
 }
-/* Soft lower mist fading portrait cleanly behind typography (opaque before cutoff) */
+.tm-pass:hover:not(.is-flipped) .tm-p-portrait[data-fit="sq"] .tm-p-photo {
+  transform: translateY(-2%) scale(1.28);
+}
+/* Soft fluted acrylic lower mist — keeps ribbed texture subtly visible into the frosted base */
 .tm-p-mist {
   position: absolute;
   inset: 0;
   z-index: 2;
-  border-radius: 26px;
+  border-radius: 28px;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 42%, color-mix(in srgb, var(--pa-bot) 58%, transparent) 58%, color-mix(in srgb, var(--pa-bot) 96%, transparent) 70%, var(--pa-bot) 78%, var(--pa-bot) 100%);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.085) 0px, rgba(255, 255, 255, 0.02) 1.5px, rgba(0, 0, 0, 0.03) 3px, rgba(0, 0, 0, 0.045) 4px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0) 46%, color-mix(in srgb, var(--pa-bot) 52%, transparent) 60%, color-mix(in srgb, var(--pa-bot) 90%, transparent) 72%, color-mix(in srgb, var(--pa-bot) 97%, #fff) 81%, color-mix(in srgb, var(--pa-bot) 97%, #fff) 100%);
 }
 :root[data-theme="dark"] .tm-p-mist {
-  background: linear-gradient(180deg, rgba(22, 27, 35, 0) 42%, rgba(22, 27, 35, 0.65) 58%, rgba(22, 27, 35, 0.96) 70%, #161b23 78%, #161b23 100%);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0px, rgba(255, 255, 255, 0.01) 1.5px, rgba(0, 0, 0, 0.06) 3px, rgba(0, 0, 0, 0.09) 4px),
+    linear-gradient(180deg, rgba(22, 27, 35, 0) 46%, rgba(22, 27, 35, 0.62) 60%, rgba(22, 27, 35, 0.94) 72%, #161b23 81%, #161b23 100%);
 }
 
-/* Overhanging notched ribbon badge (top-left) */
-.tm-p-ribbon {
+/* 3D Satin overhanging notched ribbon badge — unclipped drop shadow on outer wrap */
+.tm-p-ribbon-wrap {
   position: absolute;
-  top: -8px;
+  top: -9px;
   left: 18px;
   z-index: 4;
-  width: 36px;
-  height: 54px;
-  padding: 9px 0 12px;
+  display: block;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.34)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.22));
+  pointer-events: none;
+  transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tm-pass:hover:not(.is-flipped) .tm-p-ribbon-wrap {
+  transform: translateY(-2px);
+}
+.tm-p-ribbon {
+  width: 38px;
+  height: 58px;
+  padding: 10px 0 12px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
   gap: 4px;
-  border-radius: 4px 4px 0 0;
-  background: linear-gradient(180deg, var(--pa-ribbon) 0%, color-mix(in srgb, var(--pa-ribbon) 82%, #000) 100%);
+  border-radius: 5px 5px 0 0;
+  border-top: 2px dashed rgba(255, 255, 255, 0.42);
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0%, transparent 26%, transparent 74%, rgba(0, 0, 0, 0.28) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--pa-ribbon) 88%, #fff) 0%, var(--pa-ribbon) 42%, color-mix(in srgb, var(--pa-ribbon) 68%, #000) 100%);
   color: #ffffff !important;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.28);
-  pointer-events: none;
 }
 html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-ribbon small {
-  font: 700 7.5px/1 var(--gdg-font, "Google Sans Flex", Arial, sans-serif) !important;
-  letter-spacing: 0.08em !important;
+  font: 800 7.5px/1 var(--gdg-font, "Google Sans Flex", Arial, sans-serif) !important;
+  letter-spacing: 0.1em !important;
   color: #ffffff !important;
-  opacity: 0.95 !important;
+  opacity: 0.96 !important;
 }
 html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-ribbon b {
-  font-size: 15px !important;
+  font-size: 16px !important;
   line-height: 1 !important;
   color: var(--pa-rib-gem) !important;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--pa-rib-gem) 70%, transparent);
 }
 
-/* Top-right frosted pill */
+/* Top-right glossy frosted pill */
 .tm-p-pill {
   position: absolute;
   top: 14px;
   right: 14px;
   z-index: 4;
-  padding: 5px 10px;
+  padding: 6px 11px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.45);
   color: #ffffff;
-  font: 700 11px/1 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
+  font: 700 11.5px/1 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
   font-variant-numeric: tabular-nums;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   pointer-events: none;
 }
 
-/* Crisp bottom editorial text & stats + Connect pill */
+/* Punchier bottom editorial text & stats + tactile glass Connect pill */
 .tm-p-body {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 3;
-  padding: 0 20px 18px;
+  padding: 0 18px 16px;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -1827,13 +1866,11 @@ html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-name {
   padding: 0 !important;
   width: auto !important;
   max-width: 100% !important;
-  font: 700 20.5px/1.12 var(--gdg-font, "Google Sans Flex", Arial, sans-serif) !important;
-  letter-spacing: -0.03em !important;
+  font: 800 22px/1.08 var(--gdg-font, "Google Sans Flex", Arial, sans-serif) !important;
+  letter-spacing: -0.035em !important;
   color: inherit !important;
   text-transform: none !important;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
 }
 html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-name::after {
   display: none !important;
@@ -1841,26 +1878,26 @@ html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-name::after {
 .tm-p-desc {
   margin: 0;
   min-height: 18px;
-  font: 400 12.5px/1.38 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
-  color: #374151;
+  font: 500 12.5px/1.36 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
+  color: #2f3744;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 :root[data-theme="dark"] .tm-p-desc {
-  color: #c5cbd5;
+  color: #c9d1dc;
 }
 .tm-p-foot {
   margin-top: 8px;
   padding-top: 10px;
-  border-top: 1px solid rgba(17, 24, 39, 0.08);
+  border-top: 1px solid rgba(17, 24, 39, 0.1);
   display: flex;
   align-items: flex-end;
-  gap: 10px;
+  gap: 12px;
 }
 :root[data-theme="dark"] .tm-p-foot {
-  border-top-color: rgba(255, 255, 255, 0.1);
+  border-top-color: rgba(255, 255, 255, 0.12);
 }
 .tm-p-stat {
   display: flex;
@@ -1869,31 +1906,32 @@ html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-name::after {
   min-width: 0;
 }
 .tm-p-stat span {
-  font: 500 10px/1 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
-  color: #6b7280;
+  font: 600 10px/1 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
+  color: #5b6472;
 }
 :root[data-theme="dark"] .tm-p-stat span {
   color: #9ca3af;
 }
 .tm-p-stat b {
-  font: 700 11.5px/1.15 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
+  font: 800 12.5px/1.15 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
   font-variant-numeric: tabular-nums;
-  color: inherit;
+  color: #111827;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+:root[data-theme="dark"] .tm-p-stat b {
+  color: #f3f4f6;
 }
 .tm-p-cta {
   margin-left: auto;
   flex: none;
-  padding: 7px 12px;
+  padding: 9px 15px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(17, 24, 39, 0.1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(238, 241, 245, 0.88) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
   color: #111827;
   font: 700 12px/1 var(--gdg-font, "Google Sans Flex", Arial, sans-serif);
-  box-shadow: 0 3px 10px -4px rgba(17, 24, 39, 0.18);
-  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+  box-shadow: 0 7px 16px -6px rgba(17, 24, 39, 0.34), 0 1px 3px rgba(17, 24, 39, 0.12), inset 0 1.5px 0 #ffffff;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
 }
 :root[data-theme="dark"] .tm-p-cta {
   background: rgba(255, 255, 255, 0.12);
@@ -1916,16 +1954,19 @@ html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-name::after {
 html:root body .page-team .tm-card.tm-pass:not(#_) .tm-face.tm-p-back {
   position: absolute !important;
   inset: 0 !important;
-  border-radius: 26px !important;
+  border-radius: 28px !important;
   padding: 20px 20px 18px !important;
   box-sizing: border-box !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 12px !important;
-  background: linear-gradient(170deg, var(--pa-top) 0%, color-mix(in srgb, var(--pa-top) 56%, #111827) 100%) !important;
+  background:
+    radial-gradient(90% 50% at 50% 0%, rgba(255, 255, 255, 0.18) 0%, transparent 60%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.055) 0px, rgba(255, 255, 255, 0.01) 1.5px, rgba(0, 0, 0, 0.12) 3px, rgba(0, 0, 0, 0.16) 4px),
+    linear-gradient(170deg, var(--pa-top) 0%, color-mix(in srgb, var(--pa-top) 54%, #0f172a) 100%) !important;
   color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  box-shadow: 0 22px 38px -20px rgba(17, 24, 39, 0.35) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  box-shadow: 0 26px 46px -18px color-mix(in srgb, var(--pa-top) 40%, rgba(17, 24, 39, 0.34)), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
   backface-visibility: hidden !important;
   -webkit-backface-visibility: hidden !important;
   transform: rotateY(180deg) !important;

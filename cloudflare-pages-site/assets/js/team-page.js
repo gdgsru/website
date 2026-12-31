@@ -106,15 +106,17 @@
     const isAdvisor = /advisor/i.test(m.role);
     const ribbonText = isLead ? 'LEAD' : isAdvisor ? 'ADV' : m.level === 'organizer' ? 'ORG' : 'CORE';
     const ribbonIcon = isLead ? '★' : isAdvisor ? '◆' : m.level === 'organizer' ? '✦' : '●';
-    const deptShort = (m.department || 'Community')
+    const deptShort = (m.department || 'Core')
+      .replace(/^Chapter\s+Leadership$/i, 'Exec')
       .replace(/^Chapter\s+/i, '')
+      .replace(/^Advisory\s+Board$/i, 'Board')
       .replace(/\s*&\s*.*$/, '')
       .replace(/\s+(Team|Wing|Dept|Department)$/i, '')
       .trim() || 'Core';
     const showSub = m.subtitle && m.subtitle.toLowerCase() !== m.role.toLowerCase();
     const frontBlurb = m.bio || (showSub ? `${m.role} · ${m.subtitle}` : m.role);
     const portrait = m.photo
-      ? `<span class="tm-p-portrait has-photo"><img class="tm-p-photo tm-riso-photo-image" src="${esc(m.photo)}" alt="${esc(m.name)}" loading="lazy" decoding="async" style="object-position:${esc(m.pos)}"></span>`
+      ? `<span class="tm-p-portrait has-photo"><img class="tm-p-photo tm-riso-photo-image" src="${esc(m.photo)}" alt="${esc(m.name)}" loading="lazy" decoding="async"></span>`
       : `<span class="tm-p-portrait no-photo"><span class="tm-p-ini" aria-hidden="true">${esc(ini)}</span></span>`;
     const social = links(m.socials, m.name);
     const elevated = isLead ? ' tm-p-featured' : '';
@@ -124,7 +126,7 @@
       <div class="tm-p-bg" aria-hidden="true"></div>
       <div class="tm-p-art" aria-hidden="true">${portrait}</div>
       <div class="tm-p-mist" aria-hidden="true"></div>
-      <span class="tm-p-ribbon" aria-hidden="true"><small>${ribbonText}</small><b>${ribbonIcon}</b></span>
+      <span class="tm-p-ribbon-wrap" aria-hidden="true"><span class="tm-p-ribbon"><small>${ribbonText}</small><b>${ribbonIcon}</b></span></span>
       <span class="tm-p-pill">${esc(isLead ? 'Core' : isAdvisor ? 'Mentor' : '2026')} ★</span>
       <div class="tm-p-body">
         <h3 class="tm-p-name">${esc(m.name)}</h3>
@@ -719,9 +721,10 @@
 
         const cards = Array.from(document.querySelectorAll('.tm-card'));
         let target = cards.find((c) => {
-          const cName = c.querySelector('.tm-riso-name')?.textContent?.replace(/\s+/g, ' ').trim() || '';
+          const cName = (c.querySelector('.tm-p-name, .tm-riso-name')?.textContent || '').replace(/\s+/g, ' ').trim();
+          const cCode = (c.querySelector('.tm-p-back-foot, .tm-riso-number')?.textContent || '');
           return (name && cName.toLowerCase().includes(name.toLowerCase())) ||
-                 (code && c.querySelector('.tm-riso-number')?.textContent?.includes(code));
+                 (code && cCode.includes(code));
         });
 
         if (!target && cards.length) target = cards[0];
@@ -741,11 +744,24 @@
   let mounted = false;
   let dbSynced = false;
   let lastSig = '';
+  function applyPortraitFit(root) {
+    root.querySelectorAll('.tm-p-photo').forEach((img) => {
+      const mark = () => {
+        if (!img.naturalWidth || !img.naturalHeight) return;
+        const ratio = img.naturalWidth / img.naturalHeight;
+        const wrap = img.closest('.tm-p-portrait');
+        if (wrap) wrap.dataset.fit = ratio >= 0.92 ? 'sq' : 'tall';
+      };
+      if (img.complete) mark();
+      else img.addEventListener('load', mark, { once: true });
+    });
+  }
   function applyData(root, data) {
     root.removeAttribute('aria-busy');
     root.innerHTML = pageHTML(data);
     root.dataset.teamSource = data.source;
     lastSig = teamSig(data);
+    applyPortraitFit(root);
     bindRadarEvents(root);
   }
   async function mount(client, root, preloadedPage) {
