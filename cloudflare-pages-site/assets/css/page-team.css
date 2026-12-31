@@ -1564,6 +1564,7 @@ html:root body .page-team .tm-grid {
 }
 html:root body .page-team .tm-sec-leadership .tm-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  padding-top: 34px !important;
 }
 @media (max-width: 1080px) {
   html:root body .page-team .tm-grid,
@@ -1573,7 +1574,7 @@ html:root body .page-team .tm-sec-leadership .tm-grid {
 }
 @media (min-width: 1081px) {
   html:root body .page-team .tm-sec-leadership .tm-grid[data-count="3"] > .tm-card.tm-pass:not(#_):nth-child(2) {
-    transform: translateY(-20px) !important;
+    margin-top: -22px !important;
   }
   html:root body .page-team .tm-sec-leadership .tm-grid[data-count="3"] > .tm-card.tm-pass:not(#_):nth-child(2) .tm-face.tm-p-front {
     box-shadow: 0 34px 56px -22px rgba(17, 24, 39, 0.38), 0 10px 24px -8px rgba(17, 24, 39, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
@@ -1594,15 +1595,20 @@ html:root body .page-team .tm-card.tm-pass:not(#_) {
   padding: 0 !important;
   margin: 0 !important;
   border: 0 !important;
-  border-radius: 26px !important;
+  border-radius: 28px !important;
   background: transparent !important;
   box-shadow: none !important;
+  content-visibility: visible !important;
+  contain: none !important;
   overflow: visible !important;
   perspective: 1400px !important;
   cursor: pointer !important;
   transform: none !important;
   filter: none !important;
   animation: none !important;
+}
+html:root body .page-team .tm-card.tm-pass .gdg-tilt-glare {
+  display: none !important;
 }
 html:root body .page-team .tm-card.tm-pass.tm-p-b:not(#_) {
   --pa-top: #2c5699;
@@ -1754,15 +1760,15 @@ html:root body .page-team .tm-card.tm-pass:not(#_) .tm-face.tm-p-front {
 }
 /* Auto-zoom padded 512x512 square cutouts so shoulders fill card width like 4:5 portraits */
 .tm-p-portrait[data-fit="sq"] .tm-p-photo {
-  transform: translateY(-2%) scale(1.22);
-  transform-origin: 50% 16%;
+  transform: translateY(-3%) scale(1.24);
+  transform-origin: 50% 15%;
 }
 .tm-pass:hover:not(.is-flipped) .tm-p-photo {
   transform: scale(1.07);
   filter: contrast(1.1) saturate(1.18) drop-shadow(0 14px 22px rgba(0, 0, 0, 0.26));
 }
 .tm-pass:hover:not(.is-flipped) .tm-p-portrait[data-fit="sq"] .tm-p-photo {
-  transform: translateY(-2%) scale(1.28);
+  transform: translateY(-3%) scale(1.3);
 }
 /* Soft fluted acrylic lower mist — keeps ribbed texture subtly visible into the frosted base */
 .tm-p-mist {
@@ -1788,6 +1794,8 @@ html:root body .page-team .tm-card.tm-pass:not(#_) .tm-face.tm-p-front {
   left: 18px;
   z-index: 4;
   display: block;
+  width: 38px;
+  height: 58px;
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.34)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.22));
   pointer-events: none;
   transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -2038,20 +2046,27 @@ html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-back-id h3 {
 html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-back-id h3::after {
   display: none !important;
 }
-html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-back-role {
-  margin: 0 !important;
-  font: 600 13.5px/1.3 var(--gdg-font, "Google Sans Flex", Arial, sans-serif) !important;
-  color: rgba(255, 255, 255, 0.96) !important;
+html:root[data-theme] body .page-team .tm-card.tm-pass:not(#_) .tm-face.tm-p-back :is(.tm-p-back-role, .tm-p-back-sub, .tm-p-back-bio, .tm-p-soc-lbl) {
+  opacity: 1 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.16) !important;
 }
-html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-back-sub {
+html:root[data-theme] body .page-team .tm-card.tm-pass:not(#_) .tm-face.tm-p-back .tm-p-back-role {
+  margin: 0 !important;
+  font: 700 13.5px/1.3 var(--gdg-font, "Google Sans Flex", Arial, sans-serif) !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+html:root[data-theme] body .page-team .tm-card.tm-pass:not(#_) .tm-face.tm-p-back .tm-p-back-sub {
   margin: 0 !important;
   font: 500 12.5px/1.4 var(--gdg-font, "Google Sans Flex", Arial, sans-serif) !important;
-  color: rgba(255, 255, 255, 0.86) !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.92) !important;
 }
-html:root body .page-team .tm-card.tm-pass:not(#_) .tm-p-back-bio {
+html:root[data-theme] body .page-team .tm-card.tm-pass:not(#_) .tm-face.tm-p-back .tm-p-back-bio {
   margin: 6px 0 0 !important;
   font: 400 13px/1.48 var(--gdg-font, "Google Sans Flex", Arial, sans-serif) !important;
-  color: rgba(255, 255, 255, 0.94) !important;
+  color: rgba(255, 255, 255, 0.96) !important;
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.96) !important;
 }
 .tm-p-back-soc {
   margin-top: auto;

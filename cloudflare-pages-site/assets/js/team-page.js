@@ -115,8 +115,9 @@
       .trim() || 'Core';
     const showSub = m.subtitle && m.subtitle.toLowerCase() !== m.role.toLowerCase();
     const frontBlurb = m.bio || (showSub ? `${m.role} · ${m.subtitle}` : m.role);
+    const eager = opts.kind === 'leadership' || opts.kind === 'advisory';
     const portrait = m.photo
-      ? `<span class="tm-p-portrait has-photo"><img class="tm-p-photo tm-riso-photo-image" src="${esc(m.photo)}" alt="${esc(m.name)}" loading="lazy" decoding="async"></span>`
+      ? `<span class="tm-p-portrait has-photo"><img class="tm-p-photo tm-riso-photo-image" src="${esc(m.photo)}" alt="${esc(m.name)}" loading="${eager ? 'eager' : 'lazy'}" decoding="async"></span>`
       : `<span class="tm-p-portrait no-photo"><span class="tm-p-ini" aria-hidden="true">${esc(ini)}</span></span>`;
     const social = links(m.socials, m.name);
     const elevated = isLead ? ' tm-p-featured' : '';
@@ -752,7 +753,7 @@
         const wrap = img.closest('.tm-p-portrait');
         if (wrap) wrap.dataset.fit = ratio >= 0.92 ? 'sq' : 'tall';
       };
-      if (img.complete) mark();
+      if (img.complete && img.naturalWidth > 0) mark();
       else img.addEventListener('load', mark, { once: true });
     });
   }
