@@ -1564,13 +1564,15 @@ html.pt-in:not(.pt-reveal):not(.pt-intro) #pt .b { animation: ptOut 0.6s cubic-b
     min-width: 0 !important;
     padding-right: 12px !important;
   }
-  html:root body .page-team .tm-sec[data-team-section]:not(#_) > .tm-head h2,
-  html:root[data-theme] body .page-team:not(#_) .tm-sec[data-team-section] > .tm-head .tm-head-main > h2 {
-    font-size: clamp(26px, 2.3vw, 34px) !important;
-    line-height: 1.06 !important;
+  html:root[data-theme] body:not(#_):not(#__):not(#___) main .tm-sec[data-team-section] > .tm-head h2,
+  html:root[data-theme] body:not(#_):not(#__):not(#___) .page-team .tm-sec[data-team-section] > .tm-head .tm-head-main > h2 {
+    font-size: clamp(28px, 2.6vw, 38px) !important;
+    line-height: 1.05 !important;
     letter-spacing: -0.045em !important;
     max-width: 100% !important;
-    overflow-wrap: break-word !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    hyphens: none !important;
   }
   html:root body .page-team .tm-sec[data-team-section]:not(#_) > .tm-grid {
     grid-template-columns: repeat(3, minmax(0, 290px)) !important;
