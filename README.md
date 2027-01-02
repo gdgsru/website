@@ -63,5 +63,5 @@ Each topic has one canonical document — follow the links below instead of dupl
 | [docs/member-pass.md](docs/member-pass.md) | `/member-badge/` passcode gate, `/members/` directory, `/u/:handle` passes & `build-profiles.py` |
 | [supabase/README.md](supabase/README.md) | Database folder map, high-level Auth0/RLS rules & certificate lineage |
 | [supabase/migrations.md](supabase/migrations.md) | Reconciliation of tracked `schema_migrations` vs repo SQL files & safe change workflow |
-| [CLAUDE.md](CLAUDE.md) | Concise maintainer & AI coding invariants |
+| [docs/maintainers.md](docs/maintainers.md) | Concise maintainer & AI coding invariants |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branch/PR workflow, asset versioning, UI standards & local CI checks |
