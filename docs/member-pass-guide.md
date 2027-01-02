@@ -1,4 +1,4 @@
-# GDG SRU member pass: install & run
+# GDG on Campus SRU member pass: install & run
 
 Everything here mirrors your repo layout. Copy folders over the repo root (the three files marked **patched** replace your copies).
 

@@ -1,12 +1,12 @@
 # Supabase Database & Edge Functions
 
-This folder holds the schema, Row Level Security (RLS) policies, RPC functions, and Edge Functions for the GDG SRU platform.
+This folder holds the schema, Row Level Security (RLS) policies, RPC functions, and Edge Functions for the GDG on Campus SRU platform.
 
 ## Folder Contents
-- **[`MIGRATIONS.md`](MIGRATIONS.md)** — **Start here.** Exact reconciliation of all `15` tracked `schema_migrations` rows vs all `36` files in `migrations/`, plus the 3 drift gaps and safe change rules.
+- **[`MIGRATIONS.md`](MIGRATIONS.md)** — **Start here.** Exact reconciliation of all `16` tracked `schema_migrations` rows vs all `39` files in `migrations/`, plus the 3 drift gaps and safe change rules.
 - **[`live-schema-reference.sql`](live-schema-reference.sql)** — **Ground-truth live schema snapshot** (read-only DDL extracted from live Postgres `pg_catalog` on 2026-12-29: all tables/views/columns and active RLS + storage policies).
-- **`migrations/`** — **36** ordered, timestamped SQL migrations (change log after Oct 20, 2026; do **not** run `supabase db push` blind — see `MIGRATIONS.md`).
-- **`functions/`** — Supabase Edge Functions (all 3 live): `claim-certificate` (v14, incl. `H-18` signed URLs), `fetch-blog-metadata` (v6, Auth0 + Supabase JWT via `has_perm('blog')`), `purge-expired-certificate-data` (v2, `POST` + `x-cron-secret`).
+- **`migrations/`** — **39** ordered, timestamped SQL migrations (change log after Oct 20, 2026; do **not** run `supabase db push` blind — see `MIGRATIONS.md`).
+- **`functions/`** — Supabase Edge Functions (all 3 live): `claim-certificate` (v15, incl. `H-18` signed URLs), `fetch-blog-metadata` (v7, Auth0 + Supabase JWT via `has_perm('blog')`), `purge-expired-certificate-data` (v2, `POST` + `x-cron-secret`).
 - **`full-setup.sql`** — **Historical bootstrap snapshot only** (not a 1:1 live mirror; apply newer migrations afterward).
 - **`run-in-sql-editor.sql`** — **Deprecated historical snapshot** (contains pre-RBAC storage policies — do NOT run on live DB).
 - **`sample-event-setup.sql`** — Optional sample workshop + registration schema helper.

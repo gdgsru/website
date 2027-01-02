@@ -20,7 +20,7 @@ This guide covers everything required to deploy the static website, configure Au
 2. Go to **SQL Editor** → **New query**.
 3. On a **brand-new** project only, paste and run [`supabase/full-setup.sql`](../supabase/full-setup.sql).
    - **Never re-run `full-setup.sql` on an existing production database** (it throws `42P16` if newer columns exist on live views).
-4. Apply all newer migrations in [`supabase/migrations/`](../supabase/migrations/) in chronological filename order — currently **36 migrations**, latest key additions include:
+4. Apply all newer migrations in [`supabase/migrations/`](../supabase/migrations/) in chronological filename order — currently **39 migrations**, latest key additions include:
    - `20261215120000_event_registrations.sql` — Event registration form, QR passes & seat counts
    - `20261221120000_phase2_features.sql` — Projects showcase, event outcomes & resource freshness columns
    - `20261221130000_admin_auth_whitelist.sql` — `admin_whitelist_emails` & Auth0-compatible verification
@@ -65,8 +65,8 @@ Six buckets are configured via migrations:
 
 ```bash
 supabase secrets set ALLOWED_ORIGIN="https://gdgsru.pages.dev" CRON_SECRET="<strong-random-secret>"
-supabase functions deploy claim-certificate --no-verify-jwt   # live at v14 (includes H-18 signed URLs)
-supabase functions deploy fetch-blog-metadata --no-verify-jwt   # verifies Auth0/Supabase JWT via has_perm('blog')
+supabase functions deploy claim-certificate --no-verify-jwt   # live at v15 (includes H-18 signed URLs)
+supabase functions deploy fetch-blog-metadata --no-verify-jwt   # live at v7; verifies Auth0/Supabase JWT via has_perm('blog')
 supabase functions deploy purge-expired-certificate-data --no-verify-jwt
 ```
 
@@ -101,7 +101,7 @@ window.AUTH0_AUDIENCE = ""; // leave blank for Supabase Third-Party Auth ID toke
 - [ ] `/` — Homepage loads with intro, next session, synced hybrid Blog Series cards, and tracks.
 - [ ] `/events/` & `/events/register/` — Calendar/list view, registration form, and QR boarding pass work.
 - [ ] `/projects/` — Spotlight project cards render with 1-row filter bar.
-- [ ] `/resources/` — Free Resources & GDG SRU Library tabs render Spotlight cards with freshness pills.
+- [ ] `/resources/` — Free Resources & GDG on Campus SRU Library tabs render Spotlight cards with freshness pills.
 - [ ] `/team/` — Leadership displays 3 balanced cards per row.
 - [ ] `/blog/` — Hybrid Blog Series cards match Home page selections.
 - [ ] `/certificates/` & `/verify/` — Claim and verify flows work cleanly.

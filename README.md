@@ -13,11 +13,11 @@ Official web platform for **Google Developer Groups on Campus at SR University, 
 - **Backend:** Supabase (PostgreSQL 17, Row Level Security, Views, RPCs, Storage, Realtime, Edge Functions).
 - **Admin Auth:** Auth0 Third-Party Auth (OAuth 2.0 + PKCE) with whitelist-only access and per-section RBAC (`is_owner`, `permissions`), plus fallback email sign-in.
 - **Hosting:** Cloudflare Pages (`cloudflare-pages-site/` with `_headers` and `_redirects`) + optional Cloudflare Worker (`worker.js` via `wrangler.toml` for dynamic OG cards).
-- **PWA / Caching:** Service Worker (`sw.js`, currently `gdg-sru-v133`) precaching 55 core public shells (`2.74 MB`; excludes `/admin/`, `/studio/`, `/brand-portal/`, `/id-portal/`, `/api/`).
+- **PWA / Caching:** Service Worker (`sw.js`, currently `gdg-sru-v176`) precaching 56 core public shells (`~2.37 MB`; excludes `/admin/`, `/studio/`, `/brand-portal/`, `/id-portal/`, `/api/`).
 
 ## Design & Layout Highlights
 - Unified **`1280px` fluid desktop grid** with **full-bleed edge-to-edge `.page-intro` bands** and `65ch` prose widths.
-- **Signature Spotlight cards (`GDG16.perk`)** on `/resources/` (Free Resources & GDG SRU Library), `/projects/`, and Event Outcome pages.
+- **Signature Spotlight cards (`GDG16.perk`)** on `/resources/` (Free Resources & GDG on Campus SRU Library), `/projects/`, and Event Outcome pages.
 - **Hybrid Blog Series cards (`.bs-spot`)** combining the geometric blog cover shapes with Spotlight beam framing on both `/` and `/blog/`.
 - **Synced Home Page Blog Series** controlled directly from **Mission Control → Blog → Series** (`site_settings.home_blog_series`).
 - **Site-wide custom dropdowns** (`custom-select.css` / `custom-select.js`) with Light and Dark themes.
@@ -61,8 +61,8 @@ cloudflare-pages-site/   Static web app, assets, Mission Control (/admin/), sw.j
 supabase/
   MIGRATIONS.md          Exact live-vs-repo reconciliation & safe change rules (read first!)
   live-schema-reference.sql  Read-only ground-truth snapshot of live Postgres schema & policies
-  migrations/            36 ordered SQL schema, RLS & security migrations
-  functions/             Supabase Edge Functions (claim-certificate v14, fetch-blog-metadata v6, purge-expired-certificate-data v2)
+  migrations/            39 ordered SQL schema, RLS & security migrations
+  functions/             Supabase Edge Functions (claim-certificate v15, fetch-blog-metadata v7, purge-expired-certificate-data v2)
   README.md              Database setup & migration guide
 scripts/                 Reusable utilities (build-profiles.py, build-cert-fonts.py, cache-bust.js, git-push-helper.py, check-supabase-live.py, test-live-suite.py)
 docs/                    auth0-setup.md, deployment-guide.md, features.md, member-pass-guide.md, workflows-and-architecture.md
@@ -73,6 +73,11 @@ worker.js                Cloudflare Worker for dynamic SVG OG images & bot meta 
 ## Documentation
 - **Production Setup & Deployment:** [docs/deployment-guide.md](docs/deployment-guide.md)
 - **System Architecture & ERD:** [ARCHITECTURE.md](ARCHITECTURE.md)
+
+## Naming & Brand Conventions
+- **Formal Chapter Name:** `GDG on Campus SR University` (**Short:** `GDG on Campus SRU`)
+- **Official Contact Email:** `gdg@sru.edu.in`
+- **Taglines:** `Build. Learn. Connect.` on the public website · `CONNECT • LEARN • GROW` on locked CR80 ID cards (`/id-portal/`)
 - **Connected Workflows:** [docs/workflows-and-architecture.md](docs/workflows-and-architecture.md)
 - **Complete Feature Inventory:** [docs/features.md](docs/features.md)
 - **Project Context & Conventions:** [CLAUDE.md](CLAUDE.md)

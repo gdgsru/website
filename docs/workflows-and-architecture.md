@@ -23,7 +23,7 @@ flowchart TD
         DB[("PostgreSQL + RLS + Views + RPCs")]
         RT["Realtime WebSockets"]
         Store["Storage Buckets (3 public, 3 private RBAC-gated)"]
-        Fn["Edge Functions (claim-certificate v14, fetch-blog-metadata v6, purge-expired-certificate-data v2)"]
+        Fn["Edge Functions (claim-certificate v15, fetch-blog-metadata v7, purge-expired-certificate-data v2)"]
     end
 
     App -->|"Public SELECT (anon key)"| DB
@@ -52,7 +52,7 @@ flowchart TD
 | **Page/Nav/Menu Visibility** (`mc-settings.js`) | All public pages, `#hd`, `#mo` | `site_settings.page_visibility` → `public_site_settings` → `page-visibility-guard.js` & `config-loader.js` |
 | **Blog Series Home Sync** (`mc-content.js`) | Homepage `#home-blogs` & `/blog/` | `site_settings.home_blog_series` → `public_site_settings` → `renderSeriesCard()` (`.bs-spot` hybrid cards) |
 | **Project Showcase** (`projects.js`) | `/projects/` & Event Outcomes | `public_projects` → `GDG16.perk()` Spotlight cards |
-| **Shared CSS Shell** (`site-base.css`) | All 17 public pages + MC Studio | Precached by `sw.js` (`gdg-sru-v133`, 55 shells / `2.74 MB`; excludes `/admin/`, `/studio/`, `/brand-portal/`, `/id-portal/`, `/api/`) |
+| **Shared CSS Shell** (`site-base.css`, `site-shared-pages.css`) | All 17 public pages + MC Studio | Precached by `sw.js` (`gdg-sru-v176`, 56 shells / `~2.37 MB`; excludes `/admin/`, `/studio/`, `/brand-portal/`, `/id-portal/`, `/api/`) |
 | **Creative Portals** (`gdg-auth-core.js`) | `/studio/`, `/brand-portal/`, `/id-portal/` | Unified `GDGAuthCore` gate + `site_settings.studio_tools` + private `brand-portal-assets` / `id-card-assets` buckets + `public.id_cards` |
 | **Attendance & Live QR Scanner** (`certificates-admin.js`) | Certificates Claim Portal & Email Dispatch | `import_attendance_roster` RPC + `attendance_records` + Mail-Merge CSV / BCC list |
 | **Certificate Studio** (`certificates-admin.js`) | `/certificates/`, Storage | `event_certificates`, `event_partners`, `certificate_global_settings`, `certificate-logos` bucket, `GDGCert` engine |
@@ -209,4 +209,4 @@ flowchart LR
 - **Known Pending / Unwired Links:**
   - `send-certificate-emails` Edge Function is referenced by `certificates-admin.js` but not yet in the repo — cleanly falls back to **Copy BCC Email List** and **Export Mail-Merge CSV**.
   - `purge-expired-certificate-data` is live at **v2** (`verify_jwt: false`, `POST` + constant-time `x-cron-secret`).
-  - `claim-certificate` is live at **v14** with 1-hour signed-URL support for private `certificate-logos:` signatory signatures (`H-18` active end-to-end).
+  - `claim-certificate` is live at **v15** with 1-hour signed-URL support for private `certificate-logos:` signatory signatures (`H-18` active end-to-end).

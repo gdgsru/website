@@ -31,7 +31,7 @@ flowchart TD
         Auth0["Auth0 Tenant (PKCE + Post-Login role claim)"]
         DB[("Supabase PostgreSQL 17 + RLS")]
         Storage["Storage Buckets (3 public, 3 private RBAC-gated)"]
-        Edge["Edge Functions (claim-certificate v14, fetch-blog-metadata v6, purge-expired-certificate-data v2)"]
+        Edge["Edge Functions (claim-certificate v15, fetch-blog-metadata v7, purge-expired-certificate-data v2)"]
     end
 
     Home & Events & Projects & Team & Blog & Perks & Members & LB -->|"Public SELECT (views & RPCs)"| DB
@@ -201,7 +201,7 @@ erDiagram
 
 ## 4. Shared Frontend Architecture
 
-- **CSS Deduplication:** Common styles live in `assets/css/site-base.css` (precached by `sw.js` `gdg-sru-v133`, `55` core shells / `2.74 MB`; excludes `/admin/`, `/studio/`, `/brand-portal/`, `/id-portal/`, `/api/`), followed by trimmed `page-*.css` files, `site-nav.css` (unified `1280px` fluid grid, full-bleed `.page-intro` bands, button/pill tokens, hybrid `.bs-spot` series cards), and `custom-select.css`.
+- **CSS Deduplication:** Common styles live in `assets/css/site-base.css` and `assets/css/site-shared-pages.css` (precached by `sw.js` `gdg-sru-v176`, `56` core shells / `~2.37 MB`; excludes `/admin/`, `/studio/`, `/brand-portal/`, `/id-portal/`, `/api/`), followed by trimmed `page-*.css` files (`12`), `site-nav.css` (unified `1280px` fluid grid, full-bleed `.page-intro` bands, button/pill tokens), and `custom-select.css`.
 - **Card Systems (`assets/js/card-system.js`):**
   - `GDG16.perk()` — interactive **Spotlight card** used on `/resources/` (Free Resources & Library), `/projects/`, and Event Outcome linked builds.
   - Hybrid `.bs-spot` series card (`config-loader.js`) — geometric blog identity framed in a Spotlight beam stage, synced across `/` and `/blog/`.

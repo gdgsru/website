@@ -48,15 +48,15 @@ This document provides architecture, conventions, and operational context for **
 │   ├── team/                  # Leadership (3-column) & team directory
 │   ├── verify/                # Public credential verification
 │   ├── config.js              # Public Supabase URL/anon key & Auth0 SPA config
-│   ├── sw.js                  # Service worker (currently gdg-sru-v133; excludes private portals)
+│   ├── sw.js                  # Service worker (currently gdg-sru-v176; excludes private portals)
 │   └── _redirects / _headers  # Cloudflare Pages routing & security headers
 │
 ├── supabase/
 │   ├── MIGRATIONS.md           # Exact live-vs-repo reconciliation & safe DB change rules
 │   ├── live-schema-reference.sql # Read-only snapshot of live Postgres tables, views & RLS
 │   ├── full-setup.sql          # Historical bootstrap snapshot for fresh projects only
-│   ├── migrations/             # 36 sequential timestamped SQL migrations
-│   ├── functions/              # claim-certificate v14, fetch-blog-metadata v6, purge-expired-certificate-data v2
+│   ├── migrations/             # 39 sequential timestamped SQL migrations
+│   ├── functions/              # claim-certificate v15, fetch-blog-metadata v7, purge-expired-certificate-data v2
 │   └── README.md               # Migration & RLS notes
 │
 ├── scripts/                    # Reusable utilities (build-profiles.py, build-cert-fonts.py, cache-bust.js, git-push-helper.py, check-supabase-live.py, test-live-suite.py)
@@ -67,7 +67,7 @@ This document provides architecture, conventions, and operational context for **
 
 ## 3. Core Architectural Subsystems
 
-- **Shared CSS & Performance:** `site-base.css` holds 2,192 cascade-safe common rules extracted from the 11 `page-*.css` files (precached by `sw.js`). `/admin/` lazy-loads `site-base.css` and preview CSS only when opening an editor Studio.
+- **Shared CSS & Performance:** `site-base.css` and `site-shared-pages.css` hold cascade-safe common rules extracted from the 12 `page-*.css` files (precached by `sw.js`). `/admin/` lazy-loads `site-base.css` and preview CSS only when opening an editor Studio.
 - **Spotlight & Hybrid Cards:**
   - `GDG16.perk()` (`assets/js/card-system.js`) renders Spotlight cards on `/resources/`, `/projects/`, and Event Outcome pages.
   - `renderSeriesCard()` (`assets/js/config-loader.js`) renders hybrid `.bs-spot` Blog Series cards shared across `/` and `/blog/`.
@@ -75,6 +75,7 @@ This document provides architecture, conventions, and operational context for **
 - **Unified Auth & Creative Portals:** Shared `assets/shared/gdg-auth-core.js` (`GDGAuthCore`) gates `/admin/`, `/studio/`, `/brand-portal/` (9 tools, private `brand-portal-assets` bucket), and `/id-portal/` (CR80 ID cards, `public.id_cards` + `id-card-assets`, locked permanent branding).
 - **Dynamic Config & Visibility:** `config-loader.js` + `page-visibility-guard.js` apply `site_settings.page_visibility` (independent `Public`, `Nav Bar`, and `Menu` toggles per page).
 - **Certificate Engine:** On-demand browser rendering via `assets/js/cert-engine.js` and master template `assets/data/certificate-default-template.html`. Never replace the master artwork with generic HTML.
+- **Brand & Naming Conventions:** Formal name `GDG on Campus SR University` · Short name `GDG on Campus SRU` · Official email `gdg@sru.edu.in` · Web tagline `Build. Learn. Connect.` · Locked CR80 ID card tagline `CONNECT • LEARN • GROW`.
 - **Mission Control (`/admin/`):** 3-column editorial Light/Dark workstation with Auth0 PKCE login, RBAC permissions, Event/Blog Studio with live attendee preview, 3-toggle Page Visibility, and auto-logout.
 
 ---

@@ -21,7 +21,7 @@ on conflict (email) do nothing;
 
 ## Step 2 — Create an Auth0 Application
 1. Sign in to [manage.auth0.com](https://manage.auth0.com) → **Applications → Create Application**.
-2. Name: `GDG SRU Mission Control` · Type: **Single Page Web Applications**.
+2. Name: `GDG on Campus SRU Mission Control` · Type: **Single Page Web Applications**.
 3. Open **Settings** and configure:
    - **Allowed Callback URLs:** `https://gdgsru.pages.dev/admin/`
    - **Allowed Logout URLs:** `https://gdgsru.pages.dev/admin/`
@@ -42,12 +42,12 @@ Paste this code (replace `ALLOWED_EMAILS` with your exact whitelisted organizer 
 exports.onExecutePostLogin = async (event, api) => {
   const ALLOWED_EMAILS = [
     'your-email@sru.edu.in',
-    'gdgoncampus.sru@gmail.com'
+    'gdg@sru.edu.in'
   ];
 
   const email = String(event.user.email || '').trim().toLowerCase();
   if (!event.user.email_verified || !ALLOWED_EMAILS.includes(email)) {
-    api.access.deny('Access restricted to whitelisted GDG SRU organizers.');
+    api.access.deny('Access restricted to whitelisted GDG on Campus SRU organizers.');
     return;
   }
 
