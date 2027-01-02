@@ -1,102 +1,67 @@
-# GDG on Campus · SR University Website
+# GDG on Campus SR University — Website
 
-Official web platform for **Google Developer Groups on Campus at SR University, Warangal** — live at [gdgsru.pages.dev](https://gdgsru.pages.dev).
+The official web platform for **GDG on Campus SR University** (short form: **GDG on Campus SRU**), built as a zero-build static frontend on Cloudflare Pages backed by Supabase (PostgreSQL 17), Auth0, and Cloudflare Workers.
 
-[![Site CI Checks](https://github.com/gdgsru/website/actions/workflows/ci.yml/badge.svg)](https://github.com/gdgsru/website/actions/workflows/ci.yml)
+- **Live site:** https://gdgsru.pages.dev
+- **Repository:** https://github.com/gdgsru/website
+- **Contact:** gdg@sru.edu.in
 
-> **Built With AI & Extensive Review:** This entire platform was designed, built, audited, and refined using AI — **Antigravity**, **Gemini**, **Claude**, and **ChatGPT** — backed by extensive manual and automated review, CI checks, live RLS testing, and visual verification.
-> - **Models used:** Flash 3.8, Sonnet 5.5, Opus, GPT, Gemini Carbon, Helium, and Hydrogen
-> - **Sole human involved:** **Narayan Bora**
+## Brand Conventions
 
-## Stack
-- **Frontend:** Zero-build static HTML5, CSS3, and ES6+ JavaScript under `cloudflare-pages-site/` (`site-base.css` shared base sheet + per-page CSS + `site-nav.css` + `custom-select.css`).
-- **Backend:** Supabase (PostgreSQL 17, Row Level Security, Views, RPCs, Storage, Realtime, Edge Functions).
-- **Admin Auth:** Auth0 Third-Party Auth (OAuth 2.0 + PKCE) with whitelist-only access and per-section RBAC (`is_owner`, `permissions`), plus fallback email sign-in.
-- **Hosting:** Cloudflare Pages (`cloudflare-pages-site/` with `_headers` and `_redirects`) + optional Cloudflare Worker (`worker.js` via `wrangler.toml` for dynamic OG cards).
-- **PWA / Caching:** Service Worker (`sw.js`, currently `gdg-sru-v176`) precaching 56 core public shells (`~2.37 MB`; excludes `/admin/`, `/studio/`, `/brand-portal/`, `/id-portal/`, `/api/`).
+- **Formal name:** `GDG on Campus SR University`
+- **Short name:** `GDG on Campus SRU`
+- **Official contact:** `gdg@sru.edu.in` *(legacy alias `gdgoc@sru.edu.in` is automatically rewritten on the client)*
+- **Taglines (intentional split):**
+  - Public website: **`Build. Learn. Connect.`**
+  - Locked CR80 member ID cards (`/id-portal/`): **`CONNECT • LEARN • GROW`**
 
-## Design & Layout Highlights
-- Unified **`1280px` fluid desktop grid** with **full-bleed edge-to-edge `.page-intro` bands** and `65ch` prose widths.
-- **Signature Spotlight cards (`GDG16.perk`)** on `/resources/` (Free Resources & GDG on Campus SRU Library), `/projects/`, and Event Outcome pages.
-- **Hybrid Blog Series cards (`.bs-spot`)** combining the geometric blog cover shapes with Spotlight beam framing on both `/` and `/blog/`.
-- **Synced Home Page Blog Series** controlled directly from **Mission Control → Blog → Series** (`site_settings.home_blog_series`).
-- **Site-wide custom dropdowns** (`custom-select.css` / `custom-select.js`) with Light and Dark themes.
-- **Right-sized 3-column Leadership grid** on `/team/`.
+## Stack at a Glance
 
-## Key Routes
-| Route | Description |
+| Layer | Technology |
 |---|---|
-| `/` | Chapter homepage (hero, next session, synced blog series, tracks) |
-| `/events/` | Upcoming & past events (List / Month Calendar + `.ics` export) |
-| `/events/register/` | On-site event registration form & digital QR boarding pass |
-| `/event.html?slug=...` | Event detail & permanent outcome/recap page (with linked Spotlight projects) |
-| `/projects/` | Student-built project showcase (Spotlight cards + single-row filter bar) |
-| `/team/` | Leadership & community team directory (3-across leadership cards) |
-| `/blog/` | Blog series & stories (hybrid Spotlight cards) |
-| `/post.html?slug=...` | Native Markdown blog reader (`/blog/read/:slug` rewrite) |
-| `/resources/` | Student perks, learning links & freshness badges (Spotlight cards) |
-| `/certificates/` | Instant browser-side certificate claim portal |
-| `/verify/` | Public credential verification |
-| `/leaderboard/` | Community points & leaderboard |
-| `/member-badge/` | Passcode-gated member pass studio |
-| `/members/` | Member directory & `/u/:handle` public profiles |
-| `/join/` | Onboarding & chapter links |
-| `/easter-eggs/` & `/wheel/` | Launch-day hunt portal & live spin wheel |
-| `/admin/` | Mission Control console (editorial 3-column Light/Dark workstation: events, registrations, check-in, certificates, merged Blog Posts/Series + Home pinning, projects, resources, team, Community Queue, Design Studio control plane, 3-toggle Page/Nav/Menu visibility, RBAC access & settings) |
-| `/studio/` | Unified private Design Studio hub (`GDGAuthCore`-gated; toggles via `site_settings.studio_tools`) |
-| `/brand-portal/` | Private Brand Asset Portal (9 tools & studios backed by private `brand-portal-assets` bucket) |
-| `/id-portal/` | Private CR80 ID Card Studio backed by `public.id_cards` + `id-card-assets` (`id_studio` RBAC) |
-| `/privacy/` | Chapter privacy policy |
+| Frontend | Zero-build HTML5, CSS3, ES6+ JavaScript (`cloudflare-pages-site/` — 37 HTML, 74 non-vendor JS, 40 CSS) |
+| Hosting & Edge | Cloudflare Pages (`_headers`, `_redirects`) + optional Cloudflare Worker (`worker.js` for dynamic SVG OG images) |
+| Offline / PWA | Service Worker (`sw.js`, cache `gdg-sru-v176`, 56 precached core shells) + `manifest.webmanifest` |
+| Backend | Supabase — PostgreSQL 17, Row Level Security (RLS), Storage, Realtime, and 3 Edge Functions |
+| Organizer Auth | Auth0 SPA (OAuth 2.0 + PKCE) linked via Supabase Third-Party Auth |
+| CI | GitHub Actions (`.github/workflows/ci.yml`) — JS/Python syntax, links, `?v=`, SW shells, inline scripts, manifest, `_headers` |
 
-*(Any public page — as well as its top **Nav Bar** and **Menu** drawer links — can be toggled on/off live from **Mission Control → Page Visibility**.)*
+## Directory Map
 
-## Repository Layout
 ```text
-cloudflare-pages-site/   Static web app, assets, Mission Control (/admin/), sw.js, _headers, _redirects
-  admin/                 Mission Control HTML shell (lazy-loads preview CSS only when Studio opens)
-  assets/admin/          Mission Control console modules, editorial Light/Dark theme, Auth0 PKCE client
-  assets/css/            Shared site-base.css + trimmed page-*.css, site-nav.css, custom-select.css
-  assets/js/             Public site scripts (config-loader, card-system, projects, event-register, custom-select, page-visibility-guard, etc.)
-  assets/data/           Static public profile JSON & certificate template defaults
-supabase/
-  MIGRATIONS.md          Exact live-vs-repo reconciliation & safe change rules (read first!)
-  live-schema-reference.sql  Read-only ground-truth snapshot of live Postgres schema & policies
-  migrations/            39 ordered SQL schema, RLS & security migrations
-  functions/             Supabase Edge Functions (claim-certificate v15, fetch-blog-metadata v7, purge-expired-certificate-data v2)
-  README.md              Database setup & migration guide
-scripts/                 Reusable utilities (build-profiles.py, build-cert-fonts.py, cache-bust.js, git-push-helper.py, check-supabase-live.py, test-live-suite.py)
-docs/                    auth0-setup.md, deployment-guide.md, features.md, member-pass-guide.md, workflows-and-architecture.md
-worker.js                Cloudflare Worker for dynamic SVG OG images & bot meta injection
-.github/                 CI workflow, PR template, and issue templates
+.
+├── cloudflare-pages-site/   # Deployable static site (Cloudflare Pages output root)
+│   ├── assets/              # Shared CSS (12 page-*.css + site-*), JS, fonts, avatars, icons, team art
+│   ├── admin/               # Mission Control organizer portal (noindex, Auth0)
+│   ├── brand-portal/        # 10 chapter brand & document tools (noindex)
+│   ├── id-portal/           # 5-theme CR80 ID Card Studio (noindex)
+│   ├── studio/              # Unified Organizer Studio shell (noindex)
+│   ├── events/, team/, blog/, projects/, resources/, leaderboard/,
+│   │   certificates/, verify/, join/, members/, member-badge/,
+│   │   easter-eggs/, wheel/, privacy/
+│   ├── config.js            # Public client config & runtime defaults
+│   ├── sw.js                # Service Worker (gdg-sru-v176)
+│   ├── _headers             # Security & caching headers
+│   └── _redirects           # Clean URLs & SPA-style rewrites
+├── supabase/                # Database schema snapshot, 39 migrations & 3 Edge Functions
+├── scripts/                 # Offline generators & verification helpers (Python / Node / PowerShell)
+├── docs/                    # Architecture, features, deployment, Auth0 & member pass guides
+├── worker.js                # Optional Cloudflare Worker for /api/og/* SVG cards & bot meta tags
+└── wrangler.toml            # Cloudflare Worker configuration
 ```
 
-## Documentation
-- **Production Setup & Deployment:** [docs/deployment-guide.md](docs/deployment-guide.md)
-- **System Architecture & ERD:** [ARCHITECTURE.md](ARCHITECTURE.md)
+## Documentation Index
 
-## Naming & Brand Conventions
-- **Formal Chapter Name:** `GDG on Campus SR University` (**Short:** `GDG on Campus SRU`)
-- **Official Contact Email:** `gdg@sru.edu.in`
-- **Taglines:** `Build. Learn. Connect.` on the public website · `CONNECT • LEARN • GROW` on locked CR80 ID cards (`/id-portal/`)
-- **Connected Workflows:** [docs/workflows-and-architecture.md](docs/workflows-and-architecture.md)
-- **Complete Feature Inventory:** [docs/features.md](docs/features.md)
-- **Project Context & Conventions:** [CLAUDE.md](CLAUDE.md)
-- **Auth0 & Mission Control Setup:** [docs/auth0-setup.md](docs/auth0-setup.md)
-- **Member Pass Pipeline:** [docs/member-pass-guide.md](docs/member-pass-guide.md)
-- **Database & Migrations:** [supabase/README.md](supabase/README.md)
-- **Contributing Guide:** [CONTRIBUTING.md](CONTRIBUTING.md)
+Each topic has one canonical document — follow the links below instead of duplicating details:
 
-## Quick Checks
-```bash
-# Cache-bust JS/CSS asset tags consistently across all HTML files
-node scripts/cache-bust.js 20261222-1
-
-# Syntax check worker & service worker
-node --check worker.js
-node --check cloudflare-pages-site/sw.js
-```
-
-## Security Notes
-- `cloudflare-pages-site/config.js` contains only **public client values** (Supabase publishable key, Auth0 SPA domain & client ID). Never commit `service_role` keys, client secrets, `.env` files, `verified_responses.csv`, `build/`, or `supabase/.temp/`.
-- All `public` tables enforce Row Level Security (RLS). Admin writes are gated by `has_perm(...)` / `is_owner()` / `is_admin()`.
-- Auth0 JWT `sub` values are text strings (not UUIDs); always use `public.safe_auth_uid()` in SQL instead of raw `auth.uid()`.
+| Document | Covers |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | System diagram, edge/header layer, CSS architecture, Service Worker & sequence flows |
+| [docs/features.md](docs/features.md) | Every public feature, interactive Easter egg, wheel, Mission Control & studio tool |
+| [docs/deployment.md](docs/deployment.md) | End-to-end setup & deploy runbook (Supabase, Storage, Edge Functions, Cloudflare Pages) |
+| [docs/auth0.md](docs/auth0.md) | Auth0 SPA setup, Post-Login Action & Supabase Third-Party Auth wiring |
+| [docs/member-pass.md](docs/member-pass.md) | `/member-badge/` passcode gate, `/members/` directory, `/u/:handle` passes & `build-profiles.py` |
+| [supabase/README.md](supabase/README.md) | Database folder map, high-level Auth0/RLS rules & certificate lineage |
+| [supabase/migrations.md](supabase/migrations.md) | Reconciliation of tracked `schema_migrations` vs repo SQL files & safe change workflow |
+| [CLAUDE.md](CLAUDE.md) | Concise maintainer & AI coding invariants |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Branch/PR workflow, asset versioning, UI standards & local CI checks |
