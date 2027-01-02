@@ -10,7 +10,7 @@ flowchart LR
   Staff["Organizers & Core Team"]
   CDN["Cloudflare Pages\n(Static Site, _headers, _redirects)"]
   Worker["Cloudflare Worker\n(worker.js · /api/og/*)"]
-  SW["Service Worker\n(gdg-sru-v176 · 56 shells)"]
+  SW["Service Worker\n(gdg-sru-v177 · 56 shells)"]
   Auth0["Auth0 SPA\n(OAuth 2.0 + PKCE)"]
   Supa["Supabase\n(Postgres 17 · RLS · Realtime)"]
   Storage["Supabase Storage\n(6 buckets)"]
@@ -65,7 +65,7 @@ The site stays zero-build using layered CSS under `cloudflare-pages-site/assets/
 
 ## Offline Resilience (`cloudflare-pages-site/sw.js`)
 
-- Active cache: **`gdg-sru-v176`** with **`56`** precached `CORE_SHELLS` (public HTML entry points, logo/manifest, fonts, shared + page CSS, public JS, default certificate template, and vendored `supabase.js`).
+- Active cache: **`gdg-sru-v177`** with **`56`** precached `CORE_SHELLS` (public HTML entry points, logo/manifest, fonts, shared + page CSS, public JS, default certificate template, and vendored `supabase.js`).
 - Individual precache failures log a warning instead of breaking installation.
 - Old caches are pruned automatically on `activate`.
 - Private portals (`/admin/`, `/studio/`, `/brand-portal/`, `/id-portal/`) are strictly excluded from precaching (verified by CI).

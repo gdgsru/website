@@ -10,7 +10,7 @@ Thanks for contributing to the **GDG on Campus SRU** web platform!
 
 ## Engineering Conventions
 - **Asset Cache-Busting:** Every HTML reference to the same stylesheet or script must use the exact same `?v=...` query string. You can check or update versions with `scripts/cache-bust.js`.
-- **Service Worker:** When modifying core public JS/CSS or adding a new shell route, bump `CACHE_NAME` in `cloudflare-pages-site/sw.js` (currently `gdg-sru-v176`). Do not precache private portals.
+- **Service Worker:** When modifying core public JS/CSS or adding a new shell route, bump `CACHE_NAME` in `cloudflare-pages-site/sw.js` (currently `gdg-sru-v177`). Do not precache private portals.
 - **Database Changes:** Follow the safe migration procedure in [supabase/migrations.md](supabase/migrations.md) — add a new idempotent `YYYYMMDDHHMMSS_description.sql` file with `set search_path = ''`, and always use `public.safe_auth_uid()` for Auth0 compatibility.
 - **Links & Security:** Add `rel="noopener"` to every external `<a target="_blank">` link.
 - **UI & Accessibility:** Verify changes in both **Light** and **Dark** themes and at mobile width (`390px`). Use the shared `custom-select.css` / `custom-select.js` dropdown instead of unstyled native `<select>` elements.

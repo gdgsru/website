@@ -3,6 +3,7 @@
 The official web platform for **GDG on Campus SR University** (short form: **GDG on Campus SRU**), built as a zero-build static frontend on Cloudflare Pages backed by Supabase (PostgreSQL 17), Auth0, and Cloudflare Workers.
 
 - **Live site:** https://gdgsru.pages.dev
+- **Release:** `v2.0.0` (`package.json`) · asset tag `20270102-1`
 - **Repository:** https://github.com/gdgsru/website
 - **Contact:** gdg@sru.edu.in
 
@@ -21,7 +22,7 @@ The official web platform for **GDG on Campus SR University** (short form: **GDG
 |---|---|
 | Frontend | Zero-build HTML5, CSS3, ES6+ JavaScript (`cloudflare-pages-site/` — 37 HTML, 74 non-vendor JS, 40 CSS) |
 | Hosting & Edge | Cloudflare Pages (`_headers`, `_redirects`) + optional Cloudflare Worker (`worker.js` for dynamic SVG OG images) |
-| Offline / PWA | Service Worker (`sw.js`, cache `gdg-sru-v176`, 56 precached core shells) + `manifest.webmanifest` |
+| Offline / PWA | Service Worker (`sw.js`, cache `gdg-sru-v177`, 56 precached core shells) + `manifest.webmanifest` |
 | Backend | Supabase — PostgreSQL 17, Row Level Security (RLS), Storage, Realtime, and 3 Edge Functions |
 | Organizer Auth | Auth0 SPA (OAuth 2.0 + PKCE) linked via Supabase Third-Party Auth |
 | CI | GitHub Actions (`.github/workflows/ci.yml`) — JS/Python syntax, links, `?v=`, SW shells, inline scripts, manifest, `_headers` |
@@ -40,7 +41,7 @@ The official web platform for **GDG on Campus SR University** (short form: **GDG
 │   │   certificates/, verify/, join/, members/, member-badge/,
 │   │   easter-eggs/, wheel/, privacy/
 │   ├── config.js            # Public client config & runtime defaults
-│   ├── sw.js                # Service Worker (gdg-sru-v176)
+│   ├── sw.js                # Service Worker (gdg-sru-v177)
 │   ├── _headers             # Security & caching headers
 │   └── _redirects           # Clean URLs & SPA-style rewrites
 ├── supabase/                # Database schema snapshot, 39 migrations & 3 Edge Functions
